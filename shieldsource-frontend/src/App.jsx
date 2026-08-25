@@ -533,7 +533,21 @@ function ExpertDashboard({ user }) {
             </div>
             <h3 className="text-base font-bold text-slate-900 mb-1">{inc.category}</h3>
             <p className="text-sm text-slate-600 line-clamp-3 mb-2 flex-grow">{inc.description}</p>
-            {inc.reporter && <p className="text-xs text-slate-400 mb-4">Reported by: {inc.reporter.name}</p>}
+            {inc.reporter && <p className="text-xs text-slate-400 mb-2">Reported by: {inc.reporter.name} ({inc.reporter.email})</p>}
+            
+            {/* Evidence Details */}
+            {inc.evidence && inc.evidence.length > 0 && (
+              <div className="bg-slate-50 rounded-lg p-3 mb-4 border border-slate-200">
+                <p className="text-xs font-semibold text-slate-600 mb-1.5 flex items-center"><FileText className="w-3 h-3 mr-1 text-indigo-500"/> Attached Evidence</p>
+                {inc.evidence.map((ev, idx) => (
+                  <div key={idx}>
+                    <p className="text-xs text-slate-700 font-medium">{ev.file_name}</p>
+                    <p className="text-[10px] text-slate-400 font-mono mt-0.5 truncate" title={ev.sha256_hash}>SHA-256: {ev.sha256_hash}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
             <div className="pt-4 border-t border-slate-100 space-y-2">
               <p className="text-xs font-medium text-slate-500 mb-2">Status: <span className="font-semibold text-slate-700">{inc.status}</span></p>
               <div className="flex space-x-2">
