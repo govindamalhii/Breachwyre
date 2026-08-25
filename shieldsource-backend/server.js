@@ -310,7 +310,7 @@ app.get('/api/my-incidents', authenticateToken, async (req, res) => {
             where: { reporter_id: req.user.id },
             include: [
                 { model: User, as: 'assignedExpert', attributes: ['name'] },
-                { model: Evidence, as: 'evidence', attributes: ['file_name', 'sha256_hash'] }
+                { model: Evidence, as: 'evidence', attributes: ['id', 'file_name', 'sha256_hash'] }
             ],
             order: [['createdAt', 'DESC']],
         });
@@ -332,7 +332,7 @@ app.get('/api/expert/incidents', authenticateToken, requireRole('Expert'), async
             where: { assigned_expert_id: req.user.id },
             include: [
                 { model: User, as: 'reporter', attributes: ['name', 'email'] },
-                { model: Evidence, as: 'evidence', attributes: ['file_name', 'sha256_hash'] }
+                { model: Evidence, as: 'evidence', attributes: ['id', 'file_name', 'sha256_hash'] }
             ],
             order: [['severity', 'DESC'], ['createdAt', 'DESC']],
         });
@@ -367,6 +367,50 @@ app.put('/api/incident/:id/status', authenticateToken, requireRole('Expert'), as
         res.json({ message: `Status updated to "${status}".` });
     } catch (error) {
         res.status(500).json({ error: 'Failed to update status.' });
+    }
+});
+
+// ============================================================
+//  EVIDENCE ROUTES (Expert + Admin)
+// ============================================================
+
+// DECRYPT SINGLE EVIDENCE — Expert can only view their assigned, Admin can view all
+app.get('/api/evidence/:id/decrypt', authenticateToken, requireRole('Expert', 'Admin'), async (req, res) => {
+    try {
+        const ev = await Evidence.findByPk(req.params.id);
+        if (!ev) return res.status(404).json({ error: 'Evidence not found.' });
+
+        // If Expert, verify this evidence belongs to one of their assigned incidents
+        if (req.user.role === 'Expert') {
+            const incident = await Incident.findOne({
+                where: { id: ev.incident_id, assigned_expert_id: req.user.id }
+            });
+            if (!incident) return res.status(403).json({ error: 'You are not assigned to this incident.' });
+        }
+
+        // Decrypt the evidence
+        const parts = ev.encrypted_evidence.split(':');
+        const iv = Buffer.from(parts.shift(), 'hex');
+        const encText = parts.join(':');
+        const decipher = crypto.createDecipheriv('aes-256-cbc', ENCRYPTION_KEY, iv);
+        let decrypted = decipher.update(encText, 'hex', 'utf8');
+        decrypted += decipher.final('utf8');
+
+        await writeAuditLog(req.user.id, req.user.name, 'EVIDENCE_DECRYPTED',
+            `Decrypted evidence #${ev.id} (${ev.file_name}) for incident #${ev.incident_id}`,
+            ev.incident_id
+        );
+
+        res.json({
+            id: ev.id,
+            file_name: ev.file_name,
+            sha256_hash: ev.sha256_hash,
+            decrypted_content: decrypted,
+            incident_id: ev.incident_id,
+        });
+    } catch (error) {
+        console.error('Decryption Error:', error);
+        res.status(500).json({ error: 'Failed to decrypt evidence.' });
     }
 });
 
