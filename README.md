@@ -1,118 +1,55 @@
-# 🛡️ ShieldSource
+# 🛡️ ShieldSource: AI-Assisted Cyber Incident Response Platform
 
-**An AI-Assisted Cyber Incident Response Platform for Resource-Constrained Organizations**
+ShieldSource is a modern, lightweight Incident Response platform designed specifically for resource-constrained organizations (SMEs). It bridges the gap between expensive Enterprise SOAR platforms and generic IT ticketing systems.
 
-> Final Year Project (FYP-1) — Institute of Mathematics & Computer Science, University of Sindh, Jamshoro  
-> Supervised by Ms. Afia Bhutto
+## ✨ Core Features
+* **🧠 Real-Time AI Triage:** Uses a custom-trained **Scikit-Learn Machine Learning model (TF-IDF + LinearSVC)** hosted on a Python FastAPI microservice to instantly categorize threats (Phishing, Malware, Unauthorized Access) and assign severity scores.
+* **🔒 Evidence Integrity (Chain of Custody):** Automatically computes a **SHA-256 cryptographic hash** of all uploaded evidence the exact second it hits the server to mathematically prove it has never been tampered with.
+* **🔐 AES-256 Confidentiality:** Encrypts all digital evidence at rest using **AES-256-CBC encryption**. 
+* **👥 Role-Based Access Control (RBAC):** Distinct dashboards for Victims (reporting), Experts (investigation & decryption), and Admins (system oversight).
+* **📜 NIST SP 800-61 Compliance:** Features an immutable, forensic Audit Trail recording every system action.
 
----
+## 🏗️ System Architecture
+ShieldSource is built using a professional decoupled architecture:
+1. **Frontend:** React.js + Vite + Tailwind CSS (Component-based UI)
+2. **Backend API:** Node.js + Express + Sequelize ORM (Strict MVC pattern: `routes/`, `models/`, `middleware/`, `config/`)
+3. **AI Microservice:** Python + FastAPI + Scikit-Learn (Loads `.pkl` models into RAM for instant REST API predictions)
+4. **Database:** MySQL 8
 
-## 🏗️ Architecture
+## 🚀 Recent Updates (FYP-1 Finalization)
+* **Real Machine Learning Engine:** Upgraded the AI triage from a mocked keyword-heuristic to a fully trained `LinearSVC` machine learning model.
+* **Hybrid Dataset:** Created `cyber_dataset.csv`, a custom dataset mapping realistic cybersecurity incident descriptions to specific threat categories to train the AI.
+* **Backend Refactoring:** Completely restructured the monolithic Node.js server into a professional, scalable **MVC (Model-View-Controller)** architecture.
+* **Forensic Decryption Tool:** Added `decrypt_tool.js`, a standalone CLI script allowing admins/investigators to manually decrypt AES-256 database evidence without using the UI.
 
-| Layer | Technology |
-|-------|-----------|
-| **Frontend** | React, Vite, Tailwind CSS |
-| **Backend** | Node.js, Express, Sequelize ORM |
-| **Database** | MySQL (via XAMPP) |
-| **AI Engine** | Python FastAPI, TF-IDF + LinearSVC |
-| **Security** | SHA-256 hashing, AES-256-CBC encryption, bcrypt authentication, JWT sessions |
+## ⚙️ How to Run Locally
 
-## ✨ Key Features
-
-- **Role-Based Access Control** — Victim (Employee), Security Expert, and System Admin portals
-- **SHA-256 Evidence Hashing** — Tamper-proof integrity fingerprinting at intake
-- **AES-256 Encryption at Rest** — All evidence is encrypted before database storage
-- **AI Triage Engine** — Automatic incident classification (Phishing, Malware, Unauthorized Access) with severity scoring
-- **Auto-Assignment** — Round-robin load-balanced routing to security experts
-- **Full Audit Trail** — NIST SP 800-61 compliant logging of all system actions
-- **Incident Lifecycle** — Open → In Progress → Resolved status tracking
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- [Node.js](https://nodejs.org/) (v18+)
-- [XAMPP](https://www.apachefriends.org/) (for MySQL)
-- [Python](https://www.python.org/) (v3.9+)
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/YOUR_USERNAME/ShieldSource.git
-cd ShieldSource
-```
-
-### 2. Setup the Database
-
-1. Open **XAMPP Control Panel** and start **MySQL**
-2. Open **phpMyAdmin** (http://localhost/phpmyadmin)
-3. Create a new database called `shieldsource`
-
-### 3. Setup the Backend
-
-```bash
-cd shieldsource-backend
-npm install
-```
-
-Create a `.env` file:
-```
-ENCRYPTION_KEY=8f434346648f6b96b34d283c79a40552d4b9671d2b8b9813589b9104c86b35d5
-JWT_SECRET=shieldsource_jwt_secret_key_2026
-```
-
-Start the server:
-```bash
-node server.js
-```
-
-### 4. Setup the Frontend
-
+### 1. Start the Frontend
 ```bash
 cd shieldsource-frontend
 npm install
 npm run dev
 ```
+*(Runs on http://localhost:5173)*
 
-### 5. (Optional) Start the AI Triage Engine
-
+### 2. Start the Backend (API Server)
 ```bash
 cd shieldsource-backend
-pip install fastapi uvicorn scikit-learn pydantic
+npm install
+npm run start
+```
+*(Runs on http://localhost:3000)*
+
+### 3. Start the AI Microservice
+```bash
+cd shieldsource-backend
+pip install fastapi uvicorn scikit-learn pandas joblib
 python triage_engine.py
 ```
+*(Runs on http://127.0.0.1:8000)*
 
-## 👥 Pre-seeded Accounts
-
-| Role | Email | Password |
-|------|-------|----------|
-| Security Expert | `expert@shieldsource.com` | `expert@123` |
-| System Admin | `admin@shieldsource.com` | `admin@123` |
-| Victim/Employee | *Register through the portal* | — |
-
-## 📁 Project Structure
-
-```
-ShieldSource/
-├── shieldsource-backend/
-│   ├── server.js            # Express API server
-│   ├── triage_engine.py     # Python FastAPI AI service
-│   ├── .env                 # Secret keys (not in repo)
-│   └── package.json
-├── shieldsource-frontend/
-│   ├── src/
-│   │   ├── App.jsx          # Main React application
-│   │   └── index.css        # Global styles
-│   └── package.json
-└── README.md
-```
-
-## 🔐 Security Pipeline
-
-```
-User Upload → SHA-256 Hash → AES-256 Encrypt → AI Classify → Auto-Assign Expert → Save to MySQL
-```
-
-## 📄 License
-
-This project is developed for academic purposes as part of the FYP-1 program at the University of Sindh, Jamshoro.
+## 🔑 Demo Accounts (Pre-Seeded)
+* **Malware Expert:** `expert@shieldsource.com` / `expert@123`
+* **Phishing Expert:** `social@shieldsource.com` / `expert@123`
+* **Unauthorized Access Expert:** `facebook@shieldsource.com` / `expert@123`
+* **System Admin:** `admin@shieldsource.com` / `admin@123`
