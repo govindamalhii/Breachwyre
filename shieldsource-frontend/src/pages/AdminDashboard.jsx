@@ -19,7 +19,7 @@ export default function AdminDashboard({ user }) {
     try { const r = await axios.get(`${API}/incidents`); setIncidents(r.data); } 
     catch (e) { console.error('Incidents error:', e); toast.error('Failed to load incidents: ' + (e.response?.data?.error || e.message)); }
 
-    try { const r = await axios.get(`${API}/auditlogs`); setAuditLogs(r.data); } 
+    try { const r = await axios.get(`${API}/admin/auditlogs`); setAuditLogs(r.data); } 
     catch (e) { console.error('Audit logs error:', e); }
   };
 
