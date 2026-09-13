@@ -1,7 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const axios = require('axios');
-const { Incident, Evidence, User } = require('../models');
+const { Incident, Evidence, User, Message } = require('../models');
 const { authenticateToken, requireRole } = require('../middleware/auth');
 const { writeAuditLog } = require('../utils/logger');
 const { findAvailableExpert } = require('../utils/expertAssign');
@@ -14,46 +14,39 @@ const ENCRYPTION_KEY = Buffer.from(
 );
 const IV_LENGTH = 16;
 
-// SUBMIT INCIDENT
 router.post('/incident', authenticateToken, async (req, res) => {
     const { description, fileName, evidenceContent } = req.body;
 
     if (!description) return res.status(400).json({ error: 'Please describe the incident.' });
     if (!evidenceContent || !fileName) return res.status(400).json({ error: 'Please attach evidence.' });
 
-    console.log(`\n--> [INCIDENT] New report from ${req.user.name} (ID: ${req.user.id})`);
-
     const hash = crypto.createHash('sha256').update(evidenceContent).digest('hex');
-    console.log(`    ✓ SHA-256 Hash: ${hash.substring(0, 20)}...`);
-
     const iv = crypto.randomBytes(IV_LENGTH);
     const cipher = crypto.createCipheriv('aes-256-cbc', ENCRYPTION_KEY, iv);
     let encrypted = cipher.update(evidenceContent, 'utf8', 'hex');
     encrypted += cipher.final('hex');
     const finalEncrypted = iv.toString('hex') + ':' + encrypted;
-    console.log(`    ✓ AES-256 Encrypted (${finalEncrypted.length} chars)`);
 
     let aiCategory = 'General Incident';
     let aiSeverity = 3;
+    let requiredDomain = 'Incident Response';
+
     try {
-        console.log('    → Contacting AI Triage Engine...');
         const aiRes = await axios.post('http://127.0.0.1:8000/api/predict', { text: description }, { timeout: 5000 });
         aiCategory = aiRes.data.category;
         aiSeverity = aiRes.data.severity;
-        console.log(`    ✓ AI Classification: ${aiCategory} (Severity: ${aiSeverity}/10)`);
+        requiredDomain = aiRes.data.required_domain_expertise || aiCategory;
     } catch {
-        console.warn('    ⚠ AI Engine offline — using fallback keyword classifier');
         const d = description.toLowerCase();
-        if (d.includes('phish') || d.includes('fake email') || d.includes('suspicious link')) { aiCategory = 'Phishing'; aiSeverity = 7; }
-        else if (d.includes('malware') || d.includes('virus') || d.includes('ransomware') || d.includes('trojan')) { aiCategory = 'Malware'; aiSeverity = 9; }
-        else if (d.includes('unauthorized') || d.includes('hacked') || d.includes('brute force') || d.includes('password')) { aiCategory = 'Unauthorized Access'; aiSeverity = 8; }
-        else { aiCategory = 'Suspicious Activity'; aiSeverity = 4; }
+        if (d.includes('phish') || d.includes('fake email')) { aiCategory = 'Phishing'; aiSeverity = 7; requiredDomain = 'Phishing'; }
+        else if (d.includes('malware') || d.includes('virus')) { aiCategory = 'Malware'; aiSeverity = 9; requiredDomain = 'Malware Analysis'; }
+        else if (d.includes('unauthorized') || d.includes('hacked')) { aiCategory = 'Unauthorized Access'; aiSeverity = 8; requiredDomain = 'Unauthorized Access'; }
+        else { aiCategory = 'Suspicious Activity'; aiSeverity = 4; requiredDomain = 'Incident Response'; }
     }
 
-    const expert = await findAvailableExpert(aiCategory);
+    const expert = await findAvailableExpert(requiredDomain);
     const expertId = expert ? expert.id : null;
     const expertName = expert ? expert.name : 'Unassigned';
-    console.log(`    ✓ Auto-assigned to: ${expertName}`);
 
     try {
         const newIncident = await Incident.create({
@@ -72,11 +65,9 @@ router.post('/incident', authenticateToken, async (req, res) => {
         });
 
         await writeAuditLog(req.user.id, req.user.name, 'INCIDENT_REPORTED',
-            `Incident #${newIncident.id} created | Category: ${aiCategory} | Severity: ${aiSeverity} | Assigned to: ${expertName}`,
+            'Incident #' + newIncident.id + ' created | Category: ' + aiCategory + ' | Assigned: ' + expertName,
             newIncident.id
         );
-
-        console.log(`    ✓ Incident #${newIncident.id} saved successfully.\n`);
 
         res.json({
             status: 'Success',
@@ -93,35 +84,26 @@ router.post('/incident', authenticateToken, async (req, res) => {
     }
 });
 
-// UPDATE STATUS
 router.put('/incident/:id/status', authenticateToken, requireRole('Expert'), async (req, res) => {
     try {
         const { status } = req.body;
-        if (!['Open', 'In Progress', 'Resolved'].includes(status)) {
-            return res.status(400).json({ error: 'Invalid status value.' });
-        }
+        if (!['Open', 'In Progress', 'Resolved'].includes(status)) return res.status(400).json({ error: 'Invalid status value.' });
 
         const incident = await Incident.findByPk(req.params.id);
         if (!incident) return res.status(404).json({ error: 'Incident not found.' });
-        if (incident.assigned_expert_id !== req.user.id) {
-            return res.status(403).json({ error: 'This incident is not assigned to you.' });
-        }
+        if (incident.assigned_expert_id !== req.user.id) return res.status(403).json({ error: 'This incident is not assigned to you.' });
 
         incident.status = status;
         await incident.save();
 
-        await writeAuditLog(req.user.id, req.user.name, 'STATUS_UPDATED',
-            `Incident #${incident.id} status changed to "${status}"`,
-            incident.id
-        );
+        await writeAuditLog(req.user.id, req.user.name, 'STATUS_UPDATED', 'Incident #' + incident.id + ' status changed to ' + status, incident.id);
 
-        res.json({ message: `Status updated to "${status}".` });
+        res.json({ message: 'Status updated to ' + status });
     } catch (error) {
         res.status(500).json({ error: 'Failed to update status.' });
     }
 });
 
-// MY REPORTS (Victim)
 router.get('/my-incidents', authenticateToken, async (req, res) => {
     try {
         const incidents = await Incident.findAll({
@@ -138,7 +120,6 @@ router.get('/my-incidents', authenticateToken, async (req, res) => {
     }
 });
 
-// EXPERT QUEUE (Expert)
 router.get('/expert/incidents', authenticateToken, requireRole('Expert'), async (req, res) => {
     try {
         const incidents = await Incident.findAll({
@@ -155,7 +136,6 @@ router.get('/expert/incidents', authenticateToken, requireRole('Expert'), async 
     }
 });
 
-// ALL INCIDENTS (Admin)
 router.get('/incidents', authenticateToken, requireRole('Admin'), async (req, res) => {
     try {
         const incidents = await Incident.findAll({
@@ -181,24 +161,19 @@ router.get('/incidents', authenticateToken, requireRole('Admin'), async (req, re
                 createdAt: inc.createdAt,
             };
         });
-
-        await writeAuditLog(req.user.id, req.user.name, 'ADMIN_VIEWED_ALL_INCIDENTS', `Viewed ${result.length} incident(s)`, null);
         res.json(result);
     } catch (error) {
         res.status(500).json({ error: 'Failed to fetch incidents.' });
     }
 });
 
-// DECRYPT EVIDENCE
 router.get('/evidence/:id/decrypt', authenticateToken, requireRole('Expert', 'Admin'), async (req, res) => {
     try {
         const ev = await Evidence.findByPk(req.params.id);
         if (!ev) return res.status(404).json({ error: 'Evidence not found.' });
 
         if (req.user.role === 'Expert') {
-            const incident = await Incident.findOne({
-                where: { id: ev.incident_id, assigned_expert_id: req.user.id }
-            });
+            const incident = await Incident.findOne({ where: { id: ev.incident_id, assigned_expert_id: req.user.id } });
             if (!incident) return res.status(403).json({ error: 'You are not assigned to this incident.' });
         }
 
@@ -209,18 +184,61 @@ router.get('/evidence/:id/decrypt', authenticateToken, requireRole('Expert', 'Ad
         let decrypted = decipher.update(encText, 'hex', 'utf8');
         decrypted += decipher.final('utf8');
 
-        await writeAuditLog(req.user.id, req.user.name, 'EVIDENCE_DECRYPTED',
-            `Decrypted evidence #${ev.id} (${ev.file_name}) for incident #${ev.incident_id}`, ev.incident_id);
+        await writeAuditLog(req.user.id, req.user.name, 'EVIDENCE_DECRYPTED', 'Decrypted evidence #' + ev.id, ev.incident_id);
 
-        res.json({
-            id: ev.id,
-            file_name: ev.file_name,
-            sha256_hash: ev.sha256_hash,
-            decrypted_content: decrypted,
-            incident_id: ev.incident_id,
-        });
+        res.json({ id: ev.id, file_name: ev.file_name, sha256_hash: ev.sha256_hash, decrypted_content: decrypted, incident_id: ev.incident_id });
     } catch (error) {
         res.status(500).json({ error: 'Failed to decrypt evidence.' });
+    }
+});
+
+router.get('/incident/:id/chat', authenticateToken, async (req, res) => {
+    try {
+        const incident = await Incident.findByPk(req.params.id);
+        if (!incident) return res.status(404).json({ error: 'Incident not found.' });
+        
+        if (req.user.role === 'Victim' && incident.reporter_id !== req.user.id) {
+            return res.status(403).json({ error: 'Unauthorized. You can only view your own chats.' });
+        }
+        if (req.user.role === 'Expert' && incident.assigned_expert_id !== req.user.id) {
+            return res.status(403).json({ error: 'Unauthorized. You are not assigned to this incident.' });
+        }
+
+        const messages = await Message.findAll({
+            where: { incident_id: req.params.id },
+            include: [{ model: User, as: 'sender', attributes: ['name', 'role'] }],
+            order: [['createdAt', 'ASC']]
+        });
+        res.json(messages);
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to fetch messages.' });
+    }
+});
+
+router.post('/incident/:id/chat', authenticateToken, async (req, res) => {
+    try {
+        const { content } = req.body;
+        if (!content) return res.status(400).json({ error: 'Message content is required.' });
+
+        const incident = await Incident.findByPk(req.params.id);
+        if (!incident) return res.status(404).json({ error: 'Incident not found.' });
+
+        if (req.user.role === 'Victim' && incident.reporter_id !== req.user.id) {
+            return res.status(403).json({ error: 'Unauthorized.' });
+        }
+        if (req.user.role === 'Expert' && incident.assigned_expert_id !== req.user.id) {
+            return res.status(403).json({ error: 'Unauthorized.' });
+        }
+
+        const newMessage = await Message.create({
+            incident_id: req.params.id,
+            sender_id: req.user.id,
+            content
+        });
+
+        res.json({ message: 'Message sent', data: newMessage });
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to send message.' });
     }
 });
 

@@ -19,6 +19,7 @@
     "express": "^5.2.1",
     "fastapi": "^0.0.8",
     "jsonwebtoken": "^9.0.3",
+    "multer": "^2.3.0",
     "mysql2": "^3.23.4",
     "pydantic": "^0.0.1-security",
     "scikit-learn": "^0.1.0",

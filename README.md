@@ -16,7 +16,7 @@ ShieldSource is built using a professional decoupled architecture:
 3. **AI Microservice:** Python + FastAPI + Scikit-Learn (Loads `.pkl` models into RAM for instant REST API predictions)
 4. **Database:** MySQL 8
 
-## 🚀 Recent Updates (FYP-1 Finalization)
+## 🚀 Recent Updates 
 * **Real Machine Learning Engine:** Upgraded the AI triage from a mocked keyword-heuristic to a fully trained `LinearSVC` machine learning model.
 * **Hybrid Dataset:** Created `cyber_dataset.csv`, a custom dataset mapping realistic cybersecurity incident descriptions to specific threat categories to train the AI.
 * **Backend Refactoring:** Completely restructured the monolithic Node.js server into a professional, scalable **MVC (Model-View-Controller)** architecture.

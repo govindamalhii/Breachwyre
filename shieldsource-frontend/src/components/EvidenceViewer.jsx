@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
-import { FileText, Eye, Activity, X, Fingerprint } from 'lucide-react';
+import { FileText, Eye, Activity, X, Fingerprint, Shield, AlertTriangle } from 'lucide-react';
 import { API } from '../config';
 
 export default function EvidenceViewer({ evidenceList }) {
@@ -37,12 +37,28 @@ export default function EvidenceViewer({ evidenceList }) {
               disabled={loading}
               className="text-[10px] font-semibold px-2 py-1 bg-indigo-100 text-indigo-700 rounded hover:bg-indigo-200 transition-colors flex items-center"
             >
-              {loading ? <Activity className="w-3 h-3 animate-spin" /> : <><Eye className="w-3 h-3 mr-1" /> Decrypt &amp; View</>}
+              {loading ? <Activity className="w-3 h-3 animate-spin" /> : <><Eye className="w-3 h-3 mr-1" /> Decrypt</>}
             </button>
           </div>
           <p className="text-[10px] text-slate-400 font-mono truncate" title={ev.sha256_hash}>
             SHA-256: {ev.sha256_hash}
           </p>
+
+          {/* New Sandbox Intelligence Output */}
+          <div className={`mt-2 p-2 rounded-md border text-[10px] font-medium flex items-start ${ev.sandbox_report && ev.sandbox_report.includes('Malicious') ? 'bg-red-50 border-red-200 text-red-700' : ev.sandbox_status === 'Scanning...' ? 'bg-yellow-50 border-yellow-200 text-yellow-700' : 'bg-green-50 border-green-200 text-green-700'}`}>
+            {ev.sandbox_status === 'Scanning...' ? (
+              <Activity className="w-3 h-3 mr-1 animate-spin shrink-0 mt-0.5" />
+            ) : ev.sandbox_report && ev.sandbox_report.includes('Malicious') ? (
+              <AlertTriangle className="w-3 h-3 mr-1 shrink-0 mt-0.5" />
+            ) : (
+              <Shield className="w-3 h-3 mr-1 shrink-0 mt-0.5" />
+            )}
+            <div>
+              <p className="font-bold">Sandbox Status: {ev.sandbox_status}</p>
+              {ev.sandbox_report && <p className="mt-0.5">{ev.sandbox_report}</p>}
+            </div>
+          </div>
+
         </div>
       ))}
 

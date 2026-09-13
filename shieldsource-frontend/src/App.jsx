@@ -9,6 +9,12 @@ import RegisterPage from './pages/RegisterPage';
 import VictimDashboard from './pages/VictimDashboard';
 import ExpertDashboard from './pages/ExpertDashboard';
 import AdminDashboard from './pages/AdminDashboard';
+import InternDashboard from './pages/InternDashboard';
+
+import LegalPage from './pages/LegalPage';
+import GuidePage from './pages/GuidePage';
+import AcademyPage from './pages/AcademyPage';
+
 
 // Import Shared Components
 import Navbar from './components/Navbar';
@@ -31,7 +37,6 @@ function App() {
     }
   }, [authToken]);
 
-  // Auto-logout if backend rejects the token (skip auth endpoints)
   useEffect(() => {
     let loggedOut = false;
     const interceptor = axios.interceptors.response.use(
@@ -63,6 +68,10 @@ function App() {
     toast.success('Logged out successfully.');
   };
 
+  if (page === 'legal') return <LegalPage setPage={setPage} />;
+  if (page === 'guide') return <GuidePage setPage={setPage} />;
+  if (page === 'academy') return <AcademyPage setPage={setPage} />;
+
   // Unauthenticated views
   if (!authToken) {
     if (page === 'login') return <LoginPage setAuthToken={setAuthToken} setCurrentUser={setCurrentUser} setPage={setPage} />;
@@ -75,12 +84,13 @@ function App() {
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900 flex flex-col">
       <Toaster position="top-right" toastOptions={{ style: { fontFamily: 'Inter, sans-serif' } }} />
       
-      <Navbar user={currentUser} onLogout={handleLogout} />
+      <Navbar user={currentUser} onLogout={handleLogout} setPage={setPage} />
       
       <main className="flex-1 max-w-7xl mx-auto w-full py-8 px-4 sm:px-6 lg:px-8">
         {currentUser?.role === 'Victim' && <VictimDashboard user={currentUser} />}
         {currentUser?.role === 'Expert' && <ExpertDashboard user={currentUser} />}
         {currentUser?.role === 'Admin' && <AdminDashboard user={currentUser} />}
+        {currentUser?.role === 'Intern' && <InternDashboard user={currentUser} />}
       </main>
     </div>
   );

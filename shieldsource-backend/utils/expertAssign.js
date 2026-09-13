@@ -1,7 +1,7 @@
 const { User, Incident, Op } = require('../models');
 
 async function findAvailableExpert(category) {
-    let experts = await User.findAll({ where: { role: 'Expert' } });
+    let experts = await User.findAll({ where: { role: 'Expert', is_verified: true } });
     if (experts.length === 0) return null;
 
     const specialistExperts = experts.filter(e => e.expertise === category);

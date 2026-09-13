@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
-import { ShieldAlert, AlertTriangle, CheckCircle, Users, RefreshCw, Key, Eye, Activity } from 'lucide-react';
+import { ShieldAlert, AlertTriangle, CheckCircle, Users, RefreshCw, Key, Eye, Activity, UserCheck } from 'lucide-react';
 import { API } from '../config';
 import SeverityBadge from '../components/SeverityBadge';
 import EvidenceViewer from '../components/EvidenceViewer';
@@ -10,17 +10,31 @@ export default function AdminDashboard({ user }) {
   const [stats, setStats] = useState(null);
   const [incidents, setIncidents] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
-  const [activeView, setActiveView] = useState('overview');
+  const [unverifiedExperts, setUnverifiedExperts] = useState([]);
+  const [activeView, setActiveView] = useState('incidents');
 
   const fetchAll = async () => {
     try { const r = await axios.get(`${API}/admin/stats`); setStats(r.data); } 
     catch (e) { console.error('Stats error:', e); }
 
-    try { const r = await axios.get(`${API}/incidents`); setIncidents(r.data); } 
+    try { const r = await axios.get(`${API}/admin/incidents`); setIncidents(r.data); } 
     catch (e) { console.error('Incidents error:', e); toast.error('Failed to load incidents: ' + (e.response?.data?.error || e.message)); }
 
     try { const r = await axios.get(`${API}/admin/auditlogs`); setAuditLogs(r.data); } 
     catch (e) { console.error('Audit logs error:', e); }
+
+    try { const r = await axios.get(`${API}/admin/unverified-experts`); setUnverifiedExperts(r.data); } 
+    catch (e) { console.error('Unverified experts error:', e); }
+  };
+
+  const verifyExpert = async (expertId) => {
+    try {
+      await axios.post(`${API}/admin/verify-expert/${expertId}`);
+      toast.success('Expert verified successfully!');
+      fetchAll();
+    } catch (e) {
+      toast.error('Failed to verify expert.');
+    }
   };
 
   useEffect(() => { fetchAll(); }, []);
@@ -37,13 +51,12 @@ export default function AdminDashboard({ user }) {
         </button>
       </div>
 
-      {/* Stats Cards */}
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
             { label: 'Total Incidents', value: stats.totalIncidents, icon: ShieldAlert, color: 'text-indigo-600', bg: 'bg-indigo-50' },
-            { label: 'Open', value: stats.openIncidents, icon: AlertTriangle, color: 'text-amber-600', bg: 'bg-amber-50' },
-            { label: 'Resolved', value: stats.resolvedIncidents, icon: CheckCircle, color: 'text-green-600', bg: 'bg-green-50' },
+            { label: 'Pending Experts', value: stats.unverifiedExperts || 0, icon: UserCheck, color: 'text-amber-600', bg: 'bg-amber-50' },
+            { label: 'Verified Experts', value: stats.totalExperts || 0, icon: CheckCircle, color: 'text-green-600', bg: 'bg-green-50' },
             { label: 'Registered Users', value: stats.totalUsers, icon: Users, color: 'text-slate-600', bg: 'bg-slate-100' },
           ].map((s, i) => (
             <div key={i} className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
@@ -57,17 +70,16 @@ export default function AdminDashboard({ user }) {
         </div>
       )}
 
-      {/* Tab Switcher */}
       <div className="flex bg-slate-100 rounded-lg p-1 w-fit">
         <button onClick={() => setActiveView('incidents')} className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${activeView === 'incidents' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500'}`}>All Incidents</button>
+        <button onClick={() => setActiveView('experts')} className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${activeView === 'experts' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500'}`}>Pending Experts</button>
         <button onClick={() => setActiveView('audit')} className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${activeView === 'audit' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500'}`}>Audit Logs</button>
       </div>
 
-      {/* Incidents Table */}
       {activeView === 'incidents' && (
         <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
           <div className="px-6 py-4 border-b border-slate-200 bg-slate-50">
-            <h2 className="font-semibold text-slate-800 flex items-center"><Key className="w-5 h-5 mr-2 text-indigo-500" /> All Incidents — Evidence Vault</h2>
+            <h2 className="font-semibold text-slate-800 flex items-center"><Key className="w-5 h-5 mr-2 text-indigo-500" /> All Incidents &mdash; Evidence Vault</h2>
           </div>
           <div className="divide-y divide-slate-100">
             {incidents.map(inc => (
@@ -94,7 +106,38 @@ export default function AdminDashboard({ user }) {
         </div>
       )}
 
-      {/* Audit Logs */}
+      {activeView === 'experts' && (
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200 bg-slate-50">
+            <h2 className="font-semibold text-slate-800 flex items-center"><UserCheck className="w-5 h-5 mr-2 text-indigo-500" /> Pending Expert Verifications</h2>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {unverifiedExperts.map(expert => (
+              <div key={expert.id} className="p-6 hover:bg-slate-50/50 transition-colors flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">{expert.name}</h3>
+                  <div className="text-xs text-slate-500 space-y-1 mt-1">
+                    <p>Email: {expert.email}</p>
+                    <p>Domain: <span className="font-medium text-slate-700">{expert.expertise}</span></p>
+                    <div className="flex gap-2 mt-2">
+                      <span className="px-2 py-1 bg-slate-100 rounded border text-xs">ID Front: {expert.cnic_front ? "Uploaded" : "Missing"}</span>
+                      <span className="px-2 py-1 bg-slate-100 rounded border text-xs">ID Back: {expert.cnic_back ? "Uploaded" : "Missing"}</span>
+                    </div>
+                  </div>
+                </div>
+                <button 
+                  onClick={() => verifyExpert(expert.id)}
+                  className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm flex items-center"
+                >
+                  <CheckCircle className="w-4 h-4 mr-2" /> Verify Expert
+                </button>
+              </div>
+            ))}
+            {unverifiedExperts.length === 0 && <div className="px-6 py-12 text-center text-slate-400">No pending experts to verify.</div>}
+          </div>
+        </div>
+      )}
+
       {activeView === 'audit' && (
         <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
           <div className="px-6 py-4 border-b border-slate-200 bg-slate-50">
@@ -119,3 +162,4 @@ export default function AdminDashboard({ user }) {
     </div>
   );
 }
+

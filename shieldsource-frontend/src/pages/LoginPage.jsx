@@ -35,7 +35,7 @@ export default function LoginPage({ setAuthToken, setCurrentUser, setPage }) {
         <div className="text-center mb-8">
           <Shield className="h-12 w-12 text-indigo-600 mx-auto mb-3" />
           <h2 className="text-2xl font-bold text-slate-900">Welcome Back</h2>
-          <p className="text-slate-500 text-sm mt-1">Sign in to your ShieldSource account</p>
+          <p className="text-slate-500 text-sm mt-1">Sign in to your Breachwyre account</p>
         </div>
         <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
           <form onSubmit={onSubmit} className="space-y-5">
@@ -66,3 +66,4 @@ export default function LoginPage({ setAuthToken, setCurrentUser, setPage }) {
     </div>
   );
 }
+

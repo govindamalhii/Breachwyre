@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+sqlalchemy
+bcrypt
+pyjwt
+python-multipart
+cryptography
+pydantic
+scikit-learn
+joblib
+
+pyotp
+a2wsgi
+
