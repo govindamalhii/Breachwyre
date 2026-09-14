@@ -12,3 +12,8 @@ joblib
 pyotp
 a2wsgi
 
+
+pymysql
+python-dotenv
+
+psycopg2-binary
