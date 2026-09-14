@@ -74,6 +74,7 @@ class Incident(Base):
     description = Column(Text, nullable=False)
     category = Column(String)
     severity = Column(Integer)
+    bounty_amount = Column(Float, default=0.0)
     status = Column(String, default="In Progress")
     created_at = Column(DateTime, default=datetime.utcnow)
 
@@ -233,7 +234,12 @@ def report_incident(req: IncidentRequest, background_tasks: BackgroundTasks, aut
         
     hash_str = hashlib.sha256(req.evidenceContent.encode()).hexdigest()
 
-    new_incident = Incident(reporter_id=victim.id, description=req.description, category=category, severity=severity, assigned_expert_id=expert.id if expert else None)
+    bounty = 0.0
+    if category == "Phishing": bounty = float(severity * 500)
+    elif category == "Malware": bounty = float(severity * 1000)
+    else: bounty = float(severity * 750)
+
+    new_incident = Incident(reporter_id=victim.id, description=req.description, category=category, severity=severity, bounty_amount=bounty, assigned_expert_id=expert.id if expert else None)
     db.add(new_incident)
     db.commit()
     db.refresh(new_incident)
@@ -247,7 +253,9 @@ def report_incident(req: IncidentRequest, background_tasks: BackgroundTasks, aut
     db.refresh(new_ev)
 
     db.add(AuditLog(incident_id=new_incident.id, action=f"Evidence '{req.fileName}' securely uploaded and queued for AI Sandbox."))
-    db.add(AuditLog(incident_id=new_incident.id, action=f"Case assigned to Expert ID: {expert.id if expert else 'Pending'}"))
+    
+    assigned_name = expert.name if expert else "Pending"
+    db.add(AuditLog(incident_id=new_incident.id, action=f"Case algorithmically assigned to Expert: {assigned_name} (Escrow Quote: ${bounty:,.2f})"))
     db.commit()
 
     background_tasks.add_task(virustotal_scan, new_ev.id, SQLALCHEMY_DATABASE_URL)
@@ -283,6 +291,7 @@ def get_my_incidents(authorization: str = Header(None), db: Session = Depends(ge
         res.append({
             "id": inc.id, "category": inc.category, "severity": inc.severity, "status": inc.status, "createdAt": inc.created_at,
             "assignedExpert": {"name": exp.name} if exp else None,
+            "bounty_amount": inc.bounty_amount,
             "evidence": [{"id": e.id, "file_name": e.file_name, "sandbox_status": e.sandbox_status, "sandbox_report": e.sandbox_report} for e in evs],
             "audit_logs": [{"timestamp": a.timestamp, "action": a.action} for a in db.query(AuditLog).filter(AuditLog.incident_id == inc.id).order_by(AuditLog.timestamp).all()]
         })
