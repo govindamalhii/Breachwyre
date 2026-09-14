@@ -206,7 +206,8 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
     if user.role == "Expert" and not user.is_verified:
         raise HTTPException(status_code=403, detail="Your expert account is pending Administrator review.")
         
-    token = jwt.encode({"id": user.id, "role": user.role, "name": user.name, "email": user.email}, SECRET_KEY, algorithm=ALGORITHM)
+    exp = datetime.utcnow() + timedelta(hours=24)
+    token = jwt.encode({"id": user.id, "role": user.role, "name": user.name, "email": user.email, "exp": exp}, SECRET_KEY, algorithm=ALGORITHM)
     return {"token": token, "user": {"id": user.id, "name": user.name, "email": user.email, "role": user.role}}
 
 class IncidentRequest(BaseModel):
@@ -485,6 +486,12 @@ async def websocket_endpoint(websocket: WebSocket, incident_id: int, token: str 
         db.close()
         return
         
+    inc = db.query(Incident).filter(Incident.id == incident_id).first()
+    if not inc or (user.role == "Victim" and inc.reporter_id != user.id) or (user.role == "Expert" and inc.assigned_expert_id != user.id) or user.role == "Intern":
+        await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+        db.close()
+        return
+        
     await manager.connect(websocket, incident_id)
     try:
         import json
@@ -524,6 +531,12 @@ async def websocket_endpoint(websocket: WebSocket, incident_id: int, token: str 
 @app.get("/api/incident/{incident_id}/chat")
 def get_chat(incident_id: int, authorization: str = Header(None), db: Session = Depends(get_db)):
     if not authorization: raise HTTPException(status_code=401)
+    user = get_current_user(authorization.split(" ")[1], db)
+    
+    inc = db.query(Incident).filter(Incident.id == incident_id).first()
+    if not inc or (user.role == "Victim" and inc.reporter_id != user.id) or (user.role == "Expert" and inc.assigned_expert_id != user.id) or user.role == "Intern":
+        raise HTTPException(status_code=403, detail="Not authorized to view this incident chat")
+
     msgs = db.query(Message).filter(Message.incident_id == incident_id).all()
     res = []
     for m in msgs:
