@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 from fastapi import FastAPI, UploadFile, File, Form, Depends, HTTPException, status, WebSocket, WebSocketDisconnect, Header, BackgroundTasks
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import create_engine, Column, Integer, String, Boolean, Enum as SQLEnum, ForeignKey, Text, DateTime
+from sqlalchemy import create_engine, Column, Integer, String, Boolean, Enum as SQLEnum, ForeignKey, Text, DateTime, Float
 from sqlalchemy.orm import declarative_base, sessionmaker, Session, relationship
 from pydantic import BaseModel
 import hashlib
