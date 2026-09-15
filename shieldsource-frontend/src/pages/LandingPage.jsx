@@ -60,12 +60,15 @@ export default function LandingPage({ setPage }) {
             The world's first decentralized Escrow platform connecting organizations with elite, vetted cybersecurity experts to mitigate breaches in real-time.
           </p>
           
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-fade-in-up">
-            <button onClick={() => setPage('register')} className="w-full sm:w-auto px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-bold text-lg shadow-[0_0_30px_rgba(79,70,229,0.5)] transition-all flex items-start justify-center group">
+          <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-4 animate-fade-in-up">
+            <button onClick={() => setPage('register')} className="w-full sm:w-auto px-8 py-4 bg-red-600 hover:bg-red-500 text-white rounded-lg font-bold text-lg shadow-[0_0_30px_rgba(220,38,38,0.5)] transition-all flex items-center justify-center group">
               Report Security Breach <ChevronRight className="w-5 h-5 ml-1 group-hover:translate-x-1 transition-transform" />
             </button>
-            <button onClick={() => setPage('academy')} className="w-full sm:w-auto px-8 py-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white rounded-lg font-bold text-lg transition-all flex items-start justify-center">
-              <GraduationCap className="w-5 h-5 mr-2 text-indigo-400" /> Apply for Internship
+            <button onClick={() => setPage('register')} className="w-full sm:w-auto px-8 py-4 bg-[#20b286] hover:bg-emerald-500 text-white rounded-lg font-bold text-lg shadow-[0_0_30px_rgba(32,178,134,0.5)] transition-all flex items-center justify-center">
+              Request Pen-Test
+            </button>
+            <button onClick={() => setPage('academy')} className="w-full sm:w-auto px-8 py-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white rounded-lg font-bold text-lg transition-all flex items-center justify-center">
+              <GraduationCap className="w-5 h-5 mr-2 text-indigo-400" /> Internships
             </button>
           </div>
 
