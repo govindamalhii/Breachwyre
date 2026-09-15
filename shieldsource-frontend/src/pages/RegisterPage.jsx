@@ -310,7 +310,6 @@ export default function RegisterPage({ setPage }) {
           <div className="mt-6 text-center text-sm text-slate-500">
             Already have an account? <span onClick={() => setPage('login')} className="text-indigo-600 font-semibold cursor-pointer hover:underline">Sign in</span>
           </div>
-        </div>
             </>
           )}
         </div>
