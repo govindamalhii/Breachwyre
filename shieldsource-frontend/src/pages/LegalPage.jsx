@@ -73,7 +73,7 @@ export default function LegalPage({ setPage }) {
             </ul>
 
             <div className="mt-12 p-4 bg-slate-50 rounded-lg border border-slate-200 text-center text-xs text-slate-500">
-              For legal inquiries, GDPR data requests, or ISO 27001 compliance auditing, please contact <strong>legal@breachwyre.com</strong>.
+              For legal inquiries, GDPR data requests, or ISO 27001 compliance auditing, please contact <strong>contact@breachwyre.com</strong>.
             </div>
           </div>
         </div>
