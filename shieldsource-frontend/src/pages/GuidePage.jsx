@@ -76,7 +76,7 @@ export default function GuidePage({ setPage }) {
         {/* Technical Concepts */}
         <div className="bg-slate-900 rounded-2xl p-8 sm:p-12 text-white">
           <h2 className="text-2xl font-bold mb-8 text-center">Core Infrastructure Dictionary</h2>
-          <div className="grid sm:grid-cols-3 gap-6">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <div className="p-4 bg-white/5 rounded-xl border border-white/10">
               <Activity className="w-5 h-5 text-indigo-400 mb-3" />
               <h3 className="font-bold text-lg mb-2">AI Sandbox</h3>
@@ -90,7 +90,12 @@ export default function GuidePage({ setPage }) {
             <div className="p-4 bg-white/5 rounded-xl border border-white/10">
               <FileText className="w-5 h-5 text-green-400 mb-3" />
               <h3 className="font-bold text-lg mb-2">Certification Verification</h3>
-              <p className="text-slate-400 text-xs leading-relaxed">To maintain international security standards, experts must verify their identity using universal documents (Passports/National IDs) rather than regional cards.</p>
+              <p className="text-slate-400 text-xs leading-relaxed">To maintain elite security standards without compromising privacy, experts verify their capabilities by submitting globally recognized Cybersecurity Certifications (e.g., CISSP, OSCP).</p>
+            </div>
+            <div className="p-4 bg-white/5 rounded-xl border border-white/10">
+              <Shield className="w-5 h-5 text-emerald-400 mb-3" />
+              <h3 className="font-bold text-lg mb-2">Proactive Pentesting</h3>
+              <p className="text-slate-400 text-xs leading-relaxed">Organizations can preemptively secure their infrastructure by requesting a Penetration Test. Define your scope (target IPs/Domains) and our AI routes it to certified ethical hackers.</p>
             </div>
           </div>
         </div>
