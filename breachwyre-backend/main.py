@@ -79,6 +79,9 @@ class User(Base):
     totp_secret = Column(String, nullable=True)
     profile_picture = Column(String, nullable=True)
     background = Column(String, nullable=True)
+    portfolio_url = Column(String, nullable=True)
+    is_email_verified = Column(Boolean, default=False)
+    email_verification_otp = Column(String, nullable=True)
 
 class Incident(Base):
     __tablename__ = "incidents"
@@ -108,6 +111,14 @@ class AuditLog(Base):
     incident_id = Column(Integer, ForeignKey("incidents.id"))
     timestamp = Column(DateTime, default=datetime.utcnow)
     action = Column(String)
+
+class ContactMessage(Base):
+    __tablename__ = "contact_messages"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String)
+    email = Column(String)
+    message = Column(Text)
+    created_at = Column(DateTime, default=datetime.utcnow)
 
 class Message(Base):
     __tablename__ = "messages"
@@ -225,7 +236,8 @@ async def register(
         name=name, email=email, password_hash=hash_password(password),
         role=requestedRole, expertise=expertise if requestedRole in ["Expert", "Intern"] else None, 
         background=background if requestedRole in ["Expert", "Intern"] else None,
-        country=country if requestedRole == "Intern" else None, is_verified=is_verified,
+        country=country if requestedRole in ["Expert", "Intern"] else None, is_verified=is_verified,
+        portfolio_url=portfolio_url if requestedRole == "Expert" else None,
         cnic_front=cnic_front_path, cnic_back=cnic_back_path, totp_secret=totp_secret,
         profile_picture=profile_pic_path
     )
@@ -658,3 +670,44 @@ def get_leaderboard(db: Session = Depends(get_db)):
     # Sort by resolved count descending
     leaderboard.sort(key=lambda x: x["resolved_count"], reverse=True)
     return leaderboard
+
+class ContactRequest(BaseModel):
+    name: str = Field(..., max_length=100)
+    email: str = Field(..., max_length=100)
+    message: str = Field(..., max_length=2000)
+
+@app.post("/api/contact")
+def submit_contact(req: ContactRequest, db: Session = Depends(get_db)):
+    import re
+    if not re.match(r"[^@]+@[^@]+\.[^@]+", req.email):
+        raise HTTPException(status_code=400, detail="Invalid email format.")
+    
+    new_msg = ContactMessage(name=req.name, email=req.email, message=req.message)
+    db.add(new_msg)
+    db.commit()
+    return {"status": "Success", "message": "Message received."}
+
+class VerifyEmailRequest(BaseModel):
+    email: str
+    otp: str
+
+@app.post("/api/auth/verify-email")
+def verify_email(req: VerifyEmailRequest, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == req.email).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if user.is_email_verified:
+        return {"status": "success", "message": "Email already verified"}
+        
+    if user.email_verification_otp != req.otp:
+        raise HTTPException(status_code=400, detail="Invalid OTP code")
+        
+    # Mark as verified
+    user.is_email_verified = True
+    user.email_verification_otp = None
+    db.commit()
+    
+    # Generate token
+    token = jwt.encode({"id": user.id, "role": user.role}, SECRET_KEY, algorithm=ALGORITHM)
+    return {"token": token, "user": {"id": user.id, "name": user.name, "email": user.email, "role": user.role, "profile_picture": user.profile_picture}}
