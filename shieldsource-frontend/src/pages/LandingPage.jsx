@@ -236,7 +236,7 @@ export default function LandingPage({ setPage }) {
                 <li><button onClick={() => setPage('about')} className="text-sm text-slate-400 hover:text-[#20b286] transition-colors">About Us</button></li>
                 <li><button onClick={() => setPage('legal')} className="text-sm text-slate-400 hover:text-[#20b286] transition-colors">Security & Trust</button></li>
                 <li><button onClick={() => setPage('careers')} className="text-sm text-slate-400 hover:text-[#20b286] transition-colors">Careers</button></li>
-                <li><a href="mailto:contact@breachwyre.com" className="text-sm text-slate-400 hover:text-[#20b286] transition-colors">Contact</a></li>
+                <li><button onClick={() => setPage('contact')} className="text-sm text-slate-400 hover:text-[#20b286] transition-colors">Contact</button></li>
               </ul>
             </div>
           </div>
