@@ -1,32 +1,42 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { Mail, Lock, User, Briefcase, Activity, Shield, Building, GraduationCap, UploadCloud, Globe } from 'lucide-react';
 import axios from 'axios';
-import { toast, Toaster } from 'react-hot-toast';
-import { Shield, User, Mail, Lock, Activity, Briefcase, UploadCloud , Globe } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { API } from '../config';
 
 export default function RegisterPage({ setPage }) {
+  const [role, setRole] = useState('Victim');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState(() => {
-    const saved = localStorage.getItem('regRole');
-    if (saved) {
-      localStorage.removeItem('regRole');
-      return saved;
-    }
-    return 'Victim';
-  });
+  
+  // Extra fields
   const [expertise, setExpertise] = useState('');
-  const [background, setBackground] = useState('');
-  const [profilePic, setProfilePic] = useState(null);
   const [country, setCountry] = useState('');
+  const [background, setBackground] = useState('');
+
+  // Files
   const [cnicFront, setCnicFront] = useState(null);
   const [cnicBack, setCnicBack] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [profilePic, setProfilePic] = useState(null);
+  
   const [agreed, setAgreed] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const onSubmit = async (e) => {
+  useEffect(() => {
+    const savedRole = localStorage.getItem('regRole');
+    if (savedRole) {
+      setRole(savedRole);
+      localStorage.removeItem('regRole');
+    }
+  }, []);
+
+  const handleRegister = async (e) => {
     e.preventDefault();
+    if (!agreed) {
+      toast.error('You must agree to the Terms of Service.');
+      return;
+    }
     setLoading(true);
     try {
       const formData = new FormData();
@@ -35,54 +45,52 @@ export default function RegisterPage({ setPage }) {
       formData.append('password', password);
       formData.append('role', role);
 
-      if (role === 'Expert') {
-        if (!expertise) {
-          toast.error("Please specify your domain of expertise.");
-          setLoading(false);
-          return;
-        }
+      if (role !== 'Victim') {
         formData.append('expertise', expertise);
-        
-        if (!cnicFront) {
-          toast.error("Experts must upload a valid Cybersecurity Certification.");
-          setLoading(false);
-          return;
-        }
-        formData.append('cnic_front', cnicFront);
+        if (country) formData.append('country', country);
         if (background) formData.append('background', background);
+        if (cnicFront) formData.append('cnic_front', cnicFront);
+        if (cnicBack) formData.append('cnic_back', cnicBack);
         if (profilePic) formData.append('profile_pic', profilePic);
       }
 
       const res = await axios.post(`${API}/auth/register`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
-      
-      toast.success(res.data.message || 'Account created successfully!');
-      setTimeout(() => setPage('login'), 2500);
+      localStorage.setItem('ss_token', res.data.token);
+      localStorage.setItem('ss_user', JSON.stringify(res.data.user));
+      axios.defaults.headers.common['Authorization'] = `Bearer ${res.data.token}`;
+      toast.success('Registration successful!');
+      setPage('dashboard');
     } catch (err) {
-      toast.error(err.response?.data?.detail || err.response?.data?.error || 'Registration failed.');
-    } finally { setLoading(false); }
+      toast.error(err.response?.data?.detail || 'Failed to create account.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 font-sans py-12">
-      <Toaster position="top-right" />
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <Shield className="h-12 w-12 text-indigo-600 mx-auto mb-3" />
-          <h2 className="text-2xl font-bold text-slate-900">Create Account</h2>
-          <p className="text-slate-500 text-sm mt-1">Join the Breachwyre Response Network</p>
+    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 font-sans">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md animate-fade-in-up">
+        <div className="flex justify-center mb-6">
+          <div className="w-14 h-14 bg-indigo-600 rounded-2xl flex items-center justify-center shadow-lg transform rotate-3">
+            <Shield className="w-8 h-8 text-white -rotate-3" />
+          </div>
         </div>
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
-          <form onSubmit={onSubmit} className="space-y-5">
-            
-            {/* Role Selection */}
-            <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 mb-6">
-              <button type="button" onClick={() => setRole('Victim')} className={`flex-1 py-2 rounded-lg border text-xs sm:text-sm font-medium transition-colors ${role === 'Victim' ? 'bg-indigo-50 border-indigo-600 text-indigo-700' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}`}>Organization</button>
-              <button type="button" onClick={() => setRole('Expert')} className={`flex-1 py-2 rounded-lg border text-xs sm:text-sm font-medium transition-colors ${role === 'Expert' ? 'bg-indigo-50 border-indigo-600 text-indigo-700' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}`}>Professional Expert</button>
-              <button type="button" onClick={() => setRole('Intern')} className={`flex-1 py-2 rounded-lg border text-xs sm:text-sm font-medium transition-colors ${role === 'Intern' ? 'bg-amber-50 border-amber-500 text-amber-700' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}`}>Student / Intern</button>
-            </div>
+        <h2 className="text-center text-3xl font-extrabold text-slate-900 tracking-tight">Create Account</h2>
+        <p className="mt-2 text-center text-sm text-slate-500 font-medium">Join the Breachwyre Response Network</p>
+      </div>
 
+      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md animate-fade-in-up" style={{ animationDelay: '100ms' }}>
+        <div className="bg-white py-8 px-4 shadow-xl shadow-slate-200/50 sm:rounded-2xl sm:px-10 border border-slate-100">
+          
+          <div className="flex bg-slate-100 p-1 rounded-xl mb-8">
+            <button onClick={() => setRole('Victim')} className={`flex-1 py-2 text-sm font-semibold rounded-lg transition-all ${role === 'Victim' ? 'bg-white text-indigo-700 shadow-sm border border-slate-200' : 'text-slate-500 hover:text-slate-700'}`}>Organization</button>
+            <button onClick={() => setRole('Expert')} className={`flex-1 py-2 text-sm font-semibold rounded-lg transition-all ${role === 'Expert' ? 'bg-white text-indigo-700 shadow-sm border border-slate-200' : 'text-slate-500 hover:text-slate-700'}`}>Professional Expert</button>
+            <button onClick={() => setRole('Intern')} className={`flex-1 py-2 text-sm font-semibold rounded-lg transition-all ${role === 'Intern' ? 'bg-white text-indigo-700 shadow-sm border border-slate-200' : 'text-slate-500 hover:text-slate-700'}`}>Student / Intern</button>
+          </div>
+
+          <form className="space-y-5" onSubmit={handleRegister}>
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
               <div className="relative">
@@ -103,11 +111,10 @@ export default function RegisterPage({ setPage }) {
               <label className="block text-sm font-medium text-slate-700 mb-1">Password</label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <input type="password" required minLength={6} value={password} onChange={e => setPassword(e.target.value)} className="pl-10 w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-shadow text-sm" placeholder="Min 6 characters" />
+                <input type="password" required minLength={8} value={password} onChange={e => setPassword(e.target.value)} className="pl-10 w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-shadow text-sm" placeholder="Min 8 characters" />
               </div>
             </div>
 
-            
             {/* Intern Specific Fields */}
             {role === 'Intern' && (
               <div className="space-y-5 pt-4 border-t border-slate-100">
@@ -130,6 +137,29 @@ export default function RegisterPage({ setPage }) {
                     </select>
                   </div>
                 </div>
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Student ID / Enrolment</label>
+                    <div className="relative border-2 border-dashed border-slate-300 rounded-lg px-3 py-4 hover:bg-slate-50 text-center cursor-pointer transition-colors">
+                      <input type="file" required accept=".jpg,.jpeg,.png,.pdf" onChange={e => setCnicFront(e.target.files[0])} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                      <UploadCloud className="h-5 w-5 text-indigo-500 mx-auto mb-1" />
+                      <span className="text-xs text-slate-500 font-medium truncate block px-1">
+                        {cnicFront ? cnicFront.name : 'Upload ID'}
+                      </span>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Academic Transcript (Optional)</label>
+                    <div className="relative border-2 border-dashed border-slate-300 rounded-lg px-3 py-4 hover:bg-slate-50 text-center cursor-pointer transition-colors">
+                      <input type="file" accept=".jpg,.jpeg,.png,.pdf" onChange={e => setCnicBack(e.target.files[0])} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                      <UploadCloud className="h-5 w-5 text-indigo-500 mx-auto mb-1" />
+                      <span className="text-xs text-slate-500 font-medium truncate block px-1">
+                        {cnicBack ? cnicBack.name : 'Upload Transcript'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
 
@@ -147,33 +177,59 @@ export default function RegisterPage({ setPage }) {
                       <option value="Digital Forensics">Digital Forensics</option>
                       <option value="Cloud Security">Cloud Security</option>
                       <option value="Incident Response">Incident Response</option>
-                      <option value="Phishing">Phishing & Social Eng.</option>
+                      <option value="Cryptography">Cryptography</option>
+                      <option value="Penetration Testing">Penetration Testing</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Professional Background</label>
+                  <div className="relative">
+                    <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                    <select required value={background} onChange={e => setBackground(e.target.value)} className="pl-10 w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm bg-white">
+                      <option value="">Select your status...</option>
+                      <option value="Corporate Professional">Corporate Professional</option>
+                      <option value="Independent Security Researcher">Independent Security Researcher</option>
+                      <option value="Security Hobbyist">Security Hobbyist</option>
                     </select>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Student ID / Resume</label>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Cyber Certification (e.g. CISSP)</label>
                     <div className="relative border-2 border-dashed border-slate-300 rounded-lg px-3 py-4 hover:bg-slate-50 text-center cursor-pointer transition-colors">
                       <input type="file" required accept=".jpg,.jpeg,.png,.pdf" onChange={e => setCnicFront(e.target.files[0])} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
                       <UploadCloud className="h-5 w-5 text-indigo-500 mx-auto mb-1" />
                       <span className="text-xs text-slate-500 font-medium truncate block px-1">
-                        {cnicFront ? cnicFront.name : 'Upload Front'}
+                        {cnicFront ? cnicFront.name : 'Upload Cert'}
                       </span>
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Supporting Document (Optional)</label>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Professional Resume (Optional)</label>
                     <div className="relative border-2 border-dashed border-slate-300 rounded-lg px-3 py-4 hover:bg-slate-50 text-center cursor-pointer transition-colors">
-                      <input type="file" required accept=".jpg,.jpeg,.png,.pdf" onChange={e => setCnicBack(e.target.files[0])} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                      <input type="file" accept=".jpg,.jpeg,.png,.pdf" onChange={e => setCnicBack(e.target.files[0])} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
                       <UploadCloud className="h-5 w-5 text-indigo-500 mx-auto mb-1" />
                       <span className="text-xs text-slate-500 font-medium truncate block px-1">
-                        {cnicBack ? cnicBack.name : 'Upload Back'}
+                        {cnicBack ? cnicBack.name : 'Upload Resume'}
                       </span>
                     </div>
                   </div>
                 </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Profile Picture / Avatar (Optional)</label>
+                  <div className="relative border-2 border-dashed border-slate-300 rounded-lg px-3 py-4 hover:bg-slate-50 text-center cursor-pointer transition-colors">
+                    <input type="file" accept=".jpg,.jpeg,.png" onChange={e => setProfilePic(e.target.files[0])} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                    <UploadCloud className="h-5 w-5 text-indigo-500 mx-auto mb-1" />
+                    <span className="text-xs text-slate-500 font-medium truncate block px-1">
+                      {profilePic ? profilePic.name : 'Upload Profile Picture'}
+                    </span>
+                  </div>
+                </div>
+
               </div>
             )}
 
@@ -199,6 +255,3 @@ export default function RegisterPage({ setPage }) {
     </div>
   );
 }
-
-
-
