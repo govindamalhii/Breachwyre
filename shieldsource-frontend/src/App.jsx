@@ -14,6 +14,8 @@ import InternDashboard from './pages/InternDashboard';
 import LegalPage from './pages/LegalPage';
 import GuidePage from './pages/GuidePage';
 import AcademyPage from './pages/AcademyPage';
+import ContentPage from './pages/ContentPage';
+import LeaderboardPage from './pages/LeaderboardPage';
 
 
 // Import Shared Components
@@ -71,6 +73,8 @@ function App() {
   if (page === 'legal') return <LegalPage setPage={setPage} />;
   if (page === 'guide') return <GuidePage setPage={setPage} />;
   if (page === 'academy') return <AcademyPage setPage={setPage} />;
+  if (page === 'leaderboard') return <LeaderboardPage setPage={setPage} />;
+  if (['privacy', 'about', 'careers', 'press-release', 'lifecycle', 'ai-command', 'threat-intel', 'bounties', 'ciso-liability', 'response-management', 'customer-support'].includes(page)) return <ContentPage pageName={page} setPage={setPage} />;
 
   // Unauthenticated views
   if (!authToken) {

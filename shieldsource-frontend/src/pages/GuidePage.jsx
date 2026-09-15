@@ -55,7 +55,7 @@ export default function GuidePage({ setPage }) {
             <ul className="space-y-4">
               <li className="flex items-start">
                 <span className="flex items-center justify-center w-6 h-6 rounded-full bg-amber-100 text-amber-700 text-xs font-bold mr-3 shrink-0 mt-0.5">1</span>
-                <p className="text-sm text-slate-600"><strong>Register & Verify:</strong> Register as an Expert. You must upload a valid Government ID (Passport, National ID, etc.) for zero-trust compliance.</p>
+                <p className="text-sm text-slate-600"><strong>Register & Verify:</strong> Register as an Expert. You must upload a valid Cybersecurity Certification for zero-trust compliance.</p>
               </li>
               <li className="flex items-start">
                 <span className="flex items-center justify-center w-6 h-6 rounded-full bg-amber-100 text-amber-700 text-xs font-bold mr-3 shrink-0 mt-0.5">2</span>
@@ -89,7 +89,7 @@ export default function GuidePage({ setPage }) {
             </div>
             <div className="p-4 bg-white/5 rounded-xl border border-white/10">
               <FileText className="w-5 h-5 text-green-400 mb-3" />
-              <h3 className="font-bold text-lg mb-2">Government ID Verification</h3>
+              <h3 className="font-bold text-lg mb-2">Certification Verification</h3>
               <p className="text-slate-400 text-xs leading-relaxed">To maintain international security standards, experts must verify their identity using universal documents (Passports/National IDs) rather than regional cards.</p>
             </div>
           </div>

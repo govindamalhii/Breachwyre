@@ -17,6 +17,8 @@ export default function RegisterPage({ setPage }) {
     return 'Victim';
   });
   const [expertise, setExpertise] = useState('');
+  const [background, setBackground] = useState('');
+  const [profilePic, setProfilePic] = useState(null);
   const [country, setCountry] = useState('');
   const [cnicFront, setCnicFront] = useState(null);
   const [cnicBack, setCnicBack] = useState(null);
@@ -41,13 +43,14 @@ export default function RegisterPage({ setPage }) {
         }
         formData.append('expertise', expertise);
         
-        if (!cnicFront || !cnicBack) {
-          toast.error("Experts must upload Government ID (Front and Back).");
+        if (!cnicFront) {
+          toast.error("Experts must upload a valid Cybersecurity Certification.");
           setLoading(false);
           return;
         }
         formData.append('cnic_front', cnicFront);
-        formData.append('cnic_back', cnicBack);
+        if (background) formData.append('background', background);
+        if (profilePic) formData.append('profile_pic', profilePic);
       }
 
       const res = await axios.post(`${API}/auth/register`, formData, {
@@ -151,7 +154,7 @@ export default function RegisterPage({ setPage }) {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Government ID (Front)</label>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Student ID / Resume</label>
                     <div className="relative border-2 border-dashed border-slate-300 rounded-lg px-3 py-4 hover:bg-slate-50 text-center cursor-pointer transition-colors">
                       <input type="file" required accept=".jpg,.jpeg,.png,.pdf" onChange={e => setCnicFront(e.target.files[0])} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
                       <UploadCloud className="h-5 w-5 text-indigo-500 mx-auto mb-1" />
@@ -161,7 +164,7 @@ export default function RegisterPage({ setPage }) {
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Government ID (Back)</label>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Supporting Document (Optional)</label>
                     <div className="relative border-2 border-dashed border-slate-300 rounded-lg px-3 py-4 hover:bg-slate-50 text-center cursor-pointer transition-colors">
                       <input type="file" required accept=".jpg,.jpeg,.png,.pdf" onChange={e => setCnicBack(e.target.files[0])} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
                       <UploadCloud className="h-5 w-5 text-indigo-500 mx-auto mb-1" />

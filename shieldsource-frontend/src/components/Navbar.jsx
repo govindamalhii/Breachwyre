@@ -1,4 +1,5 @@
 import React from 'react';
+import { API } from '../config';
 import { Shield, LogOut, FileText, HelpCircle, LayoutDashboard, CreditCard, GraduationCap } from 'lucide-react';
 
 export default function Navbar({ user, onLogout, setPage }) {
@@ -40,6 +41,14 @@ export default function Navbar({ user, onLogout, setPage }) {
             <span className={`text-[10px] sm:text-xs font-semibold px-3 py-1.5 rounded-full ${roleColors[user?.role]}`}>
               {roleLabels[user?.role]}
             </span>
+            
+            {user?.profile_picture ? (
+              <img src={`${API.replace('/api', '')}${user.profile_picture}`} alt="Profile" className="w-8 h-8 rounded-full object-cover border border-slate-200" />
+            ) : (
+              <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center">
+                <Shield className="w-5 h-5 text-indigo-600" />
+              </div>
+            )}
             <span className="text-sm text-slate-700 font-medium hidden lg:block">{user?.name}</span>
             <button onClick={onLogout} className="flex items-center px-3 py-1.5 text-sm font-medium text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors ml-2">
               <LogOut className="w-4 h-4 mr-1.5" /> Logout

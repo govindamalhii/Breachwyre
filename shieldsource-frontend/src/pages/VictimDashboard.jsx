@@ -16,6 +16,7 @@ export default function VictimDashboard({ user }) {
   const [desc, setDesc] = useState('');
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [serviceType, setServiceType] = useState('Emergency Response');
 
   const fetchIncidents = () => {
     axios.get(`${API}/my-incidents`)
@@ -45,7 +46,7 @@ export default function VictimDashboard({ user }) {
       const reader = new FileReader();
       reader.onloadend = async () => {
         try {
-          const payload = { description: desc, fileName: file.name, evidenceContent: reader.result };
+          const payload = { description: desc, fileName: file.name, evidenceContent: reader.result, service_type: serviceType };
           await axios.post(`${API}/incident`, payload);
           toast.success("Incident reported securely!");
           setShowReportModal(false);

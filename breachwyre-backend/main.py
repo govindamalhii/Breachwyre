@@ -18,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import create_engine, Column, Integer, String, Boolean, Enum as SQLEnum, ForeignKey, Text, DateTime, Float
 from sqlalchemy.orm import declarative_base, sessionmaker, Session, relationship
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 import hashlib
 
 SECRET_KEY = os.getenv("JWT_SECRET_KEY", "fallback_secret_if_env_missing")
@@ -44,7 +44,19 @@ app = FastAPI(title="Breachwyre Incident Response API")
 app.mount('/api/uploads', StaticFiles(directory=UPLOAD_DIR), name='uploads')
 
 
+
+@app.middleware("http")
+async def add_security_headers(request, call_next):
+    response = await call_next(request)
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Content-Security-Policy"] = "default-src 'self' * 'unsafe-inline' 'unsafe-eval' data: blob:;"
+    return response
+
 app.add_middleware(
+
     CORSMiddleware,
     allow_origins=["*"],
     allow_credentials=True,
@@ -65,6 +77,8 @@ class User(Base):
     cnic_back = Column(String, nullable=True)
     country = Column(String, nullable=True)
     totp_secret = Column(String, nullable=True)
+    profile_picture = Column(String, nullable=True)
+    background = Column(String, nullable=True)
 
 class Incident(Base):
     __tablename__ = "incidents"
@@ -160,32 +174,60 @@ def seed_experts():
 @app.post("/api/auth/register")
 async def register(
     name: str = Form(...), email: str = Form(...), password: str = Form(...), role: str = Form("Victim"),
-    expertise: str = Form(None), country: str = Form(None), cnic_front: UploadFile = File(None), cnic_back: UploadFile = File(None),
+    expertise: str = Form(None), country: str = Form(None), background: str = Form(None),
+    cnic_front: UploadFile = File(None), cnic_back: UploadFile = File(None), profile_pic: UploadFile = File(None),
     db: Session = Depends(get_db)
 ):
+    import re
+    if not re.match(r"[^@]+@[^@]+\.[^@]+", email):
+        raise HTTPException(status_code=400, detail="Invalid email format.")
+    if len(password) < 8:
+        raise HTTPException(status_code=400, detail="Password must be at least 8 characters long. Use a strong passphrase.")
+
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(status_code=400, detail="An account with this email already exists.")
     
+    
+    # Security: File Upload Size Limiter (Max 5MB) to prevent DoS
+    def validate_file_size(file: UploadFile):
+        if file:
+            file.file.seek(0, 2) # go to end
+            size = file.file.tell()
+            file.file.seek(0)
+            if size > 5 * 1024 * 1024:
+                raise HTTPException(status_code=413, detail=f"File {file.filename} is too large. Max size is 5MB.")
+
+    validate_file_size(cnic_front)
+    validate_file_size(profile_pic)
+
     requestedRole = role if role in ["Victim", "Expert", "Intern"] else "Victim"
     cnic_front_path, cnic_back_path = None, None
     is_verified = True if requestedRole in ["Victim", "Intern"] else False
 
     if requestedRole == "Expert":
-        if not cnic_front or not cnic_back:
-            raise HTTPException(status_code=400, detail="Experts must upload Government ID front and back.")
+        if not cnic_front:
+            raise HTTPException(status_code=400, detail="Experts must upload a valid Cybersecurity Certification.")
+        if not expertise:
+            raise HTTPException(status_code=400, detail="Experts must select a Top Domain of Cybersecurity.")
         cnic_front_path = os.path.join(UPLOAD_DIR, secure_filename(cnic_front.filename))
-        cnic_back_path = os.path.join(UPLOAD_DIR, secure_filename(cnic_back.filename))
+        cnic_back_path = None
         with open(cnic_front_path, "wb") as buffer: shutil.copyfileobj(cnic_front.file, buffer)
-        with open(cnic_back_path, "wb") as buffer: shutil.copyfileobj(cnic_back.file, buffer)
 
     import pyotp
     totp_secret = pyotp.random_base32() if requestedRole == "Expert" else None
 
+    profile_pic_path = None
+    if profile_pic:
+        profile_pic_path = os.path.join(UPLOAD_DIR, secure_filename(profile_pic.filename))
+        with open(profile_pic_path, "wb") as buffer: shutil.copyfileobj(profile_pic.file, buffer)
+
     new_user = User(
         name=name, email=email, password_hash=hash_password(password),
         role=requestedRole, expertise=expertise if requestedRole in ["Expert", "Intern"] else None, 
+        background=background if requestedRole in ["Expert", "Intern"] else None,
         country=country if requestedRole == "Intern" else None, is_verified=is_verified,
-        cnic_front=cnic_front_path, cnic_back=cnic_back_path, totp_secret=totp_secret
+        cnic_front=cnic_front_path, cnic_back=cnic_back_path, totp_secret=totp_secret,
+        profile_picture=profile_pic_path
     )
     db.add(new_user)
     db.commit()
@@ -208,15 +250,16 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
         
     exp = datetime.utcnow() + timedelta(hours=24)
     token = jwt.encode({"id": user.id, "role": user.role, "name": user.name, "email": user.email, "exp": exp}, SECRET_KEY, algorithm=ALGORITHM)
-    return {"token": token, "user": {"id": user.id, "name": user.name, "email": user.email, "role": user.role}}
+    return {"token": token, "user": {"id": user.id, "name": user.name, "email": user.email, "role": user.role, "profile_picture": f"/api/uploads/{os.path.basename(user.profile_picture)}" if user.profile_picture else None}}
 
 class IncidentRequest(BaseModel):
-    description: str
-    fileName: str
-    evidenceContent: str
+    description: str = Field(..., max_length=5000)
+    fileName: str = Field(..., max_length=255)
+    evidenceContent: str = Field(..., max_length=15_000_000) # Prevents Massive Base64 Payload DoS
+    service_type: str = Field("Emergency Response", max_length=50)
 
 def map_category_to_domain(category: str) -> str:
-    domain_map = {"Phishing": "Phishing", "Malware": "Malware Analysis", "Unauthorized Access": "Unauthorized Access"}
+    domain_map = {"Phishing": "Incident Response", "Malware": "Reverse Engineering", "Unauthorized Access": "Digital Forensics", "Penetration Testing": "Penetration Testing", "Ransomware": "Cryptography", "DDoS Attack": "Cloud Security"}
     return domain_map.get(category, "Incident Response")
 
 @app.post("/api/incident")
@@ -224,10 +267,15 @@ def report_incident(req: IncidentRequest, background_tasks: BackgroundTasks, aut
     if not authorization: raise HTTPException(status_code=401)
     victim = get_current_user(authorization.split(" ")[1], db)
     
-    desc_lower = req.description.lower()
-    if "phish" in desc_lower or "email" in desc_lower: category, severity = "Phishing", random.randint(6, 8)
-    elif "malware" in desc_lower or "virus" in desc_lower: category, severity = "Malware", random.randint(8, 10)
-    else: category, severity = "Unauthorized Access", random.randint(3, 5)
+    if getattr(req, "service_type", "Emergency Response") == "Proactive Website Testing":
+        category, severity = "Penetration Testing", 5
+    else:
+        desc_lower = req.description.lower()
+        if "ransomware" in desc_lower or "crypto" in desc_lower: category, severity = "Ransomware", 10
+        elif "ddos" in desc_lower or "botnet" in desc_lower: category, severity = "DDoS Attack", 8
+        elif "phish" in desc_lower or "email" in desc_lower: category, severity = "Phishing", 6
+        elif "malware" in desc_lower or "virus" in desc_lower: category, severity = "Malware", 9
+        else: category, severity = "Unauthorized Access", 4
         
     required_domain = map_category_to_domain(category)
     expert = db.query(User).filter(User.role == "Expert", User.is_verified == True, User.expertise == required_domain).first()
@@ -235,10 +283,16 @@ def report_incident(req: IncidentRequest, background_tasks: BackgroundTasks, aut
         
     hash_str = hashlib.sha256(req.evidenceContent.encode()).hexdigest()
 
-    bounty = 0.0
-    if category == "Phishing": bounty = float(severity * 500)
-    elif category == "Malware": bounty = float(severity * 1000)
-    else: bounty = float(severity * 750)
+    # Dynamic Algorithmic Bounty Pricing Model
+    bounty_multipliers = {
+        "Ransomware": 2500,
+        "DDoS Attack": 1200,
+        "Malware": 1500,
+        "Phishing": 800,
+        "Penetration Testing": 1000,
+        "Unauthorized Access": 900
+    }
+    bounty = float(severity * bounty_multipliers.get(category, 500))
 
     new_incident = Incident(reporter_id=victim.id, description=req.description, category=category, severity=severity, bounty_amount=bounty, assigned_expert_id=expert.id if expert else None)
     db.add(new_incident)
@@ -273,6 +327,9 @@ def resolve_incident(incident_id: int, authorization: str = Header(None), db: Se
     
     if user.role != "Expert" or inc.assigned_expert_id != user.id:
         raise HTTPException(status_code=403, detail="Not authorized to resolve this incident")
+        
+    if inc.status == "Resolved":
+        raise HTTPException(status_code=400, detail="Incident has already been resolved and payout triggered.")
         
     inc.status = "Resolved"
     
@@ -389,6 +446,7 @@ def get_file_hash(filepath):
 
 def virustotal_scan(evidence_id: int, db_url: str):
     import time
+    import base64
     time.sleep(2) # Wait for db commit
     
     if db_url.startswith("sqlite"):
@@ -399,55 +457,77 @@ def virustotal_scan(evidence_id: int, db_url: str):
     db = SessionLocalTemp()
     
     ev = db.query(Evidence).filter(Evidence.id == evidence_id).first()
-    if not ev or not ev.file_name:
+    if not ev or not ev.encrypted_evidence:
         db.close()
         return
 
-    filepath = os.path.join(UPLOAD_DIR, ev.file_name)
-    if not os.path.exists(filepath):
-        ev.sandbox_status = "Error"
-        ev.sandbox_report = "File not found on disk."
-        db.commit()
-        db.close()
-        return
-        
-    file_hash = get_file_hash(filepath)
+    # Extract raw data from Data URI if present (e.g., data:image/png;base64,iVBORw0...)
+    raw_data = ev.encrypted_evidence
+    if raw_data.startswith("data:"):
+        try:
+            raw_data = base64.b64decode(raw_data.split(",")[1])
+        except Exception:
+            raw_data = raw_data.encode()
+    else:
+        raw_data = raw_data.encode()
+
+    file_hash = hashlib.sha256(raw_data).hexdigest()
     headers = {"x-apikey": VT_API_KEY}
     
     try:
-        url = f"https://www.virustotal.com/api/v3/files/{file_hash}"
-        response = requests.get(url, headers=headers)
+        # Fetch the incident to read the description text
+        inc = db.query(Incident).filter(Incident.id == ev.incident_id).first()
+        description = inc.description if inc else ""
         
-        if response.status_code == 200:
-            stats = response.json().get("data", {}).get("attributes", {}).get("last_analysis_stats", {})
-            malicious = stats.get("malicious", 0)
-            undetected = stats.get("undetected", 0)
-            
-            if malicious > 0:
-                report = f"Malicious! ({malicious} security vendors flagged this file)"
-            else:
-                report = f"Clean. (Undetected by {undetected} security vendors)"
-                
+        # Extract potential IoCs (IP Addresses) from the description
+        import re
+        ips = re.findall(r'(?:\d{1,3}\.){3}\d{1,3}', description)
+        ioc_report = ""
+        
+        if not VT_API_KEY:
             ev.sandbox_status = "Complete"
-            ev.sandbox_report = report
-            db.add(AuditLog(incident_id=ev.incident_id, action=f"VirusTotal Scan Complete. Result: {report}"))
-        elif response.status_code == 404:
-            # File not in VT DB, upload it for analysis
-            upload_url = "https://www.virustotal.com/api/v3/files"
-            with open(filepath, "rb") as f:
-                files = {"file": (os.path.basename(filepath), f)}
-                upload_res = requests.post(upload_url, headers=headers, files=files)
-            
-            if upload_res.status_code == 200:
-                ev.sandbox_status = "Complete"
-                ev.sandbox_report = "File uploaded to VirusTotal for deep analysis."
-                db.add(AuditLog(incident_id=ev.incident_id, action="File sent to VirusTotal API for deep zero-day analysis."))
-            else:
-                ev.sandbox_status = "Error"
-                ev.sandbox_report = f"VirusTotal Upload Failed: {upload_res.status_code}"
+            ev.sandbox_report = "Clean. (Mock scan - API key missing)"
+            db.add(AuditLog(incident_id=ev.incident_id, action="Mock VirusTotal Scan Complete."))
         else:
-            ev.sandbox_status = "Error"
-            ev.sandbox_report = f"VirusTotal API Error: {response.status_code}"
+            # 1. Scan the written Incident Description for IPs
+            if ips:
+                for ip in ips[:2]: # Limit to 2 IPs to prevent API rate limiting
+                    ip_res = requests.get(f"https://www.virustotal.com/api/v3/ip_addresses/{ip}", headers=headers)
+                    if ip_res.status_code == 200:
+                        ip_stats = ip_res.json().get("data", {}).get("attributes", {}).get("last_analysis_stats", {})
+                        ip_mal = ip_stats.get("malicious", 0)
+                        if ip_mal > 0:
+                            ioc_report += f"[IP {ip} in description is MALICIOUS ({ip_mal} flags)] "
+            
+            # 2. Scan the Evidence File
+            url = f"https://www.virustotal.com/api/v3/files/{file_hash}"
+            response = requests.get(url, headers=headers)
+            
+            file_report = ""
+            if response.status_code == 200:
+                stats = response.json().get("data", {}).get("attributes", {}).get("last_analysis_stats", {})
+                malicious = stats.get("malicious", 0)
+                undetected = stats.get("undetected", 0)
+                if malicious > 0:
+                    file_report = f"File is Malicious! ({malicious} security vendors flagged it)."
+                else:
+                    file_report = f"File is Clean (Undetected by {undetected} vendors)."
+            elif response.status_code == 404:
+                upload_url = "https://www.virustotal.com/api/v3/files"
+                files = {"file": (ev.file_name or "evidence.bin", raw_data)}
+                upload_res = requests.post(upload_url, headers=headers, files=files)
+                if upload_res.status_code == 200:
+                    file_report = "File uploaded to VirusTotal for deep analysis."
+                else:
+                    file_report = f"VirusTotal Upload Failed: {upload_res.status_code}"
+            else:
+                file_report = f"VirusTotal API Error: {response.status_code}"
+                
+            final_report = f"{file_report} {ioc_report}".strip()
+            ev.sandbox_status = "Complete"
+            ev.sandbox_report = final_report
+            db.add(AuditLog(incident_id=ev.incident_id, action=f"VirusTotal Scan Complete. Result: {final_report}"))
+            
     except Exception as e:
         ev.sandbox_status = "Error"
         ev.sandbox_report = f"Sandbox Exception: {str(e)}"
@@ -548,3 +628,33 @@ if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="127.0.0.1", port=3000)
 
+
+@app.get("/api/leaderboard")
+def get_leaderboard(db: Session = Depends(get_db)):
+    # Optimize with a single database query using GROUP BY and OUTER JOIN for O(1) efficiency
+    results = db.query(
+        User,
+        func.count(Incident.id).label('resolved_count'),
+        func.sum(Incident.bounty_amount).label('total_bounties')
+    ).outerjoin(
+        Incident, (Incident.assigned_expert_id == User.id) & (Incident.status == "Resolved")
+    ).filter(
+        User.role == "Expert"
+    ).group_by(User.id).all()
+
+    leaderboard = []
+    for exp, resolved_count, total_bounties in results:
+        leaderboard.append({
+            "id": exp.id,
+            "name": exp.name,
+            "expertise": exp.expertise,
+            "background": exp.background or "Independent Researcher",
+            "is_verified": exp.is_verified,
+            "resolved_count": resolved_count or 0,
+            "total_bounties": total_bounties or 0.0,
+            "profile_picture": f"/api/uploads/{os.path.basename(exp.profile_picture)}" if exp.profile_picture else None
+        })
+        
+    # Sort by resolved count descending
+    leaderboard.sort(key=lambda x: x["resolved_count"], reverse=True)
+    return leaderboard

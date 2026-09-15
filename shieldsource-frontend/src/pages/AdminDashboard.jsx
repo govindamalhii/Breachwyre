@@ -91,7 +91,7 @@ export default function AdminDashboard({ user }) {
                     <SeverityBadge severity={inc.severity} />
                     <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${inc.status === 'Resolved' ? 'bg-green-100 text-green-700' : inc.status === 'In Progress' ? 'bg-yellow-100 text-yellow-700' : 'bg-slate-100 text-slate-600'}`}>{inc.status}</span>
                   </div>
-                  <span className="text-xs text-slate-400">{new Date(inc.createdAt).toLocaleString()}</span>
+                  <span className="text-xs text-slate-400">{new Date(inc.createdAt).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' })}</span>
                 </div>
                 <p className="text-sm text-slate-600 mb-2">{inc.description}</p>
                 <div className="flex items-center space-x-6 text-xs text-slate-500 mb-3">
@@ -120,8 +120,8 @@ export default function AdminDashboard({ user }) {
                     <p>Email: {expert.email}</p>
                     <p>Domain: <span className="font-medium text-slate-700">{expert.expertise}</span></p>
                     <div className="flex gap-2 mt-2">
-                      <span className="px-2 py-1 bg-slate-100 rounded border text-xs">ID Front: {expert.cnic_front ? "Uploaded" : "Missing"}</span>
-                      <span className="px-2 py-1 bg-slate-100 rounded border text-xs">ID Back: {expert.cnic_back ? "Uploaded" : "Missing"}</span>
+                      <span className="px-2 py-1 bg-slate-100 rounded border text-xs">Certification: {expert.cnic_front ? "Uploaded" : "Missing"}</span>
+                      
                     </div>
                   </div>
                 </div>

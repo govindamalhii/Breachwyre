@@ -55,7 +55,7 @@ export default function ExpertDashboard({ user }) {
                 </div>
               </div>
               <div className="text-right">
-                <p className="text-xs text-slate-400">{new Date(inc.createdAt).toLocaleString()}</p>
+                <p className="text-xs text-slate-400">{new Date(inc.createdAt).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' })}</p>
                 <div className="mt-2 flex items-center justify-end text-sm text-slate-600">
                   <User className="w-4 h-4 mr-1" /> Client: {inc.reporter?.name}
                 </div>

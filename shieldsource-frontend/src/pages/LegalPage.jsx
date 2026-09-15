@@ -26,7 +26,7 @@ export default function LegalPage({ setPage }) {
             <h3 className="text-lg font-semibold text-slate-800 mt-6">What Information We Collect</h3>
             <ul className="list-disc pl-5 space-y-2 text-slate-600">
               <li><strong>Account Information:</strong> When you register as a standard user or an expert, we collect your name, email address, and encrypted password credentials.</li>
-              <li><strong>Expert Verification Data:</strong> For cybersecurity experts to operate on our platform, we collect government-issued identification (e.g., Passport, National ID, or Driver's License) and domain expertise credentials. This ensures a zero-trust, highly vetted environment.</li>
+              <li><strong>Expert Verification Data:</strong> For cybersecurity experts to operate on our platform, we collect professional cybersecurity certifications and background records. This ensures a zero-trust, highly vetted environment.</li>
               <li><strong>Incident Data:</strong> When you report a cyber incident, we collect the incident description, logs, and evidence files you submit.</li>
             </ul>
 
