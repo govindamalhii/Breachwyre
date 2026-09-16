@@ -1,55 +1,41 @@
-# 🛡️ ShieldSource: AI-Assisted Cyber Incident Response Platform
+﻿# Breachwyre: The Decentralized Cyber Response Network
 
-ShieldSource is a modern, lightweight Incident Response platform designed specifically for resource-constrained organizations (SMEs). It bridges the gap between expensive Enterprise SOAR platforms and generic IT ticketing systems.
+> **"Hackers move in minutes. Traditional incident response takes days. We bridge the gap."**
 
-## ✨ Core Features
-* **🧠 Real-Time AI Triage:** Uses a custom-trained **Scikit-Learn Machine Learning model (TF-IDF + LinearSVC)** hosted on a Python FastAPI microservice to instantly categorize threats (Phishing, Malware, Unauthorized Access) and assign severity scores.
-* **🔒 Evidence Integrity (Chain of Custody):** Automatically computes a **SHA-256 cryptographic hash** of all uploaded evidence the exact second it hits the server to mathematically prove it has never been tampered with.
-* **🔐 AES-256 Confidentiality:** Encrypts all digital evidence at rest using **AES-256-CBC encryption**. 
-* **👥 Role-Based Access Control (RBAC):** Distinct dashboards for Victims (reporting), Experts (investigation & decryption), and Admins (system oversight).
-* **📜 NIST SP 800-61 Compliance:** Features an immutable, forensic Audit Trail recording every system action.
+Breachwyre is a modern, decentralized Security Operations Center (SOC) designed to connect organizations under active cyberattack with the world’s most elite, vetted cybersecurity experts in real-time. 
 
-## 🏗️ System Architecture
-ShieldSource is built using a professional decoupled architecture:
-1. **Frontend:** React.js + Vite + Tailwind CSS (Component-based UI)
-2. **Backend API:** Node.js + Express + Sequelize ORM (Strict MVC pattern: `routes/`, `models/`, `middleware/`, `config/`)
-3. **AI Microservice:** Python + FastAPI + Scikit-Learn (Loads `.pkl` models into RAM for instant REST API predictions)
-4. **Database:** MySQL 8
+By replacing slow, expensive legacy consulting contracts with instant **Escrow-backed bounties**, we are democratizing elite cyber defense and ensuring that every business—from startups to enterprises—has immediate access to world-class incident response when they need it most.
 
-## 🚀 Recent Updates 
-* **Real Machine Learning Engine:** Upgraded the AI triage from a mocked keyword-heuristic to a fully trained `LinearSVC` machine learning model.
-* **Hybrid Dataset:** Created `cyber_dataset.csv`, a custom dataset mapping realistic cybersecurity incident descriptions to specific threat categories to train the AI.
-* **Backend Refactoring:** Completely restructured the monolithic Node.js server into a professional, scalable **MVC (Model-View-Controller)** architecture.
-* **Forensic Decryption Tool:** Added `decrypt_tool.js`, a standalone CLI script allowing admins/investigators to manually decrypt AES-256 database evidence without using the UI.
+---
 
-## ⚙️ How to Run Locally
+## 🌍 The Vision
+The cybersecurity landscape is fundamentally broken. When a company is hit by Ransomware or a Zero-Day exploit, traditional incident response firms (like Mandiant or CrowdStrike) often require massive retainers, days of legal negotiations, and hundreds of thousands of dollars just to begin looking at the network. 
 
-### 1. Start the Frontend
-```bash
-cd shieldsource-frontend
-npm install
-npm run dev
-```
-*(Runs on http://localhost:5173)*
+**Breachwyre solves this.** We have built a platform where organizations can immediately broadcast their threat, lock a bounty into a financially secure Escrow Vault, and instantly deploy certified, independent cybersecurity experts to mitigate the threat. 
 
-### 2. Start the Backend (API Server)
-```bash
-cd shieldsource-backend
-npm install
-npm run start
-```
-*(Runs on http://localhost:3000)*
+## 🛡️ How It Works (The Escrow Model)
 
-### 3. Start the AI Microservice
-```bash
-cd shieldsource-backend
-pip install fastapi uvicorn scikit-learn pandas joblib
-python triage_engine.py
-```
-*(Runs on http://127.0.0.1:8000)*
+1. **The Breach:** A victim organization experiences a cyber incident (e.g., Cloud Misconfiguration, Ransomware, DDoS) and reports it on Breachwyre.
+2. **The Vault:** The victim funds the incident bounty via our secure **Stripe Escrow Integration**. The funds are cryptographically locked—protecting both the victim and the expert.
+3. **The Deployment:** Breachwyre's matching engine assigns a vetted cybersecurity expert (who has proven their certifications and background) to the case. 
+4. **The Resolution:** The expert triages, mitigates, and resolves the threat through our secure, encrypted platform.
+5. **The Payout:** Once the threat is neutralized and confirmed, the Escrow vault instantly releases the bounty to the expert.
 
-## 🔑 Demo Accounts (Pre-Seeded)
-* **Malware Expert:** `expert@shieldsource.com` / `expert@123`
-* **Phishing Expert:** `social@shieldsource.com` / `expert@123`
-* **Unauthorized Access Expert:** `facebook@shieldsource.com` / `expert@123`
-* **System Admin:** `admin@shieldsource.com` / `admin@123`
+## 🚀 Key Platform Features
+
+* **Zero-Trust Architecture:** Strict Role-Based Access Control (RBAC) separating Victims, Certified Experts, and Platform Administrators.
+* **Live Threat Intelligence:** A real-time, API-driven threat ticker scraping live CISA and US Government feeds for Known Exploited Vulnerabilities (KEVs).
+* **Automated Anti-Spam Mitigation:** Invisible UI Honeypots and dynamic Base64 database file storage to ensure 100% platform uptime and spam resilience.
+* **Proactive Pentesting:** Beyond emergency response, companies can proactively hire experts to pentest their infrastructure before a breach ever occurs.
+* **Breachwyre Academy:** A dedicated training ground for the next generation of cybersecurity talent to learn, earn certifications, and join the elite response network.
+
+## 🛠️ Technical Stack
+Breachwyre is engineered for extreme speed and global scale:
+* **Frontend:** React.js, Vite, Tailwind CSS (Mobile-First, Responsive Design)
+* **Backend API:** Python, FastAPI, SQLAlchemy ORM (High-performance, async architecture)
+* **Database:** Neon Serverless PostgreSQL (Auto-scaling, auto-sleeping database with intelligent connection pooling)
+* **Hosting:** Hostinger (Edge Delivery) & Render (Backend Compute)
+
+---
+
+*Breachwyre is redefining global incident response. Secure your infrastructure today.*
