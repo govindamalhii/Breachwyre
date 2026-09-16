@@ -1,5 +1,5 @@
 ﻿import React from 'react';
-import { Shield, GraduationCap, Award, BookOpen, Globe, ArrowRight, CheckCircle, Target } from 'lucide-react';
+import { Shield, GraduationCap, Award, BookOpen, Globe, ArrowRight, CheckCircle, Target, ArrowLeft } from 'lucide-react';
 
 export default function AcademyPage({ setPage }) {
   const domains = [
@@ -12,7 +12,12 @@ export default function AcademyPage({ setPage }) {
     <div className="min-h-screen bg-slate-900 font-sans text-slate-200 overflow-hidden selection:bg-indigo-500/30">
       
       {/* Hero Section */}
-      <div className="relative pt-24 pb-20 lg:pt-32 lg:pb-28 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto text-center">
+      <div className="relative pt-12 pb-20 lg:pt-16 lg:pb-28 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto text-center">
+        <div className="text-left mb-8 lg:mb-12">
+          <button onClick={() => setPage('landing')} className="inline-flex items-center text-slate-400 hover:text-white font-medium transition-colors">
+            <ArrowLeft className="w-4 h-4 mr-2" /> Back to Home
+          </button>
+        </div>
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-indigo-600/20 rounded-full blur-[120px] pointer-events-none"></div>
         
         <div className="inline-flex items-center space-x-2 bg-indigo-500/10 border border-indigo-500/30 rounded-full px-4 py-1.5 mb-8 animate-fade-in-up">
