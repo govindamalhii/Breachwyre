@@ -148,11 +148,11 @@ export default function AdminDashboard({ user }) {
               <div key={log.id} className="px-6 py-4 flex items-start space-x-4 hover:bg-slate-50 transition-colors">
                 <div className="bg-slate-100 p-2 rounded-full mt-0.5 shrink-0"><Activity className="w-3 h-3 text-slate-500" /></div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-slate-800">{log.user_name || `User #${log.user_id}`}</p>
+                  <p className="text-sm font-medium text-slate-800">System Trace [Incident #{log.incident_id}]</p>
                   <p className="text-xs text-slate-600 mt-0.5">{log.action}</p>
                   {log.details && <p className="text-xs text-slate-400 mt-1">{log.details}</p>}
                 </div>
-                <span className="text-[10px] text-slate-400 whitespace-nowrap shrink-0">{new Date(log.createdAt).toLocaleString()}</span>
+                <span className="text-[10px] text-slate-400 whitespace-nowrap shrink-0">{new Date(log.timestamp).toLocaleString()}</span>
               </div>
             ))}
             {auditLogs.length === 0 && <div className="px-6 py-12 text-center text-slate-400">No audit logs recorded yet.</div>}
