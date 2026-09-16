@@ -43,7 +43,8 @@ export default function RegisterPage({ setPage }) {
     }
     setLoading(true);
     try {
-      if (document.getElementById('bot_trap').value !== '') {
+      const botTrap = document.getElementById('bot_trap');
+      if (botTrap && botTrap.value !== '') {
         toast.error('Spam detected.');
         setLoading(false);
         return;
@@ -136,6 +137,7 @@ export default function RegisterPage({ setPage }) {
           </div>
 
           <form className="space-y-5" onSubmit={handleRegister}>
+              <input type="text" id="bot_trap" style={{ display: 'none' }} tabIndex="-1" autoComplete="off" />
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
               <div className="relative">
