@@ -168,6 +168,27 @@ def secure_filename(filename: str) -> str:
 
 @app.on_event("startup")
 def seed_experts():
+    from sqlalchemy import text
+    try:
+        with engine.connect() as conn:
+            cols = [
+                ("profile_picture", "VARCHAR"),
+                ("background", "VARCHAR"),
+                ("portfolio_url", "VARCHAR"),
+                ("is_email_verified", "BOOLEAN DEFAULT FALSE"),
+                ("email_verification_otp", "VARCHAR")
+            ]
+            for col_name, col_type in cols:
+                try:
+                    # SQLite syntax fallback vs Postgres
+                    conn.execute(text(f"ALTER TABLE users ADD COLUMN {col_name} {col_type};"))
+                    conn.commit()
+                except Exception:
+                    # Ignore if column already exists
+                    conn.rollback()
+    except Exception as e:
+        print(f"Auto-migration failed (can be ignored if columns exist): {e}")
+
     db = SessionLocal()
     experts_data = [
         ("Alice (Network Sec)", "alice@breachwyre.com", "Network Security"),
@@ -711,3 +732,46 @@ def verify_email(req: VerifyEmailRequest, db: Session = Depends(get_db)):
     # Generate token
     token = jwt.encode({"id": user.id, "role": user.role}, SECRET_KEY, algorithm=ALGORITHM)
     return {"token": token, "user": {"id": user.id, "name": user.name, "email": user.email, "role": user.role, "profile_picture": user.profile_picture}}
+
+# Threat Intel Cache
+THREAT_CACHE = {"data": [], "timestamp": 0}
+
+@app.get("/api/threat-intel")
+def get_threat_intel():
+    global THREAT_CACHE
+    import time
+    import requests
+    
+    # Cache for 1 hour (3600 seconds) to avoid rate limits
+    if time.time() - THREAT_CACHE["timestamp"] < 3600 and len(THREAT_CACHE["data"]) > 0:
+        return THREAT_CACHE["data"]
+        
+    try:
+        headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+        r = requests.get("https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json", headers=headers, timeout=5)
+        if r.status_code == 200:
+            data = r.json()
+            vulns = data.get("vulnerabilities", [])
+            recent_vulns = sorted(vulns, key=lambda x: x.get("dateAdded", ""), reverse=True)[:10]
+            
+            results = []
+            for v in recent_vulns:
+                results.append({
+                    "cve": v.get("cveID"),
+                    "name": v.get("vulnerabilityName"),
+                    "date": v.get("dateAdded")
+                })
+            
+            THREAT_CACHE["data"] = results
+            THREAT_CACHE["timestamp"] = time.time()
+            return results
+    except Exception as e:
+        print(f"Failed to fetch live threat intel: {e}")
+        
+    # Fallback Data if CISA API is temporarily down
+    return [
+        {"cve": "CVE-2024-3094", "name": "XZ Utils Malicious Code Execution", "date": "2024-03-29"},
+        {"cve": "CVE-2024-3400", "name": "Palo Alto PAN-OS Command Injection", "date": "2024-04-12"},
+        {"cve": "CVE-2023-46805", "name": "Ivanti ICS Authentication Bypass", "date": "2024-01-10"},
+        {"cve": "CVE-2023-4966", "name": "Citrix NetScaler ADC Buffer Overflow", "date": "2023-10-18"}
+    ]
