@@ -29,7 +29,21 @@ function App() {
     return token;
   });
   
-  const [currentUser, setCurrentUser] = useState(JSON.parse(localStorage.getItem('ss_user') || 'null'));
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      const stored = localStorage.getItem('ss_user');
+      if (stored === "undefined") {
+        localStorage.removeItem('ss_user');
+        localStorage.removeItem('ss_token');
+        return null;
+      }
+      return JSON.parse(stored || 'null');
+    } catch (e) {
+      localStorage.removeItem('ss_user');
+      localStorage.removeItem('ss_token');
+      return null;
+    }
+  });
   const [page, setPage] = useState(localStorage.getItem('ss_token') ? 'dashboard' : 'landing');
 
   useEffect(() => {
