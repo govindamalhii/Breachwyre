@@ -206,7 +206,7 @@ def seed_experts():
 @app.post("/api/auth/register")
 async def register(
     name: str = Form(...), email: str = Form(...), password: str = Form(...), role: str = Form("Victim"),
-    expertise: str = Form(None), country: str = Form(None), background: str = Form(None),
+    expertise: str = Form(None), country: str = Form(None), background: str = Form(None), portfolio_url: str = Form(None),
     cnic_front: UploadFile = File(None), cnic_back: UploadFile = File(None), profile_pic: UploadFile = File(None),
     db: Session = Depends(get_db)
 ):
@@ -268,8 +268,20 @@ async def register(
     db.add(new_user)
     db.commit()
     
+    new_user.is_email_verified = True
+    db.commit()
+    db.refresh(new_user)
+    
     msg = "Expert account created. Awaiting Admin verification." if requestedRole == "Expert" else "Account created successfully."
-    return {"message": msg, "userId": new_user.id}
+    token = jwt.encode({"id": new_user.id, "role": new_user.role}, SECRET_KEY, algorithm=ALGORITHM)
+    return {
+        "message": msg, 
+        "token": token, 
+        "user": {
+            "id": new_user.id, "name": new_user.name, "email": new_user.email, 
+            "role": new_user.role, "profile_picture": new_user.profile_picture
+        }
+    }
 
 class LoginRequest(BaseModel):
     email: str
