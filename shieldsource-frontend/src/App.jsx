@@ -95,7 +95,7 @@ function App() {
   // Unauthenticated views
   if (!authToken) {
     if (page === 'login') return <LoginPage setAuthToken={setAuthToken} setCurrentUser={setCurrentUser} setPage={setPage} />;
-    if (page === 'register') return <RegisterPage setPage={setPage} />;
+    if (page === 'register') return <RegisterPage setAuthToken={setAuthToken} setCurrentUser={setCurrentUser} setPage={setPage} />;
     return <LandingPage setPage={setPage} />;
   }
 

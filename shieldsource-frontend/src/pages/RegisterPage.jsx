@@ -4,7 +4,7 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import { API } from '../config';
 
-export default function RegisterPage({ setPage }) {
+export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) {
   const [role, setRole] = useState('Victim');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -73,6 +73,8 @@ export default function RegisterPage({ setPage }) {
       localStorage.setItem('ss_token', res.data.token);
       localStorage.setItem('ss_user', JSON.stringify(res.data.user));
       axios.defaults.headers.common['Authorization'] = `Bearer ${res.data.token}`;
+      setAuthToken(res.data.token);
+      setCurrentUser(res.data.user);
       toast.success(res.data.message || 'Registration successful!');
       setPage('dashboard');
     } catch (err) {
