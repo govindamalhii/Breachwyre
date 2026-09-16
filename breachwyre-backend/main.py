@@ -35,7 +35,8 @@ else:
     # Ensure postgresql:// instead of postgres:// for SQLAlchemy 1.4+
     if SQLALCHEMY_DATABASE_URL.startswith("postgres://"):
         SQLALCHEMY_DATABASE_URL = SQLALCHEMY_DATABASE_URL.replace("postgres://", "postgresql://", 1)
-    engine = create_engine(SQLALCHEMY_DATABASE_URL)
+    # SERVERLESS POOLING FIX: pre_ping tests the connection, recycle drops connections older than 5 mins to prevent Neon sleep drops
+    engine = create_engine(SQLALCHEMY_DATABASE_URL, pool_pre_ping=True, pool_recycle=300, max_overflow=10)
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
