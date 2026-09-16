@@ -43,6 +43,11 @@ export default function RegisterPage({ setPage }) {
     }
     setLoading(true);
     try {
+      if (document.getElementById('bot_trap').value !== '') {
+        toast.error('Spam detected.');
+        setLoading(false);
+        return;
+      }
       const formData = new FormData();
       formData.append('name', name);
       formData.append('email', email);
@@ -63,17 +68,12 @@ export default function RegisterPage({ setPage }) {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       
-      if (res.data.status === 'pending_verification') {
-        setRegisteredEmail(res.data.email);
-        setStep(2);
-        toast.success('Verification code sent to your email!');
-      } else {
-        localStorage.setItem('ss_token', res.data.token);
-        localStorage.setItem('ss_user', JSON.stringify(res.data.user));
-        axios.defaults.headers.common['Authorization'] = `Bearer ${res.data.token}`;
-        toast.success('Registration successful!');
-        setPage('dashboard');
-      }
+      // Bypass OTP entirely as requested
+      localStorage.setItem('ss_token', res.data.token);
+      localStorage.setItem('ss_user', JSON.stringify(res.data.user));
+      axios.defaults.headers.common['Authorization'] = `Bearer ${res.data.token}`;
+      toast.success(res.data.message || 'Registration successful!');
+      setPage('dashboard');
     } catch (err) {
       toast.error(err.response?.data?.detail || 'Failed to create account.');
     } finally {
