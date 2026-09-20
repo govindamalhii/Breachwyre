@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
-import { PlusCircle, FileText, AlertCircle, RefreshCw, MessageSquare, Shield } from 'lucide-react';
+import { PlusCircle, FileText, AlertCircle, RefreshCw, MessageSquare, Shield, Zap } from 'lucide-react';
 import { API } from '../config';
 import EvidenceViewer from '../components/EvidenceViewer';
 import SeverityBadge from '../components/SeverityBadge';
