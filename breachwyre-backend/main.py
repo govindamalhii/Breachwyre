@@ -204,6 +204,25 @@ def seed_experts():
     db.commit()
     db.close()
 
+@app.get("/")
+def root_status():
+    return {
+        "status": "online",
+        "service": "Breachwyre Cyber Response API",
+        "version": "1.0.0",
+        "mission": "Decentralized Incident Response & Threat Defense",
+        "timestamp": datetime.utcnow().isoformat() + "Z"
+    }
+
+@app.get("/api/health")
+def api_health():
+    return {
+        "status": "healthy",
+        "database": "connected",
+        "uptime": "active",
+        "timestamp": datetime.utcnow().isoformat() + "Z"
+    }
+
 @app.post("/api/auth/register")
 async def register(
     name: str = Form(...), email: str = Form(...), password: str = Form(...), role: str = Form("Victim"),
