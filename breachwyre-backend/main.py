@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 from fastapi import FastAPI, UploadFile, File, Form, Depends, HTTPException, status, WebSocket, WebSocketDisconnect, Header, BackgroundTasks
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import create_engine, Column, Integer, String, Boolean, Enum as SQLEnum, ForeignKey, Text, DateTime, Float
+from sqlalchemy import create_engine, Column, Integer, String, Boolean, Enum as SQLEnum, ForeignKey, Text, DateTime, Float, func
 from sqlalchemy.orm import declarative_base, sessionmaker, Session, relationship
 from pydantic import BaseModel, Field
 import hashlib
@@ -186,6 +186,18 @@ def seed_experts():
                     conn.commit()
                 except Exception:
                     # Ignore if column already exists
+                    conn.rollback()
+
+            incident_cols = [
+                ("bounty_amount", "FLOAT DEFAULT 0.0"),
+                ("service_type", "VARCHAR DEFAULT 'Emergency Response'"),
+                ("evidence_summary", "TEXT")
+            ]
+            for col_name, col_type in incident_cols:
+                try:
+                    conn.execute(text(f"ALTER TABLE incidents ADD COLUMN {col_name} {col_type};"))
+                    conn.commit()
+                except Exception:
                     conn.rollback()
     except Exception as e:
         print(f"Auto-migration failed (can be ignored if columns exist): {e}")
@@ -694,11 +706,6 @@ def get_chat(incident_id: int, authorization: str = Header(None), db: Session = 
         res.append({"id": m.id, "content": m.content, "createdAt": m.created_at.isoformat() + "Z", "is_read": m.is_read, "sender": {"name": s.name, "role": s.role} if s else None})
     return res
 
-if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(app, host="127.0.0.1", port=3000)
-
-
 @app.get("/api/leaderboard")
 def get_leaderboard(db: Session = Depends(get_db)):
     # Optimize with a single database query using GROUP BY and OUTER JOIN for O(1) efficiency
@@ -812,3 +819,8 @@ def get_threat_intel():
         {"cve": "CVE-2023-46805", "name": "Ivanti ICS Authentication Bypass", "date": "2024-01-10"},
         {"cve": "CVE-2023-4966", "name": "Citrix NetScaler ADC Buffer Overflow", "date": "2023-10-18"}
     ]
+
+if __name__ == "__main__":
+    import uvicorn
+    port = int(os.getenv("PORT", 3000))
+    uvicorn.run("main:app", host="0.0.0.0", port=port, reload=False)
