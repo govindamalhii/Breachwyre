@@ -202,21 +202,24 @@ def seed_experts():
     except Exception as e:
         print(f"Auto-migration failed (can be ignored if columns exist): {e}")
 
-    db = SessionLocal()
-    admin_init_pwd = os.getenv("ADMIN_INIT_PWD", "AdminSecure#2026!Breach")
-    expert_init_pwd = os.getenv("EXPERT_INIT_PWD", "ExpertSecure#2026!Breach")
-    experts_data = [
-        ("Alice (Network Sec)", "alice@breachwyre.com", "Network Security"),
-        ("Bob (Digital Forensics)", "bob@breachwyre.com", "Digital Forensics"),
-        ("Diana (Cloud Security)", "diana@breachwyre.com", "Cloud Security")
-    ]
-    if not db.query(User).filter(User.email == "admin@breachwyre.com").first():
-        db.add(User(name="Admin", email="admin@breachwyre.com", password_hash=hash_password(admin_init_pwd), role="Admin", is_verified=True))
-    for name, email, domain in experts_data:
-        if not db.query(User).filter(User.email == email).first():
-            db.add(User(name=name, email=email, password_hash=hash_password(expert_init_pwd), role="Expert", expertise=domain, is_verified=True))
-    db.commit()
-    db.close()
+    try:
+        db = SessionLocal()
+        admin_init_pwd = os.getenv("ADMIN_INIT_PWD", "AdminSecure#2026!Breach")
+        expert_init_pwd = os.getenv("EXPERT_INIT_PWD", "ExpertSecure#2026!Breach")
+        experts_data = [
+            ("Alice (Network Sec)", "alice@breachwyre.com", "Network Security"),
+            ("Bob (Digital Forensics)", "bob@breachwyre.com", "Digital Forensics"),
+            ("Diana (Cloud Security)", "diana@breachwyre.com", "Cloud Security")
+        ]
+        if not db.query(User).filter(User.email == "admin@breachwyre.com").first():
+            db.add(User(name="Admin", email="admin@breachwyre.com", password_hash=hash_password(admin_init_pwd), role="Admin", is_verified=True))
+        for name, email, domain in experts_data:
+            if not db.query(User).filter(User.email == email).first():
+                db.add(User(name=name, email=email, password_hash=hash_password(expert_init_pwd), role="Expert", expertise=domain, is_verified=True))
+        db.commit()
+        db.close()
+    except Exception as e:
+        print(f"Initial user seed deferred: {e}")
 
 @app.get("/")
 def root_status():
