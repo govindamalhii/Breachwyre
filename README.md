@@ -90,7 +90,7 @@ python main.py
 
 ### 3. Run the Frontend Client
 ```bash
-cd ../shieldsource-frontend
+cd ../breachwyre-frontend
 npm install
 npm run dev
 ```

@@ -47,7 +47,7 @@ We have several exciting milestones open for community contributors:
 * **Tech Stack:** Python, Docker, Celery/BackgroundTasks.
 
 ### 3. 🧪 Comprehensive End-to-End & Unit Tests
-* **Goal:** Add Pytest coverage for all FastAPI routes in `breachwyre-backend` and React Testing Library / Playwright tests for `shieldsource-frontend`.
+* **Goal:** Add Pytest coverage for all FastAPI routes in `breachwyre-backend` and React Testing Library / Playwright tests for `breachwyre-frontend`.
 
 ---
 
@@ -81,7 +81,7 @@ python main.py
 
 ### 3. Setup Frontend (React + Vite)
 ```bash
-cd ../shieldsource-frontend
+cd ../breachwyre-frontend
 npm install
 npm run dev
 ```
