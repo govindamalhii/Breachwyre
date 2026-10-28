@@ -12,7 +12,7 @@
 
 **"Hackers move in minutes. Traditional incident response takes days. We bridge the gap."**
 
-[Explore Live Platform](https://breachwyre.com) • [API Status](https://breachwyre-api.onrender.com/api/health) • [Contribute](CONTRIBUTING.md) • [Report a Bug](.github/ISSUE_TEMPLATE/bug_report.md)
+[Explore Live Platform](https://breachwyre.com) • [Whitepaper / Thesis](THESIS.md) • [API Status](https://breachwyre-api.onrender.com/api/health) • [Contribute](CONTRIBUTING.md) • [Report a Bug](.github/ISSUE_TEMPLATE/bug_report.md)
 
 </div>
 
