@@ -55,6 +55,84 @@ function App() {
   }, [authToken]);
 
   useEffect(() => {
+    const metaMap = {
+      landing: {
+        title: 'Breachwyre | Decentralized Incident Response & Cyber Defense',
+        canonical: 'https://breachwyre.com/',
+        description: 'Connect with vetted cybersecurity experts in real time during an active cyberattack. Zero-trust incident response with escrow-backed security.'
+      },
+      legal: {
+        title: 'Security & Legal Framework | Breachwyre',
+        canonical: 'https://breachwyre.com/#legal',
+        description: 'Review the zero-trust legal framework, arbitration protocols, and escrow agreements governing Breachwyre incident response operations.'
+      },
+      guide: {
+        title: 'Platform Architecture & SOAR Engine | Breachwyre',
+        canonical: 'https://breachwyre.com/#guide',
+        description: 'Technical architecture guide of Breachwyre: WebSocket war rooms, SecBERT AI triage, ephemeral sandboxing, and Merkle audit chains.'
+      },
+      academy: {
+        title: 'Cyber Range & Academy Internships | Breachwyre',
+        canonical: 'https://breachwyre.com/#academy',
+        description: 'Train on real-world cyber range simulations, pass automated Docker CTF challenges, and earn verified incident responder badges.'
+      },
+      leaderboard: {
+        title: 'Verified Incident Responders | Breachwyre Leaderboard',
+        canonical: 'https://breachwyre.com/#leaderboard',
+        description: 'Top-ranked verified cybersecurity researchers, ethical hackers, and incident remediators across the Breachwyre network.'
+      },
+      contact: {
+        title: 'Emergency Contact & Incident Dispatch | Breachwyre',
+        canonical: 'https://breachwyre.com/#contact',
+        description: 'Contact the Breachwyre 24/7 emergency dispatch team or submit private zero-day vulnerability disclosures.'
+      },
+      login: {
+        title: 'Sign In | Breachwyre Incident Command Center',
+        canonical: 'https://breachwyre.com/#login',
+        description: 'Secure sign in for victim organizations, certified cyber experts, and SOC administrators.'
+      },
+      register: {
+        title: 'Create Account | Breachwyre Cyber Defense',
+        canonical: 'https://breachwyre.com/#register',
+        description: 'Register your organization for emergency cyber defense or apply to become a vetted incident response specialist.'
+      },
+      dashboard: {
+        title: 'Incident Command Center | Breachwyre Dashboard',
+        canonical: 'https://breachwyre.com/#dashboard',
+        description: 'Real-time incident response war room, digital evidence vault, and containment telemetry.'
+      }
+    };
+
+    const currentMeta = metaMap[page] || {
+      title: `${page.charAt(0).toUpperCase() + page.slice(1).replace(/-/g, ' ')} | Breachwyre`,
+      canonical: `https://breachwyre.com/#${page}`,
+      description: 'Connect with vetted cybersecurity experts in real time during an active cyberattack. Zero-trust incident response with escrow-backed security.'
+    };
+
+    document.title = currentMeta.title;
+
+    let canonicalLink = document.querySelector('link[rel="canonical"]');
+    if (canonicalLink) {
+      canonicalLink.setAttribute('href', currentMeta.canonical);
+    }
+
+    let descMeta = document.querySelector('meta[name="description"]');
+    if (descMeta) {
+      descMeta.setAttribute('content', currentMeta.description);
+    }
+
+    let ogDesc = document.querySelector('meta[property="og:description"]');
+    if (ogDesc) {
+      ogDesc.setAttribute('content', currentMeta.description);
+    }
+
+    let twDesc = document.querySelector('meta[name="twitter:description"]');
+    if (twDesc) {
+      twDesc.setAttribute('content', currentMeta.description);
+    }
+  }, [page]);
+
+  useEffect(() => {
     let loggedOut = false;
     const interceptor = axios.interceptors.response.use(
       (res) => res,
