@@ -34,6 +34,6 @@
   # Permissions Policy (disable unused sensors/features)
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(self)"
 
-  # Content Security Policy (Report-Only mode to prevent breaking API/WebSockets while auditing)
-  Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https://breachwyre-api.onrender.com wss://breachwyre-api.onrender.com https://cisa.gov https://www.cisa.gov; frame-ancestors 'self'; object-src 'none'; base-uri 'self';"
+  # Content Security Policy (Report-Only mode with tight origins, no unsafe-eval, no blanket script https)
+  Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://breachwyre-api.onrender.com wss://breachwyre-api.onrender.com https://cisa.gov https://www.cisa.gov; frame-ancestors 'self'; object-src 'none'; base-uri 'self';"
 </IfModule>

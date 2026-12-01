@@ -1,6 +1,6 @@
 ﻿import React, { useEffect, useState } from 'react';
 import CookieBanner from '../components/CookieBanner';
-import { Shield, Lock, Zap, Server, ShieldAlert, GraduationCap, ChevronRight, Activity, Globe, Database, Network } from 'lucide-react';
+import { Shield, Lock, Zap, Server, ShieldAlert, ChevronRight, Activity, Globe, Database, Network, Users } from 'lucide-react';
 import { API } from '../config';
 
 export default function LandingPage({ setPage }) {
@@ -41,7 +41,7 @@ export default function LandingPage({ setPage }) {
               <span className="text-xl font-bold tracking-tight text-white group-hover:text-emerald-400 transition-colors">Breachwyre</span>
             </div>
             <div className="hidden lg:flex items-center space-x-8">
-              <button onClick={() => setPage('academy')} className="text-sm font-medium text-slate-300 hover:text-white transition-colors flex items-center"><GraduationCap className="w-4 h-4 mr-1 text-emerald-400" /> Academy & Internships</button>
+              <button onClick={() => setPage('experts')} className="text-sm font-medium text-slate-300 hover:text-white transition-colors flex items-center"><Users className="w-4 h-4 mr-1 text-emerald-400" /> Our Specialists</button>
               <button onClick={() => setPage('guide')} className="text-sm font-medium text-slate-300 hover:text-white transition-colors">Platform Architecture</button>
               <button onClick={() => setPage('legal')} className="text-sm font-medium text-slate-300 hover:text-white transition-colors">Security & Trust</button>
             </div>
@@ -82,8 +82,8 @@ export default function LandingPage({ setPage }) {
             <button onClick={() => setPage('register')} className="w-full sm:w-auto px-8 py-4 bg-[#20b286] hover:bg-emerald-500 text-white rounded-lg font-bold text-lg shadow-[0_0_30px_rgba(32,178,134,0.5)] transition-all flex items-center justify-center">
               Request Pen-Test
             </button>
-            <button onClick={() => setPage('academy')} className="w-full sm:w-auto px-8 py-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white rounded-lg font-bold text-lg transition-all flex items-center justify-center">
-              <GraduationCap className="w-5 h-5 mr-2 text-indigo-400" /> Internships
+            <button onClick={() => setPage('experts')} className="w-full sm:w-auto px-8 py-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white rounded-lg font-bold text-lg transition-all flex items-center justify-center">
+              <Users className="w-5 h-5 mr-2 text-emerald-400" /> Our Specialists
             </button>
           </div>
 
@@ -173,7 +173,7 @@ export default function LandingPage({ setPage }) {
           {[
             { icon: <Lock className="w-8 h-8 text-indigo-400" />, title: "Proof-of-Remediation Escrow", desc: "Bounties are secured in cryptographic Escrow and released only when automated verification probes mathematically prove malicious processes, C2 sockets, and exploits are contained." },
             { icon: <Zap className="w-8 h-8 text-cyan-400" />, title: "SecBERT AI Triage & CISA KEV", desc: "Fine-tuned multi-label NLP pipelines map incident telemetry to MITRE ATT&CK technique IDs, cross-referencing active exploitation in the US CISA KEV catalog." },
-            { icon: <GraduationCap className="w-8 h-8 text-amber-400" />, title: "Cyber Range & Sandbox Detonation", desc: "Automated breach simulations and CTF skill-verification. Responders investigate live synthetic attacks, detonate malware artifacts, and earn verified MITRE badges." }
+            { icon: <Users className="w-8 h-8 text-amber-400" />, title: "Verified Specialist Network", desc: "Browse 250+ NIST-verified DFIR specialists, ransomware negotiators, and kernel reverse engineers. Each specialist passes automated CTF challenges and multi-domain certification checks before activation." }
           ].map((f, i) => (
             <div key={i} className="bg-slate-900/40 border border-white/5 p-8 rounded-2xl hover:bg-slate-900 hover:border-indigo-500/30 transition-all group">
               <div className="bg-slate-950 w-16 h-16 rounded-xl flex items-start justify-center mb-6 group-hover:scale-110 transition-transform border border-white/5">
@@ -244,7 +244,7 @@ export default function LandingPage({ setPage }) {
                 <li><button onClick={() => setPage('ai-command')} className="text-sm text-slate-400 hover:text-[#20b286] transition-colors">Breachwyre AI</button></li>
                 <li><button onClick={() => setPage('ciso-liability')} className="text-sm text-slate-400 hover:text-[#20b286] transition-colors">CISO Liability</button></li>
                 <li><button onClick={() => setPage('response-management')} className="text-sm text-slate-400 hover:text-[#20b286] transition-colors">Response Management</button></li>
-                <li><button onClick={() => setPage('academy')} className="text-sm text-slate-400 hover:text-[#20b286] transition-colors">Intern Academy</button></li>
+                <li><button onClick={() => setPage('experts')} className="text-sm text-slate-400 hover:text-[#20b286] transition-colors">Verified Specialists</button></li>
               </ul>
             </div>
 

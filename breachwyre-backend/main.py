@@ -523,6 +523,149 @@ def verify_expert(expert_id: int, authorization: str = Header(None), db: Session
         db.commit()
     return {"status": "Verified"}
 
+# --- EXPERT MANAGEMENT ENDPOINTS FOR ADMIN PORTAL ---
+@app.get("/api/admin/experts")
+def get_all_admin_experts(authorization: str = Header(None), db: Session = Depends(get_db)):
+    user = get_current_user(authorization.split(" ")[1], db)
+    if user.role != "Admin": raise HTTPException(status_code=403, detail="Unauthorized")
+    experts = db.query(User).filter(User.role == "Expert").all()
+    res = []
+    for e in experts:
+        resolved = db.query(Incident).filter(Incident.assigned_expert_id == e.id, Incident.status == "Resolved").count()
+        res.append({
+            "id": e.id,
+            "name": e.name,
+            "email": e.email,
+            "expertise": e.expertise or "Cyber Incident Response",
+            "background": e.background or "Certified Incident Responder",
+            "portfolio_url": e.portfolio_url,
+            "country": e.country,
+            "is_verified": e.is_verified,
+            "resolved_count": resolved,
+            "profile_picture": f"/api/uploads/{os.path.basename(e.profile_picture)}" if e.profile_picture else None,
+            "cnic_front": f"/api/uploads/{os.path.basename(e.cnic_front)}" if e.cnic_front else None,
+        })
+    return res
+
+class AdminCreateExpertRequest(BaseModel):
+    name: str
+    email: str
+    password: Optional[str] = "ExpertSecure#2026!"
+    expertise: str
+    background: Optional[str] = "Certified Incident Responder"
+    country: Optional[str] = "Global"
+    portfolio_url: Optional[str] = None
+    profile_picture: Optional[str] = None
+    is_verified: Optional[bool] = True
+
+@app.post("/api/admin/experts")
+def create_admin_expert(req: AdminCreateExpertRequest, authorization: str = Header(None), db: Session = Depends(get_db)):
+    user = get_current_user(authorization.split(" ")[1], db)
+    if user.role != "Admin": raise HTTPException(status_code=403, detail="Unauthorized")
+    
+    existing = db.query(User).filter(User.email == req.email).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="User with this email already exists.")
+        
+    pwd = req.password or "ExpertSecure#2026!"
+    new_expert = User(
+        name=req.name,
+        email=req.email,
+        password_hash=hash_password(pwd),
+        role="Expert",
+        expertise=req.expertise,
+        background=req.background,
+        country=req.country,
+        portfolio_url=req.portfolio_url,
+        profile_picture=req.profile_picture,
+        is_verified=req.is_verified if req.is_verified is not None else True,
+        is_email_verified=True
+    )
+    db.add(new_expert)
+    db.commit()
+    db.refresh(new_expert)
+    return {"status": "success", "message": f"Expert {new_expert.name} created successfully.", "expert_id": new_expert.id}
+
+class AdminUpdateExpertRequest(BaseModel):
+    name: Optional[str] = None
+    expertise: Optional[str] = None
+    background: Optional[str] = None
+    country: Optional[str] = None
+    portfolio_url: Optional[str] = None
+    profile_picture: Optional[str] = None
+    is_verified: Optional[bool] = None
+
+@app.put("/api/admin/experts/{expert_id}")
+def update_admin_expert(expert_id: int, req: AdminUpdateExpertRequest, authorization: str = Header(None), db: Session = Depends(get_db)):
+    user = get_current_user(authorization.split(" ")[1], db)
+    if user.role != "Admin": raise HTTPException(status_code=403, detail="Unauthorized")
+    
+    expert = db.query(User).filter(User.id == expert_id, User.role == "Expert").first()
+    if not expert:
+        raise HTTPException(status_code=404, detail="Expert not found.")
+        
+    if req.name is not None: expert.name = req.name
+    if req.expertise is not None: expert.expertise = req.expertise
+    if req.background is not None: expert.background = req.background
+    if req.country is not None: expert.country = req.country
+    if req.portfolio_url is not None: expert.portfolio_url = req.portfolio_url
+    if req.profile_picture is not None: expert.profile_picture = req.profile_picture
+    if req.is_verified is not None: expert.is_verified = req.is_verified
+    
+    db.commit()
+    return {"status": "success", "message": f"Expert #{expert_id} updated successfully."}
+
+@app.delete("/api/admin/experts/{expert_id}")
+def delete_admin_expert(expert_id: int, authorization: str = Header(None), db: Session = Depends(get_db)):
+    user = get_current_user(authorization.split(" ")[1], db)
+    if user.role != "Admin": raise HTTPException(status_code=403, detail="Unauthorized")
+    
+    expert = db.query(User).filter(User.id == expert_id, User.role == "Expert").first()
+    if not expert:
+        raise HTTPException(status_code=404, detail="Expert not found.")
+        
+    db.delete(expert)
+    db.commit()
+    return {"status": "success", "message": f"Expert #{expert_id} removed successfully."}
+
+@app.post("/api/admin/experts/{expert_id}/upload-photo")
+async def upload_expert_photo(expert_id: int, file: UploadFile = File(...), authorization: str = Header(None), db: Session = Depends(get_db)):
+    user = get_current_user(authorization.split(" ")[1], db)
+    if user.role != "Admin": raise HTTPException(status_code=403, detail="Unauthorized")
+    
+    expert = db.query(User).filter(User.id == expert_id, User.role == "Expert").first()
+    if not expert: raise HTTPException(status_code=404, detail="Expert not found.")
+    
+    ext = os.path.splitext(file.filename)[1]
+    safe_name = f"expert_{expert_id}_{uuid.uuid4().hex[:8]}{ext}"
+    dest_path = os.path.join(UPLOAD_DIR, safe_name)
+    with open(dest_path, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+        
+    expert.profile_picture = f"/api/uploads/{safe_name}"
+    db.commit()
+    return {"status": "success", "profile_picture": f"/api/uploads/{safe_name}"}
+
+# Public Verified Experts API
+@app.get("/api/experts")
+def get_public_experts(db: Session = Depends(get_db)):
+    experts = db.query(User).filter(User.role == "Expert", User.is_verified == True).all()
+    res = []
+    for e in experts:
+        resolved = db.query(Incident).filter(Incident.assigned_expert_id == e.id, Incident.status == "Resolved").count()
+        res.append({
+            "id": e.id,
+            "name": e.name,
+            "expertise": e.expertise or "Cyber Incident Response",
+            "background": e.background or "Certified Incident Responder",
+            "country": e.country or "Global",
+            "portfolio_url": e.portfolio_url,
+            "is_verified": e.is_verified,
+            "resolved_count": resolved,
+            "profile_picture": f"/api/uploads/{os.path.basename(e.profile_picture)}" if e.profile_picture else None
+        })
+    return res
+
 
 VT_API_KEY = os.getenv("VT_API_KEY", "")
 

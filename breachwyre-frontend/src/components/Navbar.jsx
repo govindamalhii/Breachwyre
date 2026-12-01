@@ -1,6 +1,6 @@
 import React from 'react';
 import { API } from '../config';
-import { Shield, LogOut, Menu, X, FileText, HelpCircle, LayoutDashboard, CreditCard, GraduationCap } from 'lucide-react';
+import { Shield, LogOut, Menu, X, FileText, HelpCircle, LayoutDashboard, Users } from 'lucide-react';
 
 export default function Navbar({ user, onLogout, setPage }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
@@ -26,8 +26,8 @@ export default function Navbar({ user, onLogout, setPage }) {
               <LayoutDashboard className="w-4 h-4 mr-1.5" /> Dashboard
             </button>
             
-            <button onClick={() => setPage('academy')} className="text-sm font-medium text-slate-600 hover:text-indigo-600 flex items-center transition-colors">
-              <GraduationCap className="w-4 h-4 mr-1.5 text-indigo-500" /> Academy & Internships
+            <button onClick={() => setPage('experts')} className="text-sm font-medium text-slate-600 hover:text-indigo-600 flex items-center transition-colors">
+              <Users className="w-4 h-4 mr-1.5 text-indigo-500" /> Our Specialists
             </button>
             <button onClick={() => setPage('guide')} className="text-sm font-medium text-slate-600 hover:text-indigo-600 flex items-center transition-colors">
               <HelpCircle className="w-4 h-4 mr-1.5" /> How It Works
@@ -72,8 +72,8 @@ export default function Navbar({ user, onLogout, setPage }) {
             <button onClick={() => { setPage('dashboard'); setIsMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-slate-700 hover:text-indigo-600 hover:bg-slate-50 flex items-center">
               <LayoutDashboard className="w-5 h-5 mr-3 text-slate-400" /> Dashboard
             </button>
-            <button onClick={() => { setPage('academy'); setIsMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-slate-700 hover:text-indigo-600 hover:bg-slate-50 flex items-center">
-              <GraduationCap className="w-5 h-5 mr-3 text-indigo-500" /> Academy & Internships
+            <button onClick={() => { setPage('experts'); setIsMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-slate-700 hover:text-indigo-600 hover:bg-slate-50 flex items-center">
+              <Users className="w-5 h-5 mr-3 text-indigo-500" /> Our Specialists
             </button>
             <button onClick={() => { setPage('guide'); setIsMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-slate-700 hover:text-indigo-600 hover:bg-slate-50 flex items-center">
               <HelpCircle className="w-5 h-5 mr-3 text-slate-400" /> How It Works

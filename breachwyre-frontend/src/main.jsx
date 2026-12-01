@@ -1,14 +1,26 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.jsx'
 
-window.onerror = function(message, source, lineno, colno, error) {
-  document.body.innerHTML = '<div style="color:red; padding:20px; font-family:monospace; background:black;"><h1>React Crash</h1><p>' + message + '</p><pre>' + (error ? error.stack : '') + '</pre></div>';
-};
+// Last-resort error screen. Shows a generic message only: no stack traces or
+// internals are exposed to visitors. Details go to the console for developers.
+window.addEventListener('error', (event) => {
+  console.error('Unhandled error:', event.error || event.message);
+  const root = document.getElementById('root');
+  if (root && !root.hasChildNodes()) {
+    const box = document.createElement('div');
+    box.style.cssText = 'padding:24px;font-family:sans-serif;color:#e2e8f0;background:#0f172a;min-height:100vh;';
+    box.textContent = 'Something went wrong while loading Breachwyre. Please refresh the page.';
+    root.appendChild(box);
+  }
+});
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
   </StrictMode>,
 )

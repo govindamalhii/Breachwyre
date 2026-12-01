@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Mail, Lock, User, Briefcase, Activity, Shield, Building, GraduationCap, UploadCloud, Globe } from 'lucide-react';
+import { Mail, Lock, User, Briefcase, Activity, Shield, Building, UploadCloud, Globe } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { API } from '../config';
@@ -29,10 +29,10 @@ export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) 
 
   useEffect(() => {
     const savedRole = localStorage.getItem('regRole');
-    if (savedRole) {
+    if (savedRole === 'Victim' || savedRole === 'Expert') {
       setRole(savedRole);
-      localStorage.removeItem('regRole');
     }
+    localStorage.removeItem('regRole');
   }, []);
 
   const handleRegister = async (e) => {
@@ -135,7 +135,6 @@ export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) 
               <div className="flex bg-slate-100 p-1 rounded-xl mb-8">
             <button onClick={() => setRole('Victim')} className={`flex-1 py-2 text-sm font-semibold rounded-lg transition-all ${role === 'Victim' ? 'bg-white text-indigo-700 shadow-sm border border-slate-200' : 'text-slate-500 hover:text-slate-700'}`}>Organization</button>
             <button onClick={() => setRole('Expert')} className={`flex-1 py-2 text-sm font-semibold rounded-lg transition-all ${role === 'Expert' ? 'bg-white text-indigo-700 shadow-sm border border-slate-200' : 'text-slate-500 hover:text-slate-700'}`}>Professional Expert</button>
-            <button onClick={() => setRole('Intern')} className={`flex-1 py-2 text-sm font-semibold rounded-lg transition-all ${role === 'Intern' ? 'bg-white text-indigo-700 shadow-sm border border-slate-200' : 'text-slate-500 hover:text-slate-700'}`}>Student / Intern</button>
           </div>
 
           <form className="space-y-5" onSubmit={handleRegister}>
@@ -144,7 +143,7 @@ export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) 
               <label className="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <input type="text" required value={name} onChange={e => setName(e.target.value)} className="pl-10 w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-shadow text-sm" placeholder="Your full name" />
+                <input type="text" required value={name} onChange={e => setName(e.target.value)} className="pl-10 w-full px-4 py-2.5 bg-white text-slate-900 placeholder:text-slate-500 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-shadow text-sm" placeholder="Your full name" />
               </div>
             </div>
 
@@ -152,7 +151,7 @@ export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) 
               <label className="block text-sm font-medium text-slate-700 mb-1">Email</label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <input type="email" required value={email} onChange={e => setEmail(e.target.value)} className="pl-10 w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-shadow text-sm" placeholder="you@example.com" />
+                <input type="email" required value={email} onChange={e => setEmail(e.target.value)} className="pl-10 w-full px-4 py-2.5 bg-white text-slate-900 placeholder:text-slate-500 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-shadow text-sm" placeholder="you@example.com" />
               </div>
             </div>
 
@@ -160,57 +159,9 @@ export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) 
               <label className="block text-sm font-medium text-slate-700 mb-1">Password</label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <input type="password" required minLength={8} value={password} onChange={e => setPassword(e.target.value)} className="pl-10 w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-shadow text-sm" placeholder="Min 8 characters" />
+                <input type="password" required minLength={8} value={password} onChange={e => setPassword(e.target.value)} className="pl-10 w-full px-4 py-2.5 bg-white text-slate-900 placeholder:text-slate-500 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-shadow text-sm" placeholder="Min 8 characters" />
               </div>
             </div>
-
-            {/* Intern Specific Fields */}
-            {role === 'Intern' && (
-              <div className="space-y-5 pt-4 border-t border-slate-100">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Country of Residence</label>
-                  <div className="relative">
-                    <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                    <input type="text" required value={country} onChange={e => setCountry(e.target.value)} className="pl-10 w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm" placeholder="e.g., United States, UK, Pakistan" />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Target Research Domain</label>
-                  <div className="relative">
-                    <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                    <select required value={expertise} onChange={e => setExpertise(e.target.value)} className="pl-10 w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm bg-white">
-                      <option value="">Select an Internship Track...</option>
-                      <option value="Ransomware Analysis">Ransomware Negotiation & Triage</option>
-                      <option value="Cloud Security">Cloud Security Posture</option>
-                      <option value="Zero-Day Intelligence">Zero-Day Threat Intelligence</option>
-                    </select>
-                  </div>
-                </div>
-                
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Student ID / Enrolment</label>
-                    <div className="relative border-2 border-dashed border-slate-300 rounded-lg px-3 py-4 hover:bg-slate-50 text-center cursor-pointer transition-colors">
-                      <input type="file" required accept=".jpg,.jpeg,.png,.pdf" onChange={e => setCnicFront(e.target.files[0])} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
-                      <UploadCloud className="h-5 w-5 text-indigo-500 mx-auto mb-1" />
-                      <span className="text-xs text-slate-500 font-medium truncate block px-1">
-                        {cnicFront ? cnicFront.name : 'Upload ID'}
-                      </span>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Academic Transcript (Optional)</label>
-                    <div className="relative border-2 border-dashed border-slate-300 rounded-lg px-3 py-4 hover:bg-slate-50 text-center cursor-pointer transition-colors">
-                      <input type="file" accept=".jpg,.jpeg,.png,.pdf" onChange={e => setCnicBack(e.target.files[0])} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
-                      <UploadCloud className="h-5 w-5 text-indigo-500 mx-auto mb-1" />
-                      <span className="text-xs text-slate-500 font-medium truncate block px-1">
-                        {cnicBack ? cnicBack.name : 'Upload Transcript'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
 
             {/* Expert Specific Fields */}
             {role === 'Expert' && (
@@ -219,7 +170,7 @@ export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) 
                   <label className="block text-sm font-medium text-slate-700 mb-1">Country of Residence</label>
                   <div className="relative">
                     <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                    <input type="text" required value={country} onChange={e => setCountry(e.target.value)} className="pl-10 w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm" placeholder="e.g., United States, UK, Pakistan" />
+                    <input type="text" required value={country} onChange={e => setCountry(e.target.value)} className="pl-10 w-full px-4 py-2.5 bg-white text-slate-900 placeholder:text-slate-500 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm" placeholder="e.g., United States, UK, Pakistan" />
                   </div>
                 </div>
 
@@ -227,7 +178,7 @@ export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) 
                   <label className="block text-sm font-medium text-slate-700 mb-1">Primary Domain Expertise</label>
                   <div className="relative">
                     <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                    <select required value={expertise} onChange={e => setExpertise(e.target.value)} className="pl-10 w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm bg-white">
+                    <select required value={expertise} onChange={e => setExpertise(e.target.value)} className="pl-10 w-full px-4 py-2.5 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm">
                       <option value="">Select Specialization...</option>
                       <option value="Malware Analysis">Malware Analysis</option>
                       <option value="Network Security">Network Security</option>
@@ -244,7 +195,7 @@ export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) 
                   <label className="block text-sm font-medium text-slate-700 mb-1">Bug Bounty / Portfolio URL (Optional)</label>
                   <div className="relative">
                     <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                    <input type="url" value={portfolioUrl} onChange={e => setPortfolioUrl(e.target.value)} className="pl-10 w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm" placeholder="https://hackerone.com/username" />
+                    <input type="url" value={portfolioUrl} onChange={e => setPortfolioUrl(e.target.value)} className="pl-10 w-full px-4 py-2.5 bg-white text-slate-900 placeholder:text-slate-500 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm" placeholder="https://hackerone.com/username" />
                   </div>
                 </div>
 
@@ -252,7 +203,7 @@ export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) 
                   <label className="block text-sm font-medium text-slate-700 mb-1">Professional Background</label>
                   <div className="relative">
                     <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                    <select required value={background} onChange={e => setBackground(e.target.value)} className="pl-10 w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm bg-white">
+                    <select required value={background} onChange={e => setBackground(e.target.value)} className="pl-10 w-full px-4 py-2.5 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm">
                       <option value="">Select your status...</option>
                       <option value="Corporate Professional">Corporate Professional</option>
                       <option value="Independent Security Researcher">Independent Security Researcher</option>
