@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Trophy, Shield, Award, CheckCircle, ArrowLeft, Activity } from 'lucide-react';
-import { API } from '../config';
+import { API, resolveMediaUrl } from '../config';
 
 export default function LeaderboardPage({ setPage }) {
   const [leaders, setLeaders] = useState([]);
@@ -60,7 +60,7 @@ export default function LeaderboardPage({ setPage }) {
                   {/* Avatar */}
                   <div className="shrink-0 relative">
                     {expert.profile_picture ? (
-                      <img src={`${API.replace('/api', '')}${expert.profile_picture}`} alt={expert.name} className="w-16 h-16 rounded-full object-cover border-2 border-slate-700" />
+                      <img src={resolveMediaUrl(expert.profile_picture)} alt={expert.name} className="w-16 h-16 rounded-full object-cover border-2 border-slate-700" />
                     ) : (
                       <div className="w-16 h-16 rounded-full bg-slate-800 border-2 border-slate-700 flex items-center justify-center">
                         <Shield className="w-8 h-8 text-slate-500" />

@@ -1,6 +1,7 @@
 import os
 from dotenv import load_dotenv
 load_dotenv()
+import base64
 import shutil
 import random
 import bcrypt
@@ -19,9 +20,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import create_engine, Column, Integer, String, Boolean, Enum as SQLEnum, ForeignKey, Text, DateTime, Float, func
 from sqlalchemy.orm import declarative_base, sessionmaker, Session, relationship
 from pydantic import BaseModel, Field
-import hashlib
 
 SECRET_KEY = os.getenv("JWT_SECRET_KEY", "fallback_secret_if_env_missing")
+if SECRET_KEY == "fallback_secret_if_env_missing":
+    print("WARNING: JWT_SECRET_KEY environment variable is not set; using fallback signing secret.")
 ALGORITHM = "HS256"
 UPLOAD_DIR = "secure_uploads/"
 
@@ -57,13 +59,21 @@ async def add_security_headers(request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-XSS-Protection"] = "1; mode=block"
-    response.headers["Content-Security-Policy"] = "default-src 'self' * 'unsafe-inline' 'unsafe-eval' data: blob:;"
+    response.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'; object-src 'none';"
     return response
 
-app.add_middleware(
+ALLOWED_ORIGINS = [
+    "https://breachwyre.com",
+    "https://www.breachwyre.com",
+    "https://breachwyre-wddv.vercel.app",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
 
+app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=ALLOWED_ORIGINS,
+    allow_origin_regex=r"https://breachwyre[a-zA-Z0-9-]*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -148,6 +158,29 @@ def hash_password(password: str) -> str:
 
 def verify_password(plain: str, hashed: str) -> bool:
     return bcrypt.checkpw(plain.encode('utf-8'), hashed.encode('utf-8'))
+
+def extract_bearer_token(authorization: Optional[str]) -> str:
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing or invalid Authorization header")
+    token = authorization.split(" ", 1)[1].strip()
+    if not token:
+        raise HTTPException(status_code=401, detail="Empty bearer token")
+    return token
+
+def create_access_token(user: User) -> str:
+    exp = datetime.utcnow() + timedelta(hours=24)
+    return jwt.encode(
+        {"id": user.id, "role": user.role, "name": user.name, "email": user.email, "exp": exp},
+        SECRET_KEY,
+        algorithm=ALGORITHM,
+    )
+
+def format_upload_ref(val: Optional[str]) -> Optional[str]:
+    if not val:
+        return None
+    if val.startswith("data:") or val.startswith("http://") or val.startswith("https://"):
+        return val
+    return f"/api/uploads/{os.path.basename(val)}"
 
 def get_current_user(token: str, db: Session) -> User:
     try:
@@ -273,9 +306,9 @@ async def register(
     validate_file_size(cnic_front)
     validate_file_size(profile_pic)
 
-    requestedRole = role if role in ["Victim", "Expert", "Intern"] else "Victim"
+    requestedRole = role if role in ["Victim", "Expert"] else "Victim"
     cnic_front_path, cnic_back_path = None, None
-    is_verified = True if requestedRole in ["Victim", "Intern"] else False
+    is_verified = True if requestedRole == "Victim" else False
 
     async def process_file_to_base64(file_obj):
         if not file_obj: return None
@@ -299,9 +332,9 @@ async def register(
 
     new_user = User(
         name=name, email=email, password_hash=hash_password(password),
-        role=requestedRole, expertise=expertise if requestedRole in ["Expert", "Intern"] else None, 
-        background=background if requestedRole in ["Expert", "Intern"] else None,
-        country=country if requestedRole in ["Expert", "Intern"] else None, is_verified=is_verified,
+        role=requestedRole, expertise=expertise if requestedRole == "Expert" else None, 
+        background=background if requestedRole == "Expert" else None,
+        country=country if requestedRole == "Expert" else None, is_verified=is_verified,
         portfolio_url=portfolio_url if requestedRole == "Expert" else None,
         cnic_front=cnic_front_path, cnic_back=cnic_back_path, totp_secret=totp_secret,
         profile_picture=profile_pic_path
@@ -314,13 +347,13 @@ async def register(
     db.refresh(new_user)
     
     msg = "Expert account created. Awaiting Admin verification." if requestedRole == "Expert" else "Account created successfully."
-    token = jwt.encode({"id": new_user.id, "role": new_user.role}, SECRET_KEY, algorithm=ALGORITHM)
+    token = create_access_token(new_user)
     return {
         "message": msg, 
         "token": token, 
         "user": {
             "id": new_user.id, "name": new_user.name, "email": new_user.email, 
-            "role": new_user.role, "profile_picture": new_user.profile_picture
+            "role": new_user.role, "profile_picture": format_upload_ref(new_user.profile_picture)
         }
     }
 
@@ -337,9 +370,8 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
     if user.role == "Expert" and not user.is_verified:
         raise HTTPException(status_code=403, detail="Your expert account is pending Administrator review.")
         
-    exp = datetime.utcnow() + timedelta(hours=24)
-    token = jwt.encode({"id": user.id, "role": user.role, "name": user.name, "email": user.email, "exp": exp}, SECRET_KEY, algorithm=ALGORITHM)
-    return {"token": token, "user": {"id": user.id, "name": user.name, "email": user.email, "role": user.role, "profile_picture": user.profile_picture}}
+    token = create_access_token(user)
+    return {"token": token, "user": {"id": user.id, "name": user.name, "email": user.email, "role": user.role, "profile_picture": format_upload_ref(user.profile_picture)}}
 
 class IncidentRequest(BaseModel):
     description: str = Field(..., max_length=5000)
@@ -354,7 +386,7 @@ def map_category_to_domain(category: str) -> str:
 @app.post("/api/incident")
 def report_incident(req: IncidentRequest, background_tasks: BackgroundTasks, authorization: str = Header(None), db: Session = Depends(get_db)):
     if not authorization: raise HTTPException(status_code=401)
-    victim = get_current_user(authorization.split(" ")[1], db)
+    victim = get_current_user(extract_bearer_token(authorization), db)
     
     if getattr(req, "service_type", "Emergency Response") == "Proactive Website Testing":
         category, severity = "Penetration Testing", 5
@@ -409,7 +441,7 @@ def report_incident(req: IncidentRequest, background_tasks: BackgroundTasks, aut
 @app.post("/api/incident/{incident_id}/resolve")
 def resolve_incident(incident_id: int, authorization: str = Header(None), db: Session = Depends(get_db)):
     if not authorization: raise HTTPException(status_code=401)
-    user = get_current_user(authorization.split(" ")[1], db)
+    user = get_current_user(extract_bearer_token(authorization), db)
     
     inc = db.query(Incident).filter(Incident.id == incident_id).first()
     if not inc: raise HTTPException(status_code=404, detail="Incident not found")
@@ -429,7 +461,7 @@ def resolve_incident(incident_id: int, authorization: str = Header(None), db: Se
 
 @app.get("/api/my-incidents")
 def get_my_incidents(authorization: str = Header(None), db: Session = Depends(get_db)):
-    user = get_current_user(authorization.split(" ")[1], db)
+    user = get_current_user(extract_bearer_token(authorization), db)
     incs = db.query(Incident).filter(Incident.reporter_id == user.id).all()
     res = []
     for inc in incs:
@@ -446,7 +478,7 @@ def get_my_incidents(authorization: str = Header(None), db: Session = Depends(ge
 
 @app.get("/api/expert/incidents")
 def get_expert_incidents(authorization: str = Header(None), db: Session = Depends(get_db)):
-    user = get_current_user(authorization.split(" ")[1], db)
+    user = get_current_user(extract_bearer_token(authorization), db)
     incs = db.query(Incident).filter(Incident.assigned_expert_id == user.id).all()
     res = []
     for inc in incs:
@@ -462,15 +494,26 @@ def get_expert_incidents(authorization: str = Header(None), db: Session = Depend
 
 @app.get("/api/evidence/{ev_id}/decrypt")
 def decrypt_evidence(ev_id: int, authorization: str = Header(None), db: Session = Depends(get_db)):
-    user = get_current_user(authorization.split(" ")[1], db)
+    user = get_current_user(extract_bearer_token(authorization), db)
     ev = db.query(Evidence).filter(Evidence.id == ev_id).first()
-    if not ev: raise HTTPException(status_code=404)
+    if not ev:
+        raise HTTPException(status_code=404, detail="Evidence not found")
+
+    inc = db.query(Incident).filter(Incident.id == ev.incident_id).first()
+    is_authorized = (
+        user.role == "Admin"
+        or (inc and user.role == "Victim" and inc.reporter_id == user.id)
+        or (inc and user.role == "Expert" and inc.assigned_expert_id == user.id)
+    )
+    if not is_authorized:
+        raise HTTPException(status_code=403, detail="Not authorized to decrypt this evidence")
+
     return {"id": ev.id, "file_name": ev.file_name, "sha256_hash": ev.sha256_hash, "decrypted_content": ev.encrypted_evidence}
 
 
 @app.get("/api/admin/stats")
 def get_admin_stats(authorization: str = Header(None), db: Session = Depends(get_db)):
-    user = get_current_user(authorization.split(" ")[1], db)
+    user = get_current_user(extract_bearer_token(authorization), db)
     if user.role != "Admin": raise HTTPException(status_code=403)
     return {
         "totalIncidents": db.query(Incident).count(),
@@ -481,7 +524,7 @@ def get_admin_stats(authorization: str = Header(None), db: Session = Depends(get
 
 @app.get("/api/admin/incidents")
 def get_admin_incidents(authorization: str = Header(None), db: Session = Depends(get_db)):
-    user = get_current_user(authorization.split(" ")[1], db)
+    user = get_current_user(extract_bearer_token(authorization), db)
     if user.role != "Admin": raise HTTPException(status_code=403)
     incs = db.query(Incident).order_by(Incident.created_at.desc()).all()
     if not incs: return []
@@ -501,21 +544,21 @@ def get_admin_incidents(authorization: str = Header(None), db: Session = Depends
 
 @app.get("/api/admin/auditlogs")
 def get_admin_auditlogs(authorization: str = Header(None), db: Session = Depends(get_db)):
-    user = get_current_user(authorization.split(" ")[1], db)
+    user = get_current_user(extract_bearer_token(authorization), db)
     if user.role != "Admin": raise HTTPException(status_code=403)
     logs = db.query(AuditLog).order_by(AuditLog.timestamp.desc()).limit(100).all()
     return [{"id": a.id, "incident_id": a.incident_id, "timestamp": a.timestamp.isoformat() + "Z", "action": a.action} for a in logs]
 
 @app.get("/api/admin/unverified-experts")
 def get_unverified_experts(authorization: str = Header(None), db: Session = Depends(get_db)):
-    user = get_current_user(authorization.split(" ")[1], db)
+    user = get_current_user(extract_bearer_token(authorization), db)
     if user.role != "Admin": raise HTTPException(status_code=403)
     exps = db.query(User).filter(User.role == "Expert", User.is_verified == False).all()
-    return [{"id": e.id, "name": e.name, "email": e.email, "expertise": e.expertise, "cnic_front": f"/api/uploads/{os.path.basename(e.cnic_front)}" if e.cnic_front else None, "cnic_back": f"/api/uploads/{os.path.basename(e.cnic_back)}" if e.cnic_back else None} for e in exps]
+    return [{"id": e.id, "name": e.name, "email": e.email, "expertise": e.expertise, "cnic_front": format_upload_ref(e.cnic_front), "cnic_back": format_upload_ref(e.cnic_back)} for e in exps]
 
 @app.post("/api/admin/verify-expert/{expert_id}")
 def verify_expert(expert_id: int, authorization: str = Header(None), db: Session = Depends(get_db)):
-    user = get_current_user(authorization.split(" ")[1], db)
+    user = get_current_user(extract_bearer_token(authorization), db)
     if user.role != "Admin": raise HTTPException(status_code=403)
     exp = db.query(User).filter(User.id == expert_id).first()
     if exp:
@@ -526,7 +569,7 @@ def verify_expert(expert_id: int, authorization: str = Header(None), db: Session
 # --- EXPERT MANAGEMENT ENDPOINTS FOR ADMIN PORTAL ---
 @app.get("/api/admin/experts")
 def get_all_admin_experts(authorization: str = Header(None), db: Session = Depends(get_db)):
-    user = get_current_user(authorization.split(" ")[1], db)
+    user = get_current_user(extract_bearer_token(authorization), db)
     if user.role != "Admin": raise HTTPException(status_code=403, detail="Unauthorized")
     experts = db.query(User).filter(User.role == "Expert").all()
     res = []
@@ -542,8 +585,8 @@ def get_all_admin_experts(authorization: str = Header(None), db: Session = Depen
             "country": e.country,
             "is_verified": e.is_verified,
             "resolved_count": resolved,
-            "profile_picture": f"/api/uploads/{os.path.basename(e.profile_picture)}" if e.profile_picture else None,
-            "cnic_front": f"/api/uploads/{os.path.basename(e.cnic_front)}" if e.cnic_front else None,
+            "profile_picture": format_upload_ref(e.profile_picture),
+            "cnic_front": format_upload_ref(e.cnic_front),
         })
     return res
 
@@ -560,7 +603,7 @@ class AdminCreateExpertRequest(BaseModel):
 
 @app.post("/api/admin/experts")
 def create_admin_expert(req: AdminCreateExpertRequest, authorization: str = Header(None), db: Session = Depends(get_db)):
-    user = get_current_user(authorization.split(" ")[1], db)
+    user = get_current_user(extract_bearer_token(authorization), db)
     if user.role != "Admin": raise HTTPException(status_code=403, detail="Unauthorized")
     
     existing = db.query(User).filter(User.email == req.email).first()
@@ -597,7 +640,7 @@ class AdminUpdateExpertRequest(BaseModel):
 
 @app.put("/api/admin/experts/{expert_id}")
 def update_admin_expert(expert_id: int, req: AdminUpdateExpertRequest, authorization: str = Header(None), db: Session = Depends(get_db)):
-    user = get_current_user(authorization.split(" ")[1], db)
+    user = get_current_user(extract_bearer_token(authorization), db)
     if user.role != "Admin": raise HTTPException(status_code=403, detail="Unauthorized")
     
     expert = db.query(User).filter(User.id == expert_id, User.role == "Expert").first()
@@ -617,7 +660,7 @@ def update_admin_expert(expert_id: int, req: AdminUpdateExpertRequest, authoriza
 
 @app.delete("/api/admin/experts/{expert_id}")
 def delete_admin_expert(expert_id: int, authorization: str = Header(None), db: Session = Depends(get_db)):
-    user = get_current_user(authorization.split(" ")[1], db)
+    user = get_current_user(extract_bearer_token(authorization), db)
     if user.role != "Admin": raise HTTPException(status_code=403, detail="Unauthorized")
     
     expert = db.query(User).filter(User.id == expert_id, User.role == "Expert").first()
@@ -630,21 +673,27 @@ def delete_admin_expert(expert_id: int, authorization: str = Header(None), db: S
 
 @app.post("/api/admin/experts/{expert_id}/upload-photo")
 async def upload_expert_photo(expert_id: int, file: UploadFile = File(...), authorization: str = Header(None), db: Session = Depends(get_db)):
-    user = get_current_user(authorization.split(" ")[1], db)
+    user = get_current_user(extract_bearer_token(authorization), db)
     if user.role != "Admin": raise HTTPException(status_code=403, detail="Unauthorized")
     
     expert = db.query(User).filter(User.id == expert_id, User.role == "Expert").first()
     if not expert: raise HTTPException(status_code=404, detail="Expert not found.")
-    
-    ext = os.path.splitext(file.filename)[1]
-    safe_name = f"expert_{expert_id}_{uuid.uuid4().hex[:8]}{ext}"
-    dest_path = os.path.join(UPLOAD_DIR, safe_name)
-    with open(dest_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-        
-    expert.profile_picture = f"/api/uploads/{safe_name}"
+
+    allowed_mimes = {"image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"}
+    mime_type = (file.content_type or "image/png").lower()
+    if mime_type not in allowed_mimes:
+        raise HTTPException(status_code=400, detail="Unsupported image format. Use PNG, JPG, WEBP, or GIF.")
+
+    file_bytes = await file.read()
+    if len(file_bytes) > 2 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Profile photo too large. Max size is 2MB.")
+
+    # Persist as data URI in DB so photos survive ephemeral container restarts on Render
+    encoded = base64.b64encode(file_bytes).decode("utf-8")
+    data_uri = f"data:{mime_type};base64,{encoded}"
+    expert.profile_picture = data_uri
     db.commit()
-    return {"status": "success", "profile_picture": f"/api/uploads/{safe_name}"}
+    return {"status": "success", "profile_picture": data_uri}
 
 # Public Verified Experts API
 @app.get("/api/experts")
@@ -662,7 +711,7 @@ def get_public_experts(db: Session = Depends(get_db)):
             "portfolio_url": e.portfolio_url,
             "is_verified": e.is_verified,
             "resolved_count": resolved,
-            "profile_picture": f"/api/uploads/{os.path.basename(e.profile_picture)}" if e.profile_picture else None
+            "profile_picture": format_upload_ref(e.profile_picture)
         })
     return res
 
@@ -843,7 +892,7 @@ async def websocket_endpoint(websocket: WebSocket, incident_id: int, token: str 
 @app.get("/api/incident/{incident_id}/chat")
 def get_chat(incident_id: int, authorization: str = Header(None), db: Session = Depends(get_db)):
     if not authorization: raise HTTPException(status_code=401)
-    user = get_current_user(authorization.split(" ")[1], db)
+    user = get_current_user(extract_bearer_token(authorization), db)
     
     inc = db.query(Incident).filter(Incident.id == incident_id).first()
     if not inc or (user.role == "Victim" and inc.reporter_id != user.id) or (user.role == "Expert" and inc.assigned_expert_id != user.id) or user.role == "Intern":
@@ -879,7 +928,7 @@ def get_leaderboard(db: Session = Depends(get_db)):
             "is_verified": exp.is_verified,
             "resolved_count": resolved_count or 0,
             "total_bounties": total_bounties or 0.0,
-            "profile_picture": f"/api/uploads/{os.path.basename(exp.profile_picture)}" if exp.profile_picture else None
+            "profile_picture": format_upload_ref(exp.profile_picture)
         })
         
     # Sort by resolved count descending
@@ -924,8 +973,8 @@ def verify_email(req: VerifyEmailRequest, db: Session = Depends(get_db)):
     db.commit()
     
     # Generate token
-    token = jwt.encode({"id": user.id, "role": user.role}, SECRET_KEY, algorithm=ALGORITHM)
-    return {"token": token, "user": {"id": user.id, "name": user.name, "email": user.email, "role": user.role, "profile_picture": user.profile_picture}}
+    token = create_access_token(user)
+    return {"token": token, "user": {"id": user.id, "name": user.name, "email": user.email, "role": user.role, "profile_picture": format_upload_ref(user.profile_picture)}}
 
 # Threat Intel Cache
 THREAT_CACHE = {"data": [], "timestamp": 0}

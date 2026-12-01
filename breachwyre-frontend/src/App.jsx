@@ -10,7 +10,6 @@ import RegisterPage from './pages/RegisterPage';
 import VictimDashboard from './pages/VictimDashboard';
 import ExpertDashboard from './pages/ExpertDashboard';
 import AdminDashboard from './pages/AdminDashboard';
-import InternDashboard from './pages/InternDashboard';
 
 import LegalPage from './pages/LegalPage';
 import GuidePage from './pages/GuidePage';
@@ -226,7 +225,6 @@ function App() {
           {currentUser?.role === 'Victim' && <VictimDashboard user={currentUser} />}
           {currentUser?.role === 'Expert' && <ExpertDashboard user={currentUser} />}
           {currentUser?.role === 'Admin' && <AdminDashboard user={currentUser} />}
-          {currentUser?.role === 'Intern' && <InternDashboard user={currentUser} />}
         </main>
       </div>
     );

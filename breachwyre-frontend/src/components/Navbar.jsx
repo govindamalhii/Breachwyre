@@ -1,5 +1,5 @@
 import React from 'react';
-import { API } from '../config';
+import { API, resolveMediaUrl } from '../config';
 import { Shield, LogOut, Menu, X, FileText, HelpCircle, LayoutDashboard, Users } from 'lucide-react';
 
 export default function Navbar({ user, onLogout, setPage }) {
@@ -44,7 +44,7 @@ export default function Navbar({ user, onLogout, setPage }) {
             </span>
             
             {user?.profile_picture ? (
-              <img src={`${API.replace('/api', '')}${user.profile_picture}`} alt="Profile" className="w-8 h-8 rounded-full object-cover border border-slate-200" />
+              <img src={resolveMediaUrl(user.profile_picture)} alt="Profile" className="w-8 h-8 rounded-full object-cover border border-slate-200" />
             ) : (
               <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center">
                 <Shield className="w-5 h-5 text-indigo-600" />

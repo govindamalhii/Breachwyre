@@ -5,7 +5,7 @@ import {
   ShieldAlert, AlertTriangle, CheckCircle, Users, RefreshCw, Key, Eye, Activity, 
   UserCheck, Plus, Edit2, Trash2, Upload, Shield, X, Check, Globe, Briefcase, Camera 
 } from 'lucide-react';
-import { API } from '../config';
+import { API, resolveMediaUrl } from '../config';
 import SeverityBadge from '../components/SeverityBadge';
 import EvidenceViewer from '../components/EvidenceViewer';
 
@@ -268,7 +268,7 @@ export default function AdminDashboard({ user }) {
                       {/* Avatar */}
                       <div className="relative">
                         {exp.profile_picture ? (
-                          <img src={`${API.replace('/api', '')}${exp.profile_picture}`} alt={exp.name} className="w-14 h-14 rounded-full object-cover border-2 border-emerald-500/40 shadow-sm" />
+                          <img src={resolveMediaUrl(exp.profile_picture)} alt={exp.name} className="w-14 h-14 rounded-full object-cover border-2 border-emerald-500/40 shadow-sm" />
                         ) : (
                           <div className="w-14 h-14 rounded-full bg-slate-800 text-emerald-400 font-bold flex items-center justify-center text-lg shadow-sm border border-slate-700">
                             {exp.name.slice(0, 2).toUpperCase()}

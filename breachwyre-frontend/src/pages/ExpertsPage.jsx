@@ -4,7 +4,7 @@ import {
   Shield, CheckCircle, ArrowLeft, Activity, Search, Filter, 
   ExternalLink, Award, Lock, Zap, Clock, ShieldCheck, ChevronRight 
 } from 'lucide-react';
-import { API } from '../config';
+import { API, resolveMediaUrl } from '../config';
 
 export default function ExpertsPage({ setPage }) {
   const [experts, setExperts] = useState([]);
@@ -240,7 +240,7 @@ export default function ExpertsPage({ setPage }) {
                     <div className="relative">
                       {exp.profile_picture ? (
                         <img 
-                          src={`${API.replace('/api', '')}${exp.profile_picture}`} 
+                          src={resolveMediaUrl(exp.profile_picture)} 
                           alt={exp.name} 
                           className="w-16 h-16 rounded-2xl object-cover border-2 border-slate-700 group-hover:border-emerald-500/50 transition-colors" 
                         />
