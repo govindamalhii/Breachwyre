@@ -1,121 +1,181 @@
 import React, { useEffect } from 'react';
-import { ArrowLeft, Shield, Building, Lock, Briefcase, Cpu, Activity, Zap, FileText, Globe, AlertTriangle, HelpCircle } from 'lucide-react';
+import PublicHeader from '../components/PublicHeader';
+import PublicFooter from '../components/PublicFooter';
 
 const CONTENT_DATA = {
-  'contact': {
-    icon: <Globe className="w-12 h-12 text-[#20b286] mx-auto mb-6" />,
-    title: "Contact Breachwyre",
-    subtitle: "Get in touch with our global team.",
+  privacy: {
+    category: 'Policy',
+    title: 'Privacy Policy',
+    subtitle: 'How incident artifacts, account data, and logs are protected.',
     content: [
-      { h: "Global Support", p: "For billing questions, platform demos, or general support, please email us directly at contact@breachwyre.com. This is our sole official communication channel." },
-      { h: "Emergency Incident Response", p: "If you are currently experiencing an active cyber attack (Ransomware, DDoS, etc.), please do NOT email us. Create an account and click 'Report Incident' on your dashboard to instantly trigger the AI routing protocol." },
-      { h: "Media & Press", p: "For all press and media inquiries, please reach out to us at contact@breachwyre.com." }
-    ]
+      {
+        h: '1. Data Collection',
+        p: 'We collect strictly necessary account information, specialist credentials, and incident telemetry submitted during active triage.',
+      },
+      {
+        h: '2. Role-Based Access',
+        p: 'Incident evidence and war room chats are restricted by account role so only the submitting organization, assigned specialist, and administrators can access a case.',
+      },
+      {
+        h: '3. Deletion Requests',
+        p: 'Organizations may request removal of archived incident evidence at any time via contact@breachwyre.com.',
+      },
+    ],
   },
-  'privacy': {
-    icon: <Lock className="w-12 h-12 text-[#20b286] mx-auto mb-6" />,
-    title: "Privacy Policy",
-    subtitle: "How we protect your enterprise data.",
+  about: {
+    category: 'Company',
+    title: 'About Breachwyre',
+    subtitle: 'Faster incident coordination without traditional retainer delays.',
     content: [
-      { h: "1. Data Collection & Telemetry", p: "We collect strictly necessary incident logs. All payload data, network captures, and vulnerability evidence are end-to-end encrypted (AES-256) before being stored in the Escrow vault. We do not track cross-site tracking cookies." },
-      { h: "2. Zero-Trust Architecture", p: "Your data is never visible to our internal employees. Only the algorithmically assigned domain expert receives temporary, expiring cryptographic keys to view the incident details." },
-      { h: "3. Compliance (GDPR & CCPA)", p: "Breachwyre is fully compliant with global data regulations. Incident reporters have the right to digitally shred their data from our servers once an Escrow contract is concluded." }
-    ]
+      {
+        h: 'Why We Built Breachwyre',
+        p: 'When ransomware or intrusions occur, small and mid-sized organizations often cannot wait days for legal retainers. Breachwyre connects teams with verified responders in minutes.',
+      },
+      {
+        h: 'Structured Triage',
+        p: 'Every report receives automated severity classification, SHA-256 evidence hashing, VirusTotal IoC screening, and a dedicated WebSocket war room.',
+      },
+    ],
   },
-  'about': {
-    icon: <Building className="w-12 h-12 text-[#20b286] mx-auto mb-6" />,
-    title: "About Breachwyre",
-    subtitle: "The pioneers of decentralized incident response.",
+  careers: {
+    category: 'Company',
+    title: 'Careers',
+    subtitle: 'Work with us on incident response tooling.',
     content: [
-      { h: "Our Mission", p: "To democratize elite cybersecurity. When a zero-day ransomware strikes, organizations shouldn't have to wait weeks for a retainer firm. We connect victims to global experts instantly." },
-      { h: "The Escrow Difference", p: "We guarantee resolution. Organizations lock funds securely via Stripe. Experts are only paid when the immutable audit log mathematically verifies the threat mitigation." },
-      { h: "Global Intelligence", p: "Founded by cybersecurity veterans, Breachwyre operates globally, leveraging independent security researchers to create a massive, decentralized Security Operations Center (SOC)." }
-    ]
-  },
-  'careers': {
-    icon: <Briefcase className="w-12 h-12 text-[#20b286] mx-auto mb-6" />,
-    title: "Careers at Breachwyre",
-    subtitle: "Join the zero-trust revolution.",
-    content: [
-      { h: "Current Openings", p: "We are actively hiring: Senior Smart Contract Engineers, Threat Intelligence Analysts, and Global Escrow Operations Managers." },
-      { h: "Why Join Us", p: "We are a fully remote, globally distributed team. We offer top-tier equity packages, unlimited PTO, and the chance to build the emergency infrastructure for the internet." },
-      { h: "How to Apply", p: "Send your encrypted PGP resume directly to contact@breachwyre.com. We do not use traditional applicant tracking systems." }
-    ]
+      {
+        h: 'Open Collaboration',
+        p: 'We work with cybersecurity engineers, backend developers, and DFIR researchers passionate about practical defensive tooling.',
+      },
+      {
+        h: 'How to Reach Out',
+        p: 'Send your background, GitHub, or security writeups to contact@breachwyre.com.',
+      },
+    ],
   },
   'press-release': {
-    icon: <Globe className="w-12 h-12 text-[#20b286] mx-auto mb-6" />,
-    title: "Press Release: Breachwyre AI",
-    subtitle: "Announcing the world's first AI-driven Escrow Command Center.",
+    category: 'Announcement',
+    title: 'Breachwyre Incident Command Platform',
+    subtitle: 'Real-time triage and verified responder coordination.',
     content: [
-      { h: "The Launch of Breachwyre 2.0", p: "Today, Breachwyre officially launches its next-generation Incident Command Center, an AI-driven platform designed to drastically reduce enterprise breach resolution times." },
-      { h: "A New Paradigm in Cyber Escrow", p: "By integrating Stripe's financial infrastructure with an algorithmically routed threat matrix, organizations can now instantly deposit bounties that are mathematically locked until an expert neutralizes the threat." },
-      { h: "Media Inquiries", p: "For all press and media inquiries, please reach out to us at contact@breachwyre.com." }
-    ]
+      {
+        h: 'Platform Overview',
+        p: 'Breachwyre combines automated threat classification, live CISA KEV vulnerability feeds, VirusTotal artifact screening, and role-isolated WebSocket war rooms.',
+      },
+      {
+        h: 'Press Inquiries',
+        p: 'Reach our team directly at contact@breachwyre.com.',
+      },
+    ],
   },
-  'lifecycle': {
-    icon: <Activity className="w-12 h-12 text-[#20b286] mx-auto mb-6" />,
-    title: "The Incident Lifecycle",
-    subtitle: "From zero-day to total mitigation.",
+  lifecycle: {
+    category: 'Platform',
+    title: 'The Incident Lifecycle',
+    subtitle: 'From initial report to verified containment.',
     content: [
-      { h: "Phase 1: Triage & Escrow", p: "The moment an incident is reported, our AI calculates a severity score and generates an Escrow Quote. The organization deposits the funds into a secure vault." },
-      { h: "Phase 2: Expert Assignment", p: "The payload is encrypted and routed exclusively to a vetted cybersecurity expert whose domain perfectly matches the threat signature." },
-      { h: "Phase 3: Mitigation & Payout", p: "The expert neutralizes the threat. An immutable audit trail is generated, automatically unlocking the Escrow vault and transferring funds to the expert." }
-    ]
+      {
+        h: 'Phase 1: Report & Hash',
+        p: 'Submit incident details and artifacts. Evidence is hashed with SHA-256 and queued for automated VirusTotal screening.',
+      },
+      {
+        h: 'Phase 2: Match & Investigate',
+        p: 'A verified specialist matching the incident domain is assigned and granted scoped access to the private war room.',
+      },
+      {
+        h: 'Phase 3: Resolve & Audit',
+        p: 'Actions are recorded chronologically until the assigned specialist marks the incident resolved.',
+      },
+    ],
   },
   'ai-command': {
-    icon: <Cpu className="w-12 h-12 text-[#20b286] mx-auto mb-6" />,
-    title: "AI Command Center",
-    subtitle: "Inside the core Breachwyre architecture.",
+    category: 'Platform',
+    title: 'Automated Triage',
+    subtitle: 'Consistent classification and domain routing.',
     content: [
-      { h: "Algorithmic Routing", p: "Traditional incident response relies on human dispatchers. Our AI Command Center routes payloads based on live CVE metrics and the MITRE ATT&CK framework in milliseconds." },
-      { h: "Live Threat Telemetry", p: "The Command Center provides a real-time global map of active zero-day exploits, allowing our experts to anticipate supply-chain attacks before they happen." }
-    ]
+      {
+        h: 'Domain Routing',
+        p: 'Incidents are categorized by attack type and severity, then matched automatically with verified specialists in the relevant security domain.',
+      },
+      {
+        h: 'Vulnerability Context',
+        p: 'Live integration with the US CISA Known Exploited Vulnerabilities catalog keeps recent active CVEs visible across the platform.',
+      },
+    ],
   },
   'threat-intel': {
-    icon: <Shield className="w-12 h-12 text-[#20b286] mx-auto mb-6" />,
-    title: "Threat Intelligence",
-    subtitle: "Data-driven defense mechanisms.",
+    category: 'Intelligence',
+    title: 'Threat Intelligence',
+    subtitle: 'Live US CISA KEV synchronization and IoC checks.',
     content: [
-      { h: "Honeypot Network", p: "Breachwyre aggregates anonymous threat data from resolved incidents to continuously train our AI detection models." },
-      { h: "Zero-Day Signatures", p: "When an expert discovers a novel threat vector, the signature is rapidly propagated across the platform, inoculating all other organizations in the network." }
-    ]
+      {
+        h: 'CISA KEV Feed',
+        p: 'Breachwyre periodically syncs the official CISA Known Exploited Vulnerabilities catalog so defenders track actively exploited CVEs.',
+      },
+      {
+        h: 'VirusTotal API v3',
+        p: 'Uploaded evidence digests and extracted IPv4 indicators are screened asynchronously in background workers.',
+      },
+    ],
   },
-  'bounties': {
-    icon: <Zap className="w-12 h-12 text-[#20b286] mx-auto mb-6" />,
-    title: "Smart Bounties",
-    subtitle: "Dynamic financial incentives for elite performance.",
+  bounties: {
+    category: 'Pricing',
+    title: 'Transparent Bounty Quotes',
+    subtitle: 'Clear scope and severity-based estimates.',
     content: [
-      { h: "Algorithmic Pricing", p: "Bounty amounts are not arbitrary. They are calculated dynamically based on the CVSS (Common Vulnerability Scoring System) severity and the organization's SLA requirements." },
-      { h: "Instant Payouts", p: "Once mitigation is verified, the Stripe Escrow contract executes instantly. No Net-90 payment terms. Experts are paid immediately for their brilliance." }
-    ]
+      {
+        h: 'Severity-Driven Estimates',
+        p: 'Estimated incident bounties scale transparently with incident category and severity so organizations know expected costs up front.',
+      },
+      {
+        h: 'Verified Completion',
+        p: 'Resolutions are tracked in case audit trails so both organizations and specialists have clear accountability.',
+      },
+    ],
   },
   'ciso-liability': {
-    icon: <AlertTriangle className="w-12 h-12 text-[#20b286] mx-auto mb-6" />,
-    title: "CISO Liability Shield",
-    subtitle: "Protecting the executives who protect the company.",
+    category: 'Governance',
+    title: 'Audit Trails & Governance',
+    subtitle: 'Chronological records for security leadership.',
     content: [
-      { h: "Immutable Audit Trails", p: "In the event of a regulatory audit (e.g., SEC cyber rules), Chief Information Security Officers can export a cryptographic log proving exactly when a threat was detected, escalated, and neutralized." },
-      { h: "Defensible Response Times", p: "By bypassing traditional procurement and using instant Escrow, CISOs can mathematically demonstrate industry-leading response times, drastically reducing legal and regulatory liability." }
-    ]
+      {
+        h: 'Timestamped Event Logs',
+        p: 'Every major step—submission, evidence upload, VirusTotal scan result, assignment, and resolution—is recorded with UTC timestamps.',
+      },
+      {
+        h: 'Demonstrable Response',
+        p: 'Security teams maintain a clear timeline of detection and containment actions.',
+      },
+    ],
   },
   'response-management': {
-    icon: <FileText className="w-12 h-12 text-[#20b286] mx-auto mb-6" />,
-    title: "Response Management",
-    subtitle: "Streamlined communication during a crisis.",
+    category: 'Operations',
+    title: 'War Room Communications',
+    subtitle: 'Out-of-band coordination during active incidents.',
     content: [
-      { h: "Out-of-Band Communications", p: "When your primary network is compromised, you cannot rely on internal Slack or Teams. Breachwyre provides a fully isolated, secure communication channel between your team and the assigned expert." },
-      { h: "Evidence Vault", p: "A secure staging area to upload malware samples, PCAP files, and server logs. All files are scanned via VirusTotal API integration before the expert downloads them." }
-    ]
+      {
+        h: 'Isolated WebSockets',
+        p: 'When corporate email or chat is untrusted during an intrusion, teams communicate inside authenticated, case-scoped WebSocket rooms.',
+      },
+      {
+        h: 'Evidence Inspection',
+        p: 'Authorized responders inspect decrypted evidence payloads and sandbox reports without sharing raw files over public channels.',
+      },
+    ],
   },
   'customer-support': {
-    icon: <HelpCircle className="w-12 h-12 text-[#20b286] mx-auto mb-6" />,
-    title: "Customer Support",
-    subtitle: "We are here 24/7.",
+    category: 'Support',
+    title: 'Customer Support',
+    subtitle: 'Help with accounts, verification, and incidents.',
     content: [
-      { h: "Emergency Assistance", p: "If you are actively experiencing a critical network breach, please register an account and click 'Report Incident' for the fastest algorithmic routing." },
-      { h: "General Inquiries", p: "For billing questions, platform demos, or general support, please email us directly at contact@breachwyre.com. This is our sole official communication channel." }
-    ]
-  }
+      {
+        h: 'Active Incidents',
+        p: 'If you are experiencing an active breach, sign in or register an Organization account and submit an incident from your dashboard.',
+      },
+      {
+        h: 'General Inquiries',
+        p: 'For all other questions, email contact@breachwyre.com.',
+      },
+    ],
+  },
 };
 
 export default function ContentPage({ pageName, setPage }) {
@@ -128,36 +188,31 @@ export default function ContentPage({ pageName, setPage }) {
   if (!data) return null;
 
   return (
-    <div className="min-h-screen bg-slate-950 font-sans text-slate-200 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto">
-        <button onClick={() => setPage('landing')} className="flex items-center text-[#20b286] hover:text-emerald-400 font-bold mb-10 transition-colors uppercase tracking-wider text-sm">
-          <ArrowLeft className="w-5 h-5 mr-2" /> Return to Platform
-        </button>
-        
-        <div className="bg-slate-900 rounded-3xl shadow-[0_0_50px_rgba(32,178,134,0.05)] border border-slate-800 p-8 sm:p-16">
-          <div className="text-center mb-16">
-            {data.icon}
-            <h1 className="text-4xl sm:text-5xl font-extrabold text-white tracking-tight mb-4">{data.title}</h1>
-            <p className="text-lg text-[#20b286]">{data.subtitle}</p>
-          </div>
+    <div className="min-h-screen bg-[#fafafa] text-zinc-950 flex flex-col">
+      <PublicHeader setPage={setPage} current={pageName} />
 
-          <div className="space-y-12">
-            {data.content.map((section, idx) => (
-              <div key={idx}>
-                <h3 className="text-xl font-bold text-white mb-4 flex items-center">
-                  <span className="w-8 h-px bg-[#20b286] mr-4 inline-block"></span>
-                  {section.h}
-                </h3>
-                <p className="text-slate-400 leading-relaxed text-lg pl-12">{section.p}</p>
-              </div>
-            ))}
-          </div>
-          
-          <div className="mt-20 pt-10 border-t border-slate-800 text-center">
-            <p className="text-sm text-slate-500">Document Classification: PUBLIC | Breachwyre Inc. 2026</p>
-          </div>
+      <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-12 lg:py-16">
+        <div className="mb-10">
+          <p className="text-xs font-medium uppercase tracking-wide text-emerald-700 mb-2">
+            {data.category}
+          </p>
+          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-950 mb-2">
+            {data.title}
+          </h1>
+          <p className="text-sm sm:text-base text-zinc-600">{data.subtitle}</p>
         </div>
-      </div>
+
+        <div className="bg-white rounded-xl border border-zinc-200 p-7 sm:p-10 space-y-8">
+          {data.content.map((section, idx) => (
+            <div key={idx}>
+              <h2 className="text-base font-semibold text-zinc-950 mb-2">{section.h}</h2>
+              <p className="text-sm text-zinc-600 leading-relaxed">{section.p}</p>
+            </div>
+          ))}
+        </div>
+      </main>
+
+      <PublicFooter setPage={setPage} />
     </div>
   );
 }

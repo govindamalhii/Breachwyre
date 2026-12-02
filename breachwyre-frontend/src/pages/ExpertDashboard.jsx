@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { AlertTriangle, User, RefreshCw, MessageSquare } from 'lucide-react';
+import { AlertTriangle, User, RefreshCw, MessageSquare, Target } from 'lucide-react';
 import { API } from '../config';
 import EvidenceViewer from '../components/EvidenceViewer';
 import SeverityBadge from '../components/SeverityBadge';

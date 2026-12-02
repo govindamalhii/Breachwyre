@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { Trophy, Shield, Award, CheckCircle, ArrowLeft, Activity } from 'lucide-react';
+import { CheckCircle, Shield } from 'lucide-react';
 import { API, resolveMediaUrl } from '../config';
+import PublicHeader from '../components/PublicHeader';
+import PublicFooter from '../components/PublicFooter';
 
 export default function LeaderboardPage({ setPage }) {
   const [leaders, setLeaders] = useState([]);
@@ -9,97 +11,95 @@ export default function LeaderboardPage({ setPage }) {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    axios.get(`${API}/leaderboard`)
-      .then(res => {
-        setLeaders(res.data);
+    axios
+      .get(`${API}/leaderboard`)
+      .then((res) => {
+        setLeaders(Array.isArray(res.data) ? res.data : []);
         setLoading(false);
       })
-      .catch(err => {
-        console.error(err);
+      .catch(() => {
         setLoading(false);
       });
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-950 font-sans text-slate-200 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-5xl mx-auto">
-        <button onClick={() => setPage('landing')} className="flex items-center text-[#20b286] hover:text-emerald-400 font-bold mb-10 transition-colors uppercase tracking-wider text-sm">
-          <ArrowLeft className="w-5 h-5 mr-2" /> Return to Platform
-        </button>
+    <div className="min-h-screen bg-[#fafafa] text-zinc-950 flex flex-col">
+      <PublicHeader setPage={setPage} current="leaderboard" />
 
-        <div className="text-center mb-16">
-          <Trophy className="w-16 h-16 text-amber-400 mx-auto mb-6 drop-shadow-[0_0_15px_rgba(251,191,36,0.5)]" />
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-white tracking-tight mb-4">Global Leaderboard</h1>
-          <p className="text-lg text-slate-400 max-w-2xl mx-auto">
-            The world's elite decentralized Security Operations Center. Ranked by verified threat mitigations and Escrow bounties secured.
+      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-12 lg:py-16">
+        <div className="mb-10">
+          <p className="text-xs font-medium uppercase tracking-wide text-emerald-700 mb-2">
+            Rankings
+          </p>
+          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-950 mb-3">
+            Responder Leaderboard
+          </h1>
+          <p className="text-sm sm:text-base text-zinc-600 leading-relaxed">
+            Verified security specialists ordered by completed incident resolutions.
           </p>
         </div>
 
-        <div className="bg-slate-900 rounded-3xl shadow-[0_0_50px_rgba(32,178,134,0.05)] border border-slate-800 overflow-hidden">
+        <div className="bg-white border border-zinc-200 rounded-xl overflow-hidden">
           {loading ? (
-            <div className="p-12 text-center text-slate-500">
-              <Activity className="w-8 h-8 animate-spin mx-auto mb-4" />
-              Loading rankings...
+            <div className="p-12 text-center text-sm text-zinc-500">Loading rankings...</div>
+          ) : leaders.length === 0 ? (
+            <div className="p-12 text-center text-sm text-zinc-500">
+              No verified specialists listed yet.
             </div>
           ) : (
-            <div className="divide-y divide-slate-800/50">
-              {leaders.length === 0 && (
-                <div className="p-12 text-center text-slate-500">No experts have joined the network yet.</div>
-              )}
+            <div className="divide-y divide-zinc-200">
               {leaders.map((expert, idx) => (
-                <div key={expert.id} className={`p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-6 transition-colors hover:bg-slate-800/50 ${idx === 0 ? 'bg-amber-500/5' : ''}`}>
-                  
-                  {/* Rank */}
-                  <div className="flex items-center justify-center w-12 h-12 shrink-0">
-                    {idx === 0 ? <Award className="w-10 h-10 text-amber-400 drop-shadow-[0_0_10px_rgba(251,191,36,0.5)]" /> : 
-                     idx === 1 ? <Award className="w-8 h-8 text-slate-300 drop-shadow-[0_0_10px_rgba(203,213,225,0.5)]" /> : 
-                     idx === 2 ? <Award className="w-8 h-8 text-amber-700 drop-shadow-[0_0_10px_rgba(180,83,9,0.5)]" /> : 
-                     <span className="text-2xl font-bold text-slate-600">#{idx + 1}</span>}
-                  </div>
+                <div
+                  key={expert.id}
+                  className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-zinc-50/70 transition-colors"
+                >
+                  <div className="flex items-center gap-4">
+                    <span className="w-7 text-sm font-mono text-zinc-400 font-medium">
+                      #{idx + 1}
+                    </span>
 
-                  {/* Avatar */}
-                  <div className="shrink-0 relative">
                     {expert.profile_picture ? (
-                      <img src={resolveMediaUrl(expert.profile_picture)} alt={expert.name} className="w-16 h-16 rounded-full object-cover border-2 border-slate-700" />
+                      <img
+                        src={resolveMediaUrl(expert.profile_picture)}
+                        alt={expert.name}
+                        className="w-11 h-11 rounded-full object-cover border border-zinc-200"
+                      />
                     ) : (
-                      <div className="w-16 h-16 rounded-full bg-slate-800 border-2 border-slate-700 flex items-center justify-center">
-                        <Shield className="w-8 h-8 text-slate-500" />
+                      <div className="w-11 h-11 rounded-full bg-zinc-100 border border-zinc-200 flex items-center justify-center">
+                        <Shield className="w-5 h-5 text-zinc-500" />
                       </div>
                     )}
-                    {expert.is_verified && (
-                      <div className="absolute -bottom-1 -right-1 bg-slate-900 rounded-full p-0.5" title="Verified Expert">
-                        <CheckCircle className="w-5 h-5 text-[#20b286]" />
+
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h2 className="text-sm font-semibold text-zinc-950">{expert.name}</h2>
+                        {expert.is_verified && (
+                          <CheckCircle className="w-3.5 h-3.5 text-emerald-600" title="Verified" />
+                        )}
                       </div>
-                    )}
-                  </div>
-
-                  {/* Info */}
-                  <div className="flex-1 text-center sm:text-left">
-                    <h3 className="text-xl font-bold text-white mb-1 flex items-center justify-center sm:justify-start">
-                      {expert.name}
-                    </h3>
-                    <p className="text-sm text-[#20b286] font-medium mb-1">{expert.expertise}</p>
-                    <p className="text-xs text-slate-500">{expert.background}</p>
-                  </div>
-
-                  {/* Stats */}
-                  <div className="flex gap-8 text-center mt-4 sm:mt-0">
-                    <div>
-                      <div className="text-2xl font-bold text-white">{expert.resolved_count}</div>
-                      <div className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Mitigations</div>
-                    </div>
-                    <div>
-                      <div className="text-2xl font-bold text-amber-400">${expert.total_bounties.toLocaleString()}</div>
-                      <div className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Earned</div>
+                      <p className="text-xs text-emerald-700 font-medium">{expert.expertise}</p>
+                      <p className="text-xs text-zinc-500 mt-0.5">{expert.background}</p>
                     </div>
                   </div>
 
+                  <div className="flex items-center gap-6 sm:text-right pl-11 sm:pl-0">
+                    <div>
+                      <div className="text-lg font-semibold text-zinc-950">
+                        {expert.resolved_count ?? 0}
+                      </div>
+                      <div className="text-[11px] text-zinc-500 uppercase tracking-wide">
+                        Mitigations
+                      </div>
+                    </div>
+                  </div>
                 </div>
               ))}
             </div>
           )}
         </div>
-      </div>
+      </main>
+
+      <PublicFooter setPage={setPage} />
     </div>
   );
 }

@@ -6,7 +6,8 @@ export default function CookieBanner({ setPage }) {
   useEffect(() => {
     const consent = localStorage.getItem('breachwyre_cookie_consent');
     if (!consent) {
-      setTimeout(() => setIsVisible(true), 1500);
+      const timer = setTimeout(() => setIsVisible(true), 1200);
+      return () => clearTimeout(timer);
     }
   }, []);
 
@@ -18,16 +19,29 @@ export default function CookieBanner({ setPage }) {
   if (!isVisible) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 md:left-8 md:right-auto md:w-[600px] bg-slate-900 border border-slate-700 shadow-2xl rounded-2xl p-6 z-[100] animate-fade-in-up flex flex-col md:flex-row gap-6 items-center">
-      <div className="text-sm text-slate-300 leading-relaxed flex-1">
-        This website stores cookies on your computer. These cookies are used to collect information about how you interact with our website and allow us to remember you. We use this information to improve your browsing experience and for analytics. To find out more, see our <button onClick={() => setPage('privacy')} className="text-emerald-400 hover:underline font-bold">Privacy Policy</button>.
-      </div>
-      <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto shrink-0">
-        <button onClick={() => handleConsent('declined')} className="px-5 py-2.5 border border-slate-600 text-slate-300 hover:bg-slate-800 rounded-full text-sm font-bold transition-colors w-full sm:w-auto whitespace-nowrap">
-          Decline All
+    <div className="fixed bottom-4 left-4 right-4 sm:left-6 sm:right-auto sm:w-[440px] bg-white border border-zinc-200 shadow-lg rounded-xl p-4 z-50 flex flex-col gap-3">
+      <p className="text-xs text-zinc-600 leading-relaxed">
+        We use essential browser storage to keep your session secure. Read our{' '}
+        <button
+          onClick={() => setPage('privacy')}
+          className="text-zinc-950 font-medium underline hover:text-emerald-700 cursor-pointer"
+        >
+          Privacy Policy
         </button>
-        <button onClick={() => handleConsent('accepted')} className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-full text-sm font-bold shadow-lg transition-colors w-full sm:w-auto whitespace-nowrap">
-          Accept All
+        .
+      </p>
+      <div className="flex items-center justify-end gap-2">
+        <button
+          onClick={() => handleConsent('declined')}
+          className="px-3 py-1.5 border border-zinc-300 text-zinc-700 hover:bg-zinc-100 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+        >
+          Decline
+        </button>
+        <button
+          onClick={() => handleConsent('accepted')}
+          className="px-3 py-1.5 bg-zinc-950 hover:bg-zinc-800 text-white rounded-lg text-xs font-medium transition-colors cursor-pointer"
+        >
+          Accept
         </button>
       </div>
     </div>

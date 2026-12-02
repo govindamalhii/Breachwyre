@@ -1,51 +1,24 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 @import "tailwindcss";
 
-@theme {
-  --animate-fade-in-up: slide-up 0.8s ease-out forwards;
-  
-  @keyframes fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-  @keyframes slide-up {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  @keyframes marquee {
-    0% { transform: translateX(0%); }
-    100% { transform: translateX(-50%); }
-  }
-}
-
 body {
-  font-family: 'Inter', sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: #fafafa;
+  color: #09090b;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-.animate-fade-in-up {
-  animation: slide-up 0.8s ease-out forwards;
-  opacity: 0;
+code, pre, .font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-/* Fix input text and placeholder contrast across light and dark contexts */
+/* Accessible input contrast across forms */
 input, textarea, select {
-  color: #0f172a; /* slate-900 */
+  color: #09090b;
 }
 
 input::placeholder, textarea::placeholder {
-  color: #64748b !important; /* slate-500 - WCAG AA accessible contrast on white */
-  opacity: 1 !important;
-}
-
-/* Dark mode overrides for dark containers */
-.bg-slate-950 input, .bg-slate-950 textarea, .bg-slate-950 select,
-.bg-slate-900 input, .bg-slate-900 textarea, .bg-slate-900 select {
-  color: #f8fafc;
-}
-
-.bg-slate-950 input::placeholder, .bg-slate-950 textarea::placeholder,
-.bg-slate-900 input::placeholder, .bg-slate-900 textarea::placeholder {
-  color: #64748b !important; /* slate-500 */
+  color: #71717a !important;
   opacity: 1 !important;
 }

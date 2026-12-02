@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import axios from 'axios';
-import { Mail, User, Send, ArrowLeft, MessageSquare } from 'lucide-react';
+import { Send, CheckCircle2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { API } from '../config';
+import PublicHeader from '../components/PublicHeader';
+import PublicFooter from '../components/PublicFooter';
 
 export default function ContactPage({ setPage }) {
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
@@ -15,7 +17,7 @@ export default function ContactPage({ setPage }) {
     try {
       await axios.post(`${API}/contact`, formData);
       setSubmitted(true);
-      toast.success('Message sent successfully!');
+      toast.success('Message sent successfully.');
     } catch (err) {
       toast.error(err.response?.data?.detail || 'Failed to send message.');
     } finally {
@@ -24,72 +26,101 @@ export default function ContactPage({ setPage }) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 font-sans text-slate-200 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-3xl mx-auto">
-        <button onClick={() => setPage('landing')} className="flex items-center text-[#20b286] hover:text-emerald-400 font-bold mb-10 transition-colors uppercase tracking-wider text-sm">
-          <ArrowLeft className="w-5 h-5 mr-2" /> Return to Platform
-        </button>
+    <div className="min-h-screen bg-[#fafafa] text-zinc-950 flex flex-col">
+      <PublicHeader setPage={setPage} current="contact" />
 
-        <div className="text-center mb-12">
-          <Mail className="w-16 h-16 text-[#20b286] mx-auto mb-6 drop-shadow-[0_0_15px_rgba(32,178,134,0.5)]" />
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-white tracking-tight mb-4">Contact Breachwyre</h1>
-          <p className="text-lg text-slate-400 max-w-xl mx-auto">
-            Our global support team is available for billing, platform demos, and enterprise deployment inquiries.
+      <main className="flex-1 max-w-2xl w-full mx-auto px-4 sm:px-6 py-14 lg:py-20">
+        <div className="mb-10">
+          <p className="text-xs font-medium uppercase tracking-wide text-emerald-700 mb-2">
+            Contact
+          </p>
+          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-950 mb-3">
+            Get in touch with Breachwyre
+          </h1>
+          <p className="text-sm sm:text-base text-zinc-600 leading-relaxed">
+            Questions about onboarding, specialist verification, or platform deployment? Send us a note or email <span className="font-mono text-zinc-900">contact@breachwyre.com</span>.
           </p>
         </div>
 
-        <div className="bg-slate-900 rounded-3xl shadow-[0_0_50px_rgba(32,178,134,0.05)] border border-slate-800 p-8 sm:p-12">
+        <div className="bg-white border border-zinc-200 rounded-xl p-6 sm:p-8">
           {submitted ? (
-            <div className="text-center py-12">
-              <div className="w-20 h-20 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
-                <Send className="w-10 h-10 text-emerald-500" />
-              </div>
-              <h2 className="text-3xl font-bold text-white mb-4">Message Received</h2>
-              <p className="text-slate-400 mb-8">Our enterprise team will respond to {formData.email} shortly.</p>
-              <button onClick={() => setPage('landing')} className="px-8 py-3 bg-[#20b286] hover:bg-emerald-500 text-white rounded-lg font-bold transition-all">
-                Return to Dashboard
+            <div className="text-center py-8">
+              <CheckCircle2 className="w-10 h-10 text-emerald-700 mx-auto mb-3" />
+              <h2 className="text-xl font-semibold text-zinc-950 mb-2">Message received</h2>
+              <p className="text-sm text-zinc-600 mb-6">
+                We will follow up at {formData.email} shortly.
+              </p>
+              <button
+                onClick={() => setPage('landing')}
+                className="px-5 py-2.5 bg-zinc-950 hover:bg-zinc-800 text-white rounded-lg text-sm font-medium transition-colors cursor-pointer"
+              >
+                Return home
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-400 mb-2">Full Name</label>
-                  <div className="relative">
-                    <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 w-5 h-5" />
-                    <input required type="text" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="w-full pl-12 pr-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-white focus:ring-2 focus:ring-[#20b286] focus:border-[#20b286] transition-all outline-none" placeholder="John Doe" />
-                  </div>
+                  <label className="block text-xs font-medium text-zinc-700 mb-1.5">Full name</label>
+                  <input
+                    required
+                    type="text"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    className="w-full px-3.5 py-2.5 bg-white border border-zinc-300 rounded-lg text-sm focus:outline-none focus:border-zinc-900"
+                    placeholder="Your name"
+                  />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-400 mb-2">Email Address</label>
-                  <div className="relative">
-                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 w-5 h-5" />
-                    <input required type="email" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} className="w-full pl-12 pr-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-white focus:ring-2 focus:ring-[#20b286] focus:border-[#20b286] transition-all outline-none" placeholder="john@company.com" />
-                  </div>
+                  <label className="block text-xs font-medium text-zinc-700 mb-1.5">Work email</label>
+                  <input
+                    required
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    className="w-full px-3.5 py-2.5 bg-white border border-zinc-300 rounded-lg text-sm focus:outline-none focus:border-zinc-900"
+                    placeholder="you@company.com"
+                  />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-400 mb-2">Message</label>
-                <div className="relative">
-                  <MessageSquare className="absolute left-4 top-4 text-slate-500 w-5 h-5" />
-                  <textarea required value={formData.message} onChange={e => setFormData({...formData, message: e.target.value})} rows="5" className="w-full pl-12 pr-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-white focus:ring-2 focus:ring-[#20b286] focus:border-[#20b286] transition-all outline-none" placeholder="How can we help your organization?"></textarea>
-                </div>
+                <label className="block text-xs font-medium text-zinc-700 mb-1.5">Message</label>
+                <textarea
+                  required
+                  rows="5"
+                  value={formData.message}
+                  onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                  className="w-full px-3.5 py-2.5 bg-white border border-zinc-300 rounded-lg text-sm focus:outline-none focus:border-zinc-900"
+                  placeholder="How can we help?"
+                />
               </div>
 
-              <div className="pt-4">
-                <button type="submit" disabled={loading} className="w-full py-4 bg-[#20b286] hover:bg-emerald-500 text-white rounded-xl font-bold text-lg shadow-[0_0_20px_rgba(32,178,134,0.3)] transition-all flex items-center justify-center">
-                  {loading ? 'Transmitting securely...' : 'Send Secure Message'} <Send className="w-5 h-5 ml-2" />
-                </button>
-              </div>
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-2.5 px-4 bg-zinc-950 hover:bg-zinc-800 text-white rounded-lg text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
+              >
+                {loading ? 'Sending...' : 'Send message'}
+                <Send className="w-4 h-4" />
+              </button>
             </form>
           )}
         </div>
 
-        <p className="text-center text-slate-500 text-sm mt-8">
-          Experiencing an active cyber attack? <button onClick={() => setPage('register')} className="text-[#20b286] hover:underline font-bold">Deploy an Expert Now</button>
+        <p className="text-xs text-zinc-500 mt-6">
+          Handling an active security breach?{' '}
+          <button
+            onClick={() => setPage('register')}
+            className="text-zinc-950 font-medium underline hover:text-emerald-700 cursor-pointer"
+          >
+            Report an incident directly
+          </button>{' '}
+          for immediate war room routing.
         </p>
-      </div>
+      </main>
+
+      <PublicFooter setPage={setPage} />
     </div>
   );
 }

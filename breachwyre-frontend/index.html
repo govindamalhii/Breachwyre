@@ -83,79 +83,55 @@
     }
     </script>
   </head>
-  <body class="bg-slate-950 text-slate-100 antialiased selection:bg-indigo-500 selection:text-white">
-    <!-- Pre-rendered Semantic Shell (Option B: Crawlers & Link-Preview Bots see full content immediately) -->
+  <body class="bg-[#fafafa] text-zinc-950 antialiased">
+    <!-- Pre-rendered Semantic Shell (Crawlers & Link-Preview Bots see full content immediately) -->
     <div id="root">
-      <header class="py-6 px-4 max-w-7xl mx-auto flex justify-between items-center border-b border-white/10">
-        <a href="https://breachwyre.com/" class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-          <span class="text-emerald-500 font-extrabold text-2xl">🛡️</span> Breachwyre
-        </a>
-        <nav class="flex items-center gap-6 text-sm text-slate-300">
-          <a href="/experts" class="hover:text-white">Our Specialists</a>
-          <a href="/guide" class="hover:text-white">Platform Architecture</a>
-          <a href="/legal" class="hover:text-white">Security & Trust</a>
-          <a href="/register" class="px-4 py-2 bg-emerald-600 text-white font-bold rounded-full hover:bg-emerald-500">Report Incident</a>
-        </nav>
+      <header class="bg-white border-b border-zinc-200">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+          <a href="https://breachwyre.com/" class="text-base font-semibold tracking-tight text-zinc-950">Breachwyre</a>
+          <nav class="flex items-center gap-6 text-sm text-zinc-600">
+            <a href="/experts" class="hover:text-zinc-950">Specialists</a>
+            <a href="/guide" class="hover:text-zinc-950">How it works</a>
+            <a href="/legal" class="hover:text-zinc-950">Security &amp; Legal</a>
+            <a href="/register" class="px-4 py-2 bg-zinc-950 text-white font-medium rounded-lg">Report incident</a>
+          </nav>
+        </div>
       </header>
 
-      <main class="max-w-7xl mx-auto px-4 py-16 text-center">
-        <div class="inline-block bg-slate-900 border border-slate-800 rounded-full px-4 py-1.5 mb-6 text-xs text-emerald-400 font-mono">
-          ● Global Threat Intelligence Active &middot; Live US CISA KEV Sync
-        </div>
-        <h1 class="text-5xl md:text-6xl font-extrabold text-white tracking-tight mb-6">
-          Incident Response.<br />
-          <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">Zero-Trust Architecture.</span>
+      <main class="max-w-6xl mx-auto px-4 sm:px-6 py-16">
+        <p class="text-xs font-medium tracking-wide uppercase text-emerald-700 mb-4">Zero-Trust Incident Response</p>
+        <h1 class="text-4xl sm:text-5xl font-semibold tracking-tight text-zinc-950 mb-5">
+          Contain active cyber incidents before damage spreads.
         </h1>
-        <p class="max-w-3xl mx-auto text-lg text-slate-400 mb-10">
-          An Autonomous AI Threat Triage, Ephemeral Malware Sandboxing &amp; Zero-Trust Incident Response Engine. Sub-15ms WebSocket triage rooms, cryptographic proof-of-remediation, and verifiable Merkle chain-of-custody defense.
+        <p class="max-w-2xl text-base sm:text-lg text-zinc-600 mb-12">
+          Breachwyre connects organizations facing ransomware, malware, or intrusion with vetted security specialists inside private WebSocket war rooms—with SHA-256 evidence integrity and automated VirusTotal checks.
         </p>
 
-        <!-- Technical Benchmarks -->
-        <section class="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-4xl mx-auto border-t border-slate-800/60 pt-10 mb-16" aria-label="Platform Benchmarks">
-          <div>
-            <div class="text-3xl font-extrabold text-white">&lt; 15ms</div>
-            <div class="text-xs text-indigo-400 uppercase font-bold tracking-wider">WebSocket Telemetry</div>
-          </div>
-          <div>
-            <div class="text-3xl font-extrabold text-white">250+</div>
-            <div class="text-xs text-indigo-400 uppercase font-bold tracking-wider">MITRE ATT&amp;CK Mapped</div>
-          </div>
-          <div>
-            <div class="text-3xl font-extrabold text-white">SHA-256</div>
-            <div class="text-xs text-indigo-400 uppercase font-bold tracking-wider">Merkle Evidence Chain</div>
-          </div>
-          <div>
-            <div class="text-3xl font-extrabold text-white">100%</div>
-            <div class="text-xs text-indigo-400 uppercase font-bold tracking-wider">Live CISA KEV Sync</div>
-          </div>
-        </section>
-
-        <!-- Core Capabilities -->
-        <section class="grid md:grid-cols-3 gap-8 text-left max-w-6xl mx-auto" aria-label="Core Capabilities">
-          <article class="bg-slate-900/60 border border-white/10 p-6 rounded-xl">
-            <h2 class="text-xl font-bold text-white mb-2">Proof-of-Remediation Escrow</h2>
-            <p class="text-sm text-slate-400 leading-relaxed">
-              Bounties are secured in cryptographic Escrow and released only when automated verification probes mathematically prove malicious processes, C2 sockets, and exploits are contained.
+        <section class="grid md:grid-cols-3 gap-8 pt-8 border-t border-zinc-200" aria-label="Core Capabilities">
+          <article>
+            <h2 class="text-base font-semibold text-zinc-950 mb-2">Report &amp; hash evidence</h2>
+            <p class="text-sm text-zinc-600 leading-relaxed">
+              Submit incident details and artifacts. Evidence is hashed with SHA-256 and queued for automated VirusTotal IoC inspection.
             </p>
           </article>
-          <article class="bg-slate-900/60 border border-white/10 p-6 rounded-xl">
-            <h2 class="text-xl font-bold text-white mb-2">SecBERT AI Triage &amp; CISA KEV</h2>
-            <p class="text-sm text-slate-400 leading-relaxed">
-              Fine-tuned multi-label NLP pipelines map incident telemetry to MITRE ATT&amp;CK technique IDs, cross-referencing active exploitation in the US CISA KEV catalog.
+          <article>
+            <h2 class="text-base font-semibold text-zinc-950 mb-2">Match with a specialist</h2>
+            <p class="text-sm text-zinc-600 leading-relaxed">
+              Cases are routed by security domain to an administrator-verified responder with clear severity-based estimates.
             </p>
           </article>
-          <article class="bg-slate-900/60 border border-white/10 p-6 rounded-xl">
-            <h2 class="text-xl font-bold text-white mb-2">Verified Specialist Network</h2>
-            <p class="text-sm text-slate-400 leading-relaxed">
-              Browse 250+ NIST-verified DFIR specialists, ransomware negotiators, and kernel reverse engineers vetted via automated CTF challenges and multi-domain credential checks.
+          <article>
+            <h2 class="text-base font-semibold text-zinc-950 mb-2">Coordinate &amp; close</h2>
+            <p class="text-sm text-zinc-600 leading-relaxed">
+              Collaborate inside a role-restricted WebSocket room while every step is logged into the case audit trail.
             </p>
           </article>
         </section>
       </main>
 
       <noscript>
-        <div style="background:#b91c1c; color:#ffffff; padding:16px; text-align:center; font-family:sans-serif; font-weight:bold;">
-          JavaScript is required to access interactive zero-trust war rooms, WebSocket telemetry, and the live dashboard.
+        <div style="background:#09090b; color:#ffffff; padding:16px; text-align:center; font-family:sans-serif; font-size:14px;">
+          JavaScript is required to access interactive incident war rooms and the live dashboard.
         </div>
       </noscript>
     </div>
