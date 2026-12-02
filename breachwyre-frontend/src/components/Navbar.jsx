@@ -1,6 +1,7 @@
 import React from 'react';
 import { API, resolveMediaUrl } from '../config';
 import { Shield, LogOut, Menu, X, FileText, HelpCircle, LayoutDashboard, Users } from 'lucide-react';
+import BrandMark from './BrandMark';
 
 export default function Navbar({ user, onLogout, setPage }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
@@ -15,9 +16,9 @@ export default function Navbar({ user, onLogout, setPage }) {
     <nav className="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16">
-          <div className="flex items-center group cursor-pointer" onClick={() => setPage('dashboard')}>
-            <Shield className="h-7 w-7 text-indigo-600 mr-2 group-hover:scale-110 group-hover:rotate-6 transition-all duration-300" />
-            <span className="text-lg font-bold tracking-tight text-slate-900 group-hover:text-indigo-700 transition-colors duration-300">Breachwyre</span>
+          <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => setPage('dashboard')}>
+            <BrandMark className="h-7 w-7" />
+            <span className="text-lg font-semibold tracking-tight text-zinc-950">Breachwyre</span>
           </div>
           
           {/* Main Navigation Links */}

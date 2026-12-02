@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Shield, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
+import BrandMark from './BrandMark';
 
 export default function PublicHeader({ setPage, current }) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -25,9 +26,7 @@ export default function PublicHeader({ setPage, current }) {
           onClick={() => go('landing')}
           className="flex items-center gap-2.5 text-zinc-950 hover:opacity-80 transition-opacity cursor-pointer"
         >
-          <span className="w-7 h-7 rounded-md bg-zinc-950 flex items-center justify-center">
-            <Shield className="w-4 h-4 text-emerald-400" />
-          </span>
+          <BrandMark className="w-7 h-7" />
           <span className="text-base font-semibold tracking-tight">Breachwyre</span>
         </button>
 

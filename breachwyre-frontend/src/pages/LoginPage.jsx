@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { toast, Toaster } from 'react-hot-toast';
-import { Shield, Mail, Lock, Activity } from 'lucide-react';
+import { Mail, Lock, Activity } from 'lucide-react';
 import { API } from '../config';
+import BrandMark from '../components/BrandMark';
 
 export default function LoginPage({ setAuthToken, setCurrentUser, setPage }) {
   const [email, setEmail] = useState('');
@@ -33,7 +34,7 @@ export default function LoginPage({ setAuthToken, setCurrentUser, setPage }) {
       <Toaster position="top-right" />
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <Shield className="h-12 w-12 text-indigo-600 mx-auto mb-3" />
+          <BrandMark className="h-11 w-11 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-slate-900">Welcome Back</h2>
           <p className="text-slate-500 text-sm mt-1">Sign in to your Breachwyre account</p>
         </div>

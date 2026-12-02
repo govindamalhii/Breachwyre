@@ -1,5 +1,5 @@
 import React from 'react';
-import { Shield } from 'lucide-react';
+import BrandMark from './BrandMark';
 
 export default function PublicFooter({ setPage }) {
   const go = (key) => {
@@ -13,9 +13,7 @@ export default function PublicFooter({ setPage }) {
         <div className="grid grid-cols-2 md:grid-cols-5 gap-10">
           <div className="col-span-2">
             <div className="flex items-center gap-2 mb-3">
-              <span className="w-6 h-6 rounded-md bg-zinc-950 flex items-center justify-center">
-                <Shield className="w-3.5 h-3.5 text-emerald-400" />
-              </span>
+              <BrandMark className="w-6 h-6" />
               <span className="text-sm font-semibold text-zinc-950">Breachwyre</span>
             </div>
             <p className="text-sm text-zinc-600 leading-relaxed max-w-xs">

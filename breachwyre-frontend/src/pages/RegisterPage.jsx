@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Mail, Lock, User, Briefcase, Activity, Shield, Building, UploadCloud, Globe } from 'lucide-react';
+import { Mail, Lock, User, Briefcase, Activity, UploadCloud, Globe } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { API } from '../config';
+import BrandMark from '../components/BrandMark';
 
 export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) {
   const [role, setRole] = useState('Victim');
@@ -105,9 +106,7 @@ export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) 
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 font-sans">
       <div className="sm:mx-auto sm:w-full sm:max-w-md animate-fade-in-up">
         <div className="flex justify-center mb-6">
-          <div className="w-14 h-14 bg-indigo-600 rounded-2xl flex items-center justify-center shadow-lg transform rotate-3">
-            <Shield className="w-8 h-8 text-white -rotate-3" />
-          </div>
+          <BrandMark className="w-12 h-12" />
         </div>
         <h2 className="text-center text-3xl font-extrabold text-slate-900 tracking-tight">Create Account</h2>
         <p className="mt-2 text-center text-sm text-slate-500 font-medium">Join the Breachwyre Response Network</p>
