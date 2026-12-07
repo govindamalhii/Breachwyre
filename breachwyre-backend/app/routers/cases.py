@@ -1,6 +1,7 @@
 """Security service cases, pentest findings, evidence retrieval, and lifecycle routes."""
 
 import hashlib
+import os
 from typing import List
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
@@ -126,9 +127,10 @@ def create_service_case(
     has_attachment = bool(req.evidenceContent and len(req.evidenceContent.strip()) > 0)
     if has_attachment:
         digest = hashlib.sha256(req.evidenceContent.encode("utf-8", errors="ignore")).hexdigest()
+        safe_file_name = os.path.basename(req.fileName or "evidence.txt") or "evidence.txt"
         ev = Evidence(
             incident_id=new_case.id,
-            file_name=req.fileName or "evidence.txt",
+            file_name=safe_file_name,
             sha256_hash=digest,
             encrypted_evidence=req.evidenceContent,
             sandbox_status="Scanning...",

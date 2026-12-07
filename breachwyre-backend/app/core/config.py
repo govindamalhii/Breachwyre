@@ -54,6 +54,7 @@ DEFAULT_ORIGINS = [
     "http://127.0.0.1:4173",
     "capacitor://localhost",
     "http://localhost",
+    "https://localhost",
 ]
 
 extra_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]

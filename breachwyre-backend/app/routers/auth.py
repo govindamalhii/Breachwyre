@@ -98,7 +98,7 @@ async def register(
     db.commit()
     db.refresh(new_user)
 
-    token = create_access_token(new_user)
+    token = create_access_token(new_user) if is_verified else None
     msg = (
         "Specialist profile submitted for Team Lead approval."
         if requested_role == "Expert"
@@ -133,11 +133,13 @@ def verify_email(req: VerifyEmailRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="User not found")
     if user.is_email_verified:
         return {"status": "success", "message": "Email already verified"}
-    if user.email_verification_otp != req.otp:
+    if not user.email_verification_otp or user.email_verification_otp != req.otp:
         raise HTTPException(status_code=400, detail="Invalid verification code")
 
     user.is_email_verified = True
     user.email_verification_otp = None
     db.commit()
+    if user.role == "Expert" and not user.is_verified:
+        return {"status": "success", "message": "Email verified. Specialist account awaits Team Lead approval."}
     token = create_access_token(user)
     return {"token": token, "user": _serialize_user(user)}

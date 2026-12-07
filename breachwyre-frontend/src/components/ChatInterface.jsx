@@ -4,6 +4,14 @@ import { toast } from 'react-hot-toast';
 import { Send, Lock, Shield, User as UserIcon, Image as ImageIcon, Check, CheckCheck } from 'lucide-react';
 import { API } from '../config';
 
+const SAFE_IMAGE_PREFIXES = [
+  'data:image/png;',
+  'data:image/jpeg;',
+  'data:image/jpg;',
+  'data:image/webp;',
+  'data:image/gif;',
+];
+
 export default function ChatInterface({ incident, user }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
@@ -113,7 +121,8 @@ export default function ChatInterface({ incident, user }) {
         )}
         {messages.map((msg) => {
           const isMe = msg.sender?.role === user.role;
-          const isImage = msg.content && msg.content.startsWith('data:image/');
+          const isImage =
+            msg.content && SAFE_IMAGE_PREFIXES.some((prefix) => msg.content.toLowerCase().startsWith(prefix));
           return (
             <div key={msg.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
               <div

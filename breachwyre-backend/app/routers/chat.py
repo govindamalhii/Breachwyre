@@ -82,7 +82,7 @@ async def websocket_endpoint(websocket: WebSocket, incident_id: int, token: str 
                     )
             else:
                 content = (data.get("content") or "").strip()
-                if not content:
+                if not content or len(content) > 2_000_000:
                     continue
                 new_msg = Message(incident_id=incident_id, sender_id=user.id, content=content)
                 db.add(new_msg)

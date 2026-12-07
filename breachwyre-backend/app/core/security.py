@@ -53,6 +53,8 @@ def get_current_user(token: str, db: Session) -> User:
         user = db.query(User).filter(User.id == user_id).first()
         if user is None:
             raise HTTPException(status_code=401, detail="User not found")
+        if user.role == "Expert" and not user.is_verified:
+            raise HTTPException(status_code=403, detail="Specialist account awaiting Team Lead approval.")
         return user
     except HTTPException:
         raise
@@ -75,7 +77,10 @@ def get_user_by_token_for_ws(token: Optional[str], db: Session) -> Optional[User
         return None
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        return db.query(User).filter(User.id == payload.get("id")).first()
+        user = db.query(User).filter(User.id == payload.get("id")).first()
+        if user and user.role == "Expert" and not user.is_verified:
+            return None
+        return user
     except Exception:
         return None
 

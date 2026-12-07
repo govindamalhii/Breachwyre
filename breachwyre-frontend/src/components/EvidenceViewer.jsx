@@ -89,7 +89,7 @@ export default function EvidenceViewer({ evidenceList }) {
                 </p>
                 <p className="text-[11px] font-mono text-emerald-700 mt-1 break-all">SHA-256: {viewing.sha256_hash}</p>
               </div>
-              {viewing.decrypted_content?.startsWith('data:image') ? (
+              {/^data:image\/(png|jpeg|jpg|webp|gif);/i.test(viewing.decrypted_content || '') ? (
                 <img src={viewing.decrypted_content} alt="Evidence preview" className="max-w-full rounded-lg border border-zinc-200 mx-auto" />
               ) : viewing.decrypted_content?.startsWith('data:') ? (
                 <div className="text-center bg-zinc-50 rounded-lg p-6 border border-zinc-200">
