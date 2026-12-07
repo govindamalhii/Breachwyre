@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import axios from 'axios';
-import { toast, Toaster } from 'react-hot-toast';
+import { toast } from 'react-hot-toast';
 import { Mail, Lock, Activity } from 'lucide-react';
 import { API } from '../config';
 import BrandMark from '../components/BrandMark';
@@ -15,56 +15,89 @@ export default function LoginPage({ setAuthToken, setCurrentUser, setPage }) {
     setLoading(true);
     try {
       const res = await axios.post(`${API}/auth/login`, { email, password });
-      const token = res.data.token;
-      const user = res.data.user;
-      
+      const { token, user } = res.data;
+
       axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
       localStorage.setItem('ss_token', token);
       localStorage.setItem('ss_user', JSON.stringify(user));
       setAuthToken(token);
       setCurrentUser(user);
       toast.success(`Welcome back, ${user.name}!`);
+      setPage('dashboard');
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Login failed.');
-    } finally { setLoading(false); }
+      toast.error(err.response?.data?.detail || 'Invalid email or password.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 font-sans">
-      <Toaster position="top-right" />
+    <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <BrandMark className="h-11 w-11 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-slate-900">Welcome Back</h2>
-          <p className="text-slate-500 text-sm mt-1">Sign in to your Breachwyre account</p>
+        <div className="text-center mb-7">
+          <div className="flex justify-center mb-3 cursor-pointer" onClick={() => setPage('landing')}>
+            <BrandMark className="h-11 w-11" />
+          </div>
+          <h1 className="text-2xl font-semibold text-zinc-950">Sign in to Breachwyre</h1>
+          <p className="text-zinc-500 text-sm mt-1">Access your workspace or team dashboard</p>
         </div>
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
-          <form onSubmit={onSubmit} className="space-y-5">
+
+        <div className="bg-white rounded-2xl border border-zinc-200 p-7">
+          <form onSubmit={onSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Email</label>
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">Email</label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <input type="email" required value={email} onChange={e => setEmail(e.target.value)} className="pl-10 w-full px-4 py-2.5 bg-white text-slate-900 placeholder:text-slate-500 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-shadow text-sm" placeholder="you@example.com" />
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="pl-10 w-full px-3.5 py-2.5 bg-white text-zinc-900 border border-zinc-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm outline-none"
+                  placeholder="you@example.com"
+                />
               </div>
             </div>
+
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Password</label>
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">Password</label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <input type="password" required value={password} onChange={e => setPassword(e.target.value)} className="pl-10 w-full px-4 py-2.5 bg-white text-slate-900 placeholder:text-slate-500 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-shadow text-sm" placeholder="••••••••" />
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="pl-10 w-full px-3.5 py-2.5 bg-white text-zinc-900 border border-zinc-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm outline-none"
+                  placeholder="••••••••"
+                />
               </div>
             </div>
-            <button type="submit" disabled={loading} className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg transition-colors text-sm disabled:opacity-60 flex items-center justify-center">
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-2.5 bg-zinc-950 hover:bg-zinc-800 text-white font-semibold rounded-xl transition-colors text-sm disabled:opacity-60 flex items-center justify-center cursor-pointer"
+            >
               {loading ? <Activity className="animate-spin h-4 w-4" /> : 'Sign In'}
             </button>
           </form>
-          <div className="mt-6 text-center text-sm text-slate-500">
-            Need to report an incident? <span onClick={() => setPage('register')} className="text-indigo-600 font-semibold cursor-pointer hover:underline">Create an account</span>
+
+          <div className="mt-5 text-center text-sm text-zinc-500">
+            New to Breachwyre?{' '}
+            <button onClick={() => setPage('register')} className="text-emerald-700 font-semibold hover:underline cursor-pointer">
+              Create an account
+            </button>
           </div>
         </div>
-        <button onClick={() => setPage('landing')} className="mt-6 text-sm text-slate-400 hover:text-slate-600 mx-auto block transition-colors">&larr; Back to home</button>
+
+        <button
+          onClick={() => setPage('landing')}
+          className="mt-5 text-sm text-zinc-500 hover:text-zinc-800 mx-auto block cursor-pointer"
+        >
+          &larr; Back to home
+        </button>
       </div>
     </div>
   );
 }
-

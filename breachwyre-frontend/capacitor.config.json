@@ -1,0 +1,8 @@
+{
+  "appId": "com.breachwyre.app",
+  "appName": "Breachwyre",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}

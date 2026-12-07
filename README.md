@@ -1,129 +1,80 @@
-# Breachwyre: The Decentralized Cyber Incident Response Network 🛡️
+# Breachwyre — Cybersecurity Services & Awareness Platform
 
-<div align="center">
-
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-009688.svg?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![React](https://img.shields.io/badge/React-18+-61DAFB.svg?logo=react&logoColor=black)](https://react.dev)
-[![Production Website](https://img.shields.io/badge/Live-breachwyre.com-4F46E5.svg)](https://breachwyre.com)
-[![API Status](https://img.shields.io/badge/API_Status-Online-emerald.svg)](https://breachwyre-api.onrender.com/api/health)
-
-**"Hackers move in minutes. Traditional incident response takes days. We bridge the gap."**
-
-[Explore Live Platform](https://breachwyre.com) • [Whitepaper / Thesis](THESIS.md) • [API Status](https://breachwyre-api.onrender.com/api/health) • [Contribute](CONTRIBUTING.md) • [Report a Bug](.github/ISSUE_TEMPLATE/bug_report.md)
-
-</div>
+Breachwyre is a straightforward web and mobile-ready platform for a cybersecurity team to manage penetration testing requests, incident triage, structured vulnerability findings, and interactive cyber awareness training.
 
 ---
 
-## 🌍 The Vision
+## Architecture
 
-The traditional cybersecurity consulting industry is fundamentally broken. When an organization faces an active ransomware attack or critical zero-day breach, legacy response firms (such as Mandiant or CrowdStrike) typically demand six-figure retainers, extensive legal negotiation cycles, and 48-hour onboarding delays before anyone inspects the network.
-
-**Breachwyre flips the script.** 
-We are building the world's first open, decentralized Security Operations Center (SOC) where organizations can instantly broadcast active security incidents, spin up zero-trust WebSocket war rooms, lock bounties into an Escrow Vault, and directly deploy verified, elite cybersecurity researchers in real time.
-
----
-
-## 🛡️ How the Escrow Marketplace Works
-
-```mermaid
-flowchart LR
-    A["1. Breach Reported<br/>(Client / Victim)"] --> B["2. Bounty Vault Funded<br/>(Stripe Escrow)"]
-    B --> C["3. Expert Assigned<br/>(Vetted Specialist)"]
-    C --> D["4. Real-Time Mitigation<br/>(WSS War Room)"]
-    D --> E["5. Payout Released<br/>(Verified Neutralization)"]
+```text
+Breachwyre/
+├── breachwyre-backend/          # Modular Python FastAPI Backend
+│   ├── main.py                  # Uvicorn entrypoint
+│   ├── requirements.txt
+│   └── app/
+│       ├── main.py              # App factory, CORS, security headers, startup seeding
+│       ├── core/                # Config, DB engine, JWT & bcrypt utilities
+│       ├── models/              # SQLAlchemy ORM models & idempotent migrations
+│       ├── schemas/             # Pydantic request/response schemas
+│       ├── services/
+│       │   ├── triage.py        # Request classification, team matching, health score, VirusTotal check
+│       │   └── awareness.py     # Interactive awareness scenarios & CISA KEV advisories
+│       └── routers/             # auth, cases, team, awareness, chat (WebSocket), public
+└── breachwyre-frontend/         # React + Vite + Tailwind CSS v4 (Web + Mobile App Ready)
+    ├── capacitor.config.json    # Capacitor config for Android/iOS builds
+    ├── public/manifest.json     # PWA installable web manifest
+    └── src/
+        ├── components/          # Navbar (with mobile bottom bar), ChatInterface, EvidenceViewer
+        └── pages/               # Landing, AwarenessPage, Client/Specialist/Admin Dashboards
 ```
 
-1. **The Breach:** A victim organization reports an active incident (Ransomware, Unauthorized Access, Cloud Misconfig, DDoS).
-2. **The Vault:** The victim funds the incident bounty via our secure **Escrow Vault**. Funds are locked safely to guarantee both the client and expert are protected.
-3. **The Deployment:** Breachwyre assigns a certified, vetted cybersecurity specialist (CISSP, CEH, OSCP vetted) based on attack category.
-4. **The Mitigation:** Real-time bi-directional WebSocket triage room allows immediate telemetry, evidence sharing, and threat eradication.
-5. **The Payout:** Upon verified threat remediation, the Escrow vault releases the bounty to the expert.
+---
+
+## Core Features
+
+1. **Team-Managed Security Services:**
+   - **Client Workspace:** Submit requests for Penetration Testing, Incident Triage, Server Hardening, or Awareness Workshops; attach logs/screenshots (hashed with SHA-256); track case progress; and mark findings as fixed.
+   - **Specialist Queue:** View assigned cases, update workflow stages (`Submitted` → `Triaged` → `In Progress` → `Verification` → `Resolved`), log findings (`Critical`–`Info`) with fix instructions, and inspect uploaded artifacts.
+   - **Team Lead (Admin) Dashboard:** Add or approve team specialists, assign/reassign cases, and review chronological audit logs.
+2. **Real-Time Case Chat:** Authenticated WebSocket messaging per case with image attachments and read receipts.
+3. **Cyber Awareness Hub (`/awareness`):** Interactive phishing and security hygiene scenarios with persisted readiness scoring, practical checklists, and live US CISA Known Exploited Vulnerabilities (KEV) advisories.
 
 ---
 
-## 🚀 Key Platform Architecture
+## Running Locally
 
-* **Zero-Trust Role-Based Access Control (RBAC):** Strict isolation between Victims, Certified Researchers, Interns, and Platform Administrators.
-* **Real-Time War Rooms:** Native bi-directional WebSockets (`wss://`) handling live chat, evidence transmission, and read-receipt synchronization with zero latency.
-* **Live Threat Intelligence:** High-speed cached feeds scraping US CISA Known Exploited Vulnerabilities (KEVs) for live dashboard threat tickers.
-* **Serverless Resilience & Connection Pooling:** Engineered on Neon Serverless PostgreSQL with SQLAlchemy `pool_pre_ping=True` and connection recycling to withstand serverless sleep states.
-* **Ephemeral Disk Defense:** In-memory Base64 asset encoding to ensure digital forensic evidence persists across server restarts.
-* **Frictionless Bot Traps:** Invisible UI Honeypots to block automated registration bots with zero impact on human responders.
-
----
-
-## 🌟 Roadmap & Active Bounties (Open for Contributions!)
-
-We invite developers, ethical hackers, and open-source contributors from across the globe to help build the future of cyber defense. Check out our [CONTRIBUTING.md](CONTRIBUTING.md) guide!
-
-| Priority | Feature / Module | Status | Good For |
-| :---: | :--- | :---: | :--- |
-| 🔥 **P1** | **Stripe Escrow Integration & Webhooks** | Open | Python, FastAPI, Stripe API |
-| 🔥 **P2** | **Automated Malware Sandbox Detonation** | Open | Python, Docker, Cuckoo / VirusTotal |
-| ⚡ **P3** | **Automated Pytest & Playwright E2E Suite** | Open | Testing, CI/CD, GitHub Actions |
-| ⚡ **P4** | **Multi-Factor Authentication (WebAuthn / TOTP)** | Open | Security, Cryptography |
-| 💡 **P5** | **AI Threat Triage Fine-Tuning** | In Progress | Scikit-Learn, NLP, FastText |
-
----
-
-## 🛠️ Quick Local Setup
-
-### 1. Clone the Repository
-```bash
-git clone https://github.com/govindamalhii/Breachwyre.git
-cd Breachwyre
-```
-
-### 2. Run the Backend API
-```bash
+### 1. Start the Python Backend
+```powershell
 cd breachwyre-backend
-python -m venv venv
-# Activate: source venv/bin/activate (Linux/Mac) or venv\Scripts\activate (Windows)
-pip install -r requirements.txt
-python main.py
+py -m pip install -r requirements.txt
+py main.py
 ```
-*API runs at `http://127.0.0.1:3000` (Swagger UI at `/docs`)*
+The API runs at `http://127.0.0.1:3000` (Swagger docs at `/docs`).
 
-### 3. Run the Frontend Client
-```bash
-cd ../breachwyre-frontend
+### 2. Start the Frontend
+```powershell
+cd breachwyre-frontend
 npm install
 npm run dev
 ```
-*Frontend runs at `http://localhost:5173`*
+The web app runs at `http://localhost:5173`.
 
 ---
 
-## 🤝 How to Contribute
+## Converting & Running as a Mobile App (Android / iOS)
 
-We welcome pull requests from everyone! 
-Please read our [**Contributing Guidelines (CONTRIBUTING.md)**](CONTRIBUTING.md) to understand branch naming, code styles, and PR submission processes.
-
-1. Fork the Project
-2. Create your Feature Branch (`git checkout -b feature/StripeEscrow`)
-3. Commit your Changes (`git commit -m "feat: Implement Stripe checkout session"`)
-4. Push to the Branch (`git push origin feature/StripeEscrow`)
-5. Open a Pull Request
-
----
-
-## ⚖️ License & Trademarks
-
-Breachwyre is released under the **[Apache License 2.0](LICENSE)**.
-
-*You are free to use, modify, distribute, and contribute to the code. The Breachwyre name, logos, and trademarks are protected and reserved by the founder and project maintainers.*
-
----
-
-## 👤 Founder & Core Maintainer
-
-**Govinda Malhi**  
-* Founder & Lead Architect of Breachwyre
-* Platform: [breachwyre.com](https://breachwyre.com)
-* GitHub: [@govindamalhii](https://github.com/govindamalhii)
-
-*Questions or strategic partnerships? Open a discussion on GitHub or reach out via [breachwyre.com/contact](https://breachwyre.com).*
+1. **Configure Backend URL:** Create `breachwyre-frontend/.env` and set `VITE_API_URL` to your deployed backend URL (e.g., `https://your-api-domain.com/api`).
+2. **Build the Production Bundle:**
+   ```powershell
+   cd breachwyre-frontend
+   npm run build
+   ```
+3. **Wrap with Capacitor:**
+   ```powershell
+   npm install @capacitor/core @capacitor/cli @capacitor/android
+   npx cap add android
+   npx cap sync android
+   npx cap open android
+   ```
+   From Android Studio, click **Run** to launch on an Android phone/emulator or build an APK via **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
+4. **Install Directly as a PWA (No Android Studio Needed):** Open the hosted HTTPS site on Chrome (Android) or Safari (iOS) and tap **Add to Home Screen / Install App**.

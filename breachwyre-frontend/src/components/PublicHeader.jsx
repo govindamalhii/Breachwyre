@@ -2,14 +2,13 @@ import React, { useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import BrandMark from './BrandMark';
 
-export default function PublicHeader({ setPage, current }) {
+export default function PublicHeader({ setPage, current, user }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navItems = [
-    { key: 'experts', label: 'Specialists' },
-    { key: 'guide', label: 'How it works' },
-    { key: 'leaderboard', label: 'Rankings' },
-    { key: 'legal', label: 'Security & Legal' },
+    { key: 'guide', label: 'Services' },
+    { key: 'awareness', label: 'Awareness' },
+    { key: 'experts', label: 'Team' },
     { key: 'contact', label: 'Contact' },
   ];
 
@@ -20,8 +19,8 @@ export default function PublicHeader({ setPage, current }) {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-sm border-b border-zinc-200">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-zinc-200 pt-[env(safe-area-inset-top)]">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         <button
           onClick={() => go('landing')}
           className="flex items-center gap-2.5 text-zinc-950 hover:opacity-80 transition-opacity cursor-pointer"
@@ -37,7 +36,7 @@ export default function PublicHeader({ setPage, current }) {
               onClick={() => go(item.key)}
               className={`text-sm transition-colors cursor-pointer ${
                 current === item.key
-                  ? 'text-zinc-950 font-medium'
+                  ? 'text-emerald-700 font-semibold'
                   : 'text-zinc-600 hover:text-zinc-950'
               }`}
             >
@@ -46,19 +45,30 @@ export default function PublicHeader({ setPage, current }) {
           ))}
         </nav>
 
-        <div className="hidden md:flex items-center gap-3">
-          <button
-            onClick={() => go('login')}
-            className="px-3 py-1.5 text-sm font-medium text-zinc-700 hover:text-zinc-950 transition-colors cursor-pointer"
-          >
-            Sign in
-          </button>
-          <button
-            onClick={() => go('register')}
-            className="px-4 py-2 bg-zinc-950 hover:bg-zinc-800 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer"
-          >
-            Report incident
-          </button>
+        <div className="hidden md:flex items-center gap-2.5">
+          {user ? (
+            <button
+              onClick={() => go('dashboard')}
+              className="px-4 py-2 bg-zinc-950 hover:bg-zinc-800 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer"
+            >
+              Open Workspace
+            </button>
+          ) : (
+            <>
+              <button
+                onClick={() => go('login')}
+                className="px-3 py-1.5 text-sm font-medium text-zinc-700 hover:text-zinc-950 transition-colors cursor-pointer"
+              >
+                Sign in
+              </button>
+              <button
+                onClick={() => go('register')}
+                className="px-4 py-2 bg-zinc-950 hover:bg-zinc-800 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer"
+              >
+                Get Started
+              </button>
+            </>
+          )}
         </div>
 
         <button
@@ -76,24 +86,35 @@ export default function PublicHeader({ setPage, current }) {
             <button
               key={item.key}
               onClick={() => go(item.key)}
-              className="block w-full text-left py-2 text-sm text-zinc-700 hover:text-zinc-950"
+              className="block w-full text-left py-2.5 text-sm text-zinc-700 hover:text-zinc-950 font-medium"
             >
               {item.label}
             </button>
           ))}
           <div className="pt-3 border-t border-zinc-200 flex gap-3">
-            <button
-              onClick={() => go('login')}
-              className="flex-1 py-2 border border-zinc-300 rounded-lg text-sm font-medium text-zinc-800"
-            >
-              Sign in
-            </button>
-            <button
-              onClick={() => go('register')}
-              className="flex-1 py-2 bg-zinc-950 text-white rounded-lg text-sm font-medium"
-            >
-              Report incident
-            </button>
+            {user ? (
+              <button
+                onClick={() => go('dashboard')}
+                className="flex-1 py-2.5 bg-zinc-950 text-white rounded-lg text-sm font-medium"
+              >
+                Open Workspace
+              </button>
+            ) : (
+              <>
+                <button
+                  onClick={() => go('login')}
+                  className="flex-1 py-2.5 border border-zinc-300 rounded-lg text-sm font-medium text-zinc-800"
+                >
+                  Sign in
+                </button>
+                <button
+                  onClick={() => go('register')}
+                  className="flex-1 py-2.5 bg-zinc-950 text-white rounded-lg text-sm font-medium"
+                >
+                  Get Started
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}

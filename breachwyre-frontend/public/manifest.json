@@ -1,0 +1,18 @@
+{
+  "name": "Breachwyre — Cyber Defense & Awareness",
+  "short_name": "Breachwyre",
+  "description": "Guided penetration testing, incident triage, and cybersecurity awareness platform by the Breachwyre team.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#059669",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

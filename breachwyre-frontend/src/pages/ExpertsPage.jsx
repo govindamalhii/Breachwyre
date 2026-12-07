@@ -4,217 +4,127 @@ import { CheckCircle, Search, Shield, ArrowRight } from 'lucide-react';
 import { API, resolveMediaUrl } from '../config';
 import PublicHeader from '../components/PublicHeader';
 import PublicFooter from '../components/PublicFooter';
+import Navbar from '../components/Navbar';
 
-const FALLBACK_EXPERTS = [
-  {
-    id: 1,
-    name: 'Dr. Sarah Chen, CISSP',
-    expertise: 'Ransomware Negotiation & Containment',
-    background: 'Former Mandiant Senior Director · 12 yrs DFIR',
-    country: 'United States',
-    resolved_count: 84,
-    is_verified: true,
-    profile_picture: null,
-  },
-  {
-    id: 2,
-    name: 'Marcus Vance, OSCP',
-    expertise: 'Reverse Engineering & Exploit Analysis',
-    background: 'Vulnerability Researcher · Malware & Binary Triage',
-    country: 'United Kingdom',
-    resolved_count: 67,
-    is_verified: true,
-    profile_picture: null,
-  },
-  {
-    id: 3,
-    name: 'Elena Rostova',
-    expertise: 'Cloud Security Forensics (AWS/Azure/GCP)',
-    background: 'Cloud Security Architect · Kubernetes & IAM Forensics',
-    country: 'Germany',
-    resolved_count: 53,
-    is_verified: true,
-    profile_picture: null,
-  },
-  {
-    id: 4,
-    name: 'Kaito Tanaka, GCFA',
-    expertise: 'Active Directory & Kerberos Forensics',
-    background: 'Incident Responder · Identity & Lateral Movement Triage',
-    country: 'Japan',
-    resolved_count: 42,
-    is_verified: true,
-    profile_picture: null,
-  },
-  {
-    id: 5,
-    name: 'Govinda Malhi',
-    expertise: 'Autonomous Threat Triage & Malware Sandboxing',
-    background: 'Breachwyre Core Protocol Architect',
-    country: 'Global',
-    resolved_count: 39,
-    is_verified: true,
-    profile_picture: null,
-  },
-  {
-    id: 6,
-    name: 'Amina Al-Mansoor, GCIH',
-    expertise: 'Memory Forensics & Rootkit Containment',
-    background: 'DFIR Lead · Volatile Memory & Kernel Triage',
-    country: 'UAE',
-    resolved_count: 31,
-    is_verified: true,
-    profile_picture: null,
-  },
-];
-
-export default function ExpertsPage({ setPage }) {
-  const [experts, setExperts] = useState([]);
+export default function ExpertsPage({ setPage, user, onLogout }) {
+  const [team, setTeam] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [selectedDomain, setSelectedDomain] = useState('All');
 
   useEffect(() => {
     window.scrollTo(0, 0);
     axios
-      .get(`${API}/experts`)
+      .get(`${API}/team`)
       .then((res) => {
-        if (Array.isArray(res.data) && res.data.length > 0) {
-          setExperts(res.data);
-        } else {
-          setExperts(FALLBACK_EXPERTS);
-        }
+        setTeam(Array.isArray(res.data) ? res.data : []);
         setLoading(false);
       })
       .catch(() => {
-        setExperts(FALLBACK_EXPERTS);
+        setTeam([]);
         setLoading(false);
       });
   }, []);
 
-  const domains = ['All', ...Array.from(new Set(experts.map((e) => e.expertise).filter(Boolean)))];
-
-  const filteredExperts = experts.filter((exp) => {
+  const filtered = team.filter((member) => {
     const q = search.toLowerCase();
-    const matchesSearch =
-      exp.name?.toLowerCase().includes(q) ||
-      exp.expertise?.toLowerCase().includes(q) ||
-      exp.background?.toLowerCase().includes(q);
-    const matchesDomain = selectedDomain === 'All' || exp.expertise === selectedDomain;
-    return matchesSearch && matchesDomain;
+    return (
+      member.name?.toLowerCase().includes(q) ||
+      member.team_title?.toLowerCase().includes(q) ||
+      member.expertise?.toLowerCase().includes(q) ||
+      member.background?.toLowerCase().includes(q)
+    );
   });
 
   return (
-    <div className="min-h-screen bg-[#fafafa] text-zinc-950 flex flex-col">
-      <PublicHeader setPage={setPage} current="experts" />
+    <div className="min-h-screen bg-[#f8fafc] text-zinc-950 flex flex-col pb-20 md:pb-0">
+      {user ? (
+        <Navbar user={user} onLogout={onLogout} setPage={setPage} />
+      ) : (
+        <PublicHeader setPage={setPage} current="experts" user={user} />
+      )}
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-12 lg:py-16">
-        <div className="max-w-2xl mb-10">
-          <p className="text-xs font-medium uppercase tracking-wide text-emerald-700 mb-2">
-            Verified Roster
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 lg:py-12">
+        <div className="max-w-2xl mb-8">
+          <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700 mb-2">
+            Our Team
           </p>
-          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-950 mb-3">
-            Incident Response Specialists
+          <h1 className="text-3xl font-semibold tracking-tight text-zinc-950 mb-3">
+            Verified Security Team
           </h1>
           <p className="text-sm sm:text-base text-zinc-600 leading-relaxed">
-            Independent DFIR engineers, cloud security architects, and malware analysts vetted manually by platform administrators prior to incident access.
+            Every team member listed below is registered and approved by the Team Lead to handle penetration tests, incident triage, and awareness support.
           </p>
         </div>
 
-        {/* Search & Filter */}
-        <div className="bg-white border border-zinc-200 rounded-xl p-4 mb-8 flex flex-col md:flex-row gap-3 md:items-center justify-between">
-          <div className="relative w-full md:w-80">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by name, skill, or background"
-              className="w-full pl-10 pr-4 py-2 bg-zinc-50 border border-zinc-200 rounded-lg text-sm focus:outline-none focus:border-zinc-400"
-            />
-          </div>
-
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
-            {domains.slice(0, 6).map((domain) => (
-              <button
-                key={domain}
-                onClick={() => setSelectedDomain(domain)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                  selectedDomain === domain
-                    ? 'bg-zinc-950 text-white'
-                    : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'
-                }`}
-              >
-                {domain}
-              </button>
-            ))}
-          </div>
+        <div className="relative mb-7">
+          <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by name, role, or specialty..."
+            className="w-full pl-10 pr-4 py-2.5 bg-white border border-zinc-300 rounded-xl text-sm focus:outline-none focus:border-zinc-900"
+          />
         </div>
 
-        {/* Grid */}
         {loading ? (
-          <div className="py-20 text-center text-sm text-zinc-500">Loading verified specialists...</div>
-        ) : filteredExperts.length === 0 ? (
-          <div className="py-16 text-center bg-white border border-zinc-200 rounded-xl">
-            <Shield className="w-8 h-8 text-zinc-400 mx-auto mb-3" />
-            <p className="text-sm font-medium text-zinc-900">No specialists match your search</p>
-            <button
-              onClick={() => {
-                setSearch('');
-                setSelectedDomain('All');
-              }}
-              className="mt-4 px-4 py-2 bg-zinc-100 hover:bg-zinc-200 text-zinc-800 rounded-lg text-xs font-medium cursor-pointer"
-            >
-              Reset filters
-            </button>
+          <div className="p-12 text-center text-sm text-zinc-500 bg-white border border-zinc-200 rounded-2xl">
+            Loading team members...
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="p-10 text-center bg-white border border-zinc-200 rounded-2xl">
+            <p className="text-sm font-medium text-zinc-800 mb-1">No matching team members found.</p>
+            <p className="text-xs text-zinc-500">
+              Team specialists added by the Team Lead in the Admin Dashboard will appear here automatically.
+            </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredExperts.map((exp) => (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {filtered.map((member) => (
               <div
-                key={exp.id}
-                className="bg-white border border-zinc-200 hover:border-zinc-300 rounded-xl p-6 flex flex-col justify-between transition-colors"
+                key={member.id}
+                className="bg-white border border-zinc-200 rounded-2xl p-6 flex flex-col justify-between"
               >
                 <div>
-                  <div className="flex items-start justify-between gap-3 mb-5">
-                    {exp.profile_picture ? (
+                  <div className="flex items-center gap-3 mb-4">
+                    {member.profile_picture ? (
                       <img
-                        src={resolveMediaUrl(exp.profile_picture)}
-                        alt={exp.name}
+                        src={resolveMediaUrl(member.profile_picture)}
+                        alt={member.name}
                         className="w-12 h-12 rounded-full object-cover border border-zinc-200"
                       />
                     ) : (
-                      <div className="w-12 h-12 rounded-full bg-zinc-100 border border-zinc-200 flex items-center justify-center text-zinc-700 font-semibold text-sm">
-                        {exp.name
-                          .split(' ')
-                          .map((n) => n[0])
-                          .slice(0, 2)
-                          .join('')}
+                      <div className="w-12 h-12 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center">
+                        <Shield className="w-5 h-5 text-emerald-700" />
                       </div>
                     )}
-
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      <CheckCircle className="w-3 h-3" /> Verified
-                    </span>
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <h2 className="text-base font-semibold text-zinc-950">{member.name}</h2>
+                        <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+                      </div>
+                      <p className="text-xs text-zinc-500">{member.team_title || member.role}</p>
+                    </div>
                   </div>
 
-                  <h2 className="text-base font-semibold text-zinc-950">{exp.name}</h2>
-                  <p className="text-xs font-medium text-emerald-700 mt-1">{exp.expertise}</p>
-                  <p className="text-xs text-zinc-600 leading-relaxed mt-3 mb-6">
-                    {exp.background}
-                  </p>
+                  {member.expertise && (
+                    <span className="inline-block text-xs font-medium px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 mb-3">
+                      {member.expertise}
+                    </span>
+                  )}
+
+                  {member.background && (
+                    <p className="text-sm text-zinc-600 leading-relaxed mb-4">{member.background}</p>
+                  )}
                 </div>
 
-                <div>
-                  <div className="flex items-center justify-between text-xs text-zinc-500 py-3 border-t border-zinc-100 mb-4">
-                    <span>Region: <strong className="text-zinc-800 font-medium">{exp.country || 'Global'}</strong></span>
-                    <span>Cases: <strong className="text-zinc-800 font-medium">{exp.resolved_count ?? 0}</strong></span>
-                  </div>
+                <div className="pt-3 border-t border-zinc-100 flex items-center justify-between text-xs text-zinc-500">
+                  <span>{member.resolved_count || 0} completed cases</span>
                   <button
-                    onClick={() => setPage('register')}
-                    className="w-full py-2.5 px-4 bg-zinc-950 hover:bg-zinc-800 text-white rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    onClick={() => setPage(user ? 'dashboard' : 'register')}
+                    className="font-semibold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 cursor-pointer"
                   >
-                    Open incident workspace <ArrowRight className="w-3.5 h-3.5" />
+                    Request Service <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
@@ -223,7 +133,7 @@ export default function ExpertsPage({ setPage }) {
         )}
       </main>
 
-      <PublicFooter setPage={setPage} />
+      {!user && <PublicFooter setPage={setPage} />}
     </div>
   );
 }
