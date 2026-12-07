@@ -1,7 +1,16 @@
-"""Pydantic request and response schemas."""
+"""Pydantic request schemas."""
 
 from typing import Optional
 from pydantic import BaseModel, Field
+
+
+class RegisterRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=120)
+    email: str = Field(..., min_length=5, max_length=180)
+    password: str = Field(..., min_length=8, max_length=128)
+    role: str = Field("Client", max_length=24)
+    specialty: Optional[str] = Field(None, max_length=140)
+    bio: Optional[str] = Field(None, max_length=1000)
 
 
 class LoginRequest(BaseModel):
@@ -9,27 +18,22 @@ class LoginRequest(BaseModel):
     password: str
 
 
-class VerifyEmailRequest(BaseModel):
-    email: str
-    otp: str
-
-
-class IncidentRequest(BaseModel):
-    title: Optional[str] = Field(None, max_length=160)
+class CaseCreateRequest(BaseModel):
+    title: Optional[str] = Field(None, max_length=180)
     description: str = Field(..., min_length=5, max_length=5000)
-    fileName: Optional[str] = Field("notes.txt", max_length=255)
-    evidenceContent: Optional[str] = Field("", max_length=15_000_000)
     service_type: str = Field("Incident Triage", max_length=80)
     target_scope: Optional[str] = Field(None, max_length=255)
+    fileName: Optional[str] = Field(None, max_length=255)
+    evidenceContent: Optional[str] = Field("", max_length=8_000_000)
 
 
 class CaseStageUpdateRequest(BaseModel):
-    status: str = Field(..., max_length=40)
+    status: str = Field(..., max_length=32)
     note: Optional[str] = Field(None, max_length=500)
 
 
 class CaseAssignRequest(BaseModel):
-    expert_id: int
+    specialist_id: int
 
 
 class FindingCreateRequest(BaseModel):
@@ -44,37 +48,36 @@ class FindingUpdateRequest(BaseModel):
     status: str = Field(..., max_length=20)
 
 
+class ChatMessageCreateRequest(BaseModel):
+    content: str = Field(..., min_length=1, max_length=2_000_000)
+    message_type: str = Field("text", max_length=16)
+
+
 class AwarenessSubmitRequest(BaseModel):
     module_id: str = Field(..., max_length=60)
     selected_option: int = Field(..., ge=0, le=10)
     session_key: Optional[str] = Field(None, max_length=80)
 
 
-class AdminCreateExpertRequest(BaseModel):
-    name: str
-    email: str
-    password: Optional[str] = "ExpertSecure#2026!"
-    expertise: str
-    team_title: Optional[str] = "Security Specialist"
-    background: Optional[str] = "Breachwyre Team Specialist"
-    country: Optional[str] = "Pakistan"
-    portfolio_url: Optional[str] = None
-    profile_picture: Optional[str] = None
-    is_verified: Optional[bool] = True
+class TeamMemberCreateRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=120)
+    email: str = Field(..., min_length=5, max_length=180)
+    password: Optional[str] = "TeamMember#2026!"
+    specialty: str = Field(..., min_length=2, max_length=140)
+    title: Optional[str] = Field("Security Specialist", max_length=120)
+    bio: Optional[str] = Field("Breachwyre Team Specialist", max_length=1000)
+    is_approved: Optional[bool] = True
 
 
-class AdminUpdateExpertRequest(BaseModel):
+class TeamMemberUpdateRequest(BaseModel):
     name: Optional[str] = None
-    expertise: Optional[str] = None
-    team_title: Optional[str] = None
-    background: Optional[str] = None
-    country: Optional[str] = None
-    portfolio_url: Optional[str] = None
-    profile_picture: Optional[str] = None
-    is_verified: Optional[bool] = None
+    specialty: Optional[str] = None
+    title: Optional[str] = None
+    bio: Optional[str] = None
+    is_approved: Optional[bool] = None
 
 
 class ContactRequest(BaseModel):
-    name: str = Field(..., max_length=100)
-    email: str = Field(..., max_length=100)
+    name: str = Field(..., max_length=120)
+    email: str = Field(..., max_length=180)
     message: str = Field(..., max_length=2000)

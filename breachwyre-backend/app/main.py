@@ -6,14 +6,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import ALLOWED_ORIGINS, APP_TITLE, APP_VERSION, UPLOAD_DIR
-from app.models.database import run_migrations, seed_core_team
+from app.models.database import init_database
 from app.routers import auth, awareness, cases, chat, public, team
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    run_migrations()
-    seed_core_team()
+    init_database()
     yield
 
 

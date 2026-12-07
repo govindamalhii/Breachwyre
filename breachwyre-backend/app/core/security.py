@@ -1,13 +1,12 @@
-"""Authentication, password hashing, JWT utilities, and upload helpers."""
+"""Authentication, password hashing, JWT utilities, and role normalization."""
 
 import os
-import uuid
-from datetime import datetime, timedelta
 from typing import Optional
 
 import bcrypt
 import jwt
-from fastapi import HTTPException, UploadFile
+from datetime import datetime, timedelta
+from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.config import ACCESS_TOKEN_EXPIRE_HOURS, ALGORITHM, SECRET_KEY
@@ -53,7 +52,7 @@ def get_current_user(token: str, db: Session) -> User:
         user = db.query(User).filter(User.id == user_id).first()
         if user is None:
             raise HTTPException(status_code=401, detail="User not found")
-        if user.role == "Expert" and not user.is_verified:
+        if user.role == "Specialist" and not user.is_approved:
             raise HTTPException(status_code=403, detail="Specialist account awaiting Team Lead approval.")
         return user
     except HTTPException:
@@ -78,7 +77,7 @@ def get_user_by_token_for_ws(token: Optional[str], db: Session) -> Optional[User
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         user = db.query(User).filter(User.id == payload.get("id")).first()
-        if user and user.role == "Expert" and not user.is_verified:
+        if user and user.role == "Specialist" and not user.is_approved:
             return None
         return user
     except Exception:
@@ -91,22 +90,3 @@ def format_upload_ref(val: Optional[str]) -> Optional[str]:
     if val.startswith("data:") or val.startswith("http://") or val.startswith("https://"):
         return val
     return f"/api/uploads/{os.path.basename(val)}"
-
-
-def secure_filename(filename: str) -> str:
-    basename = os.path.basename(filename)
-    safe_name = "".join(c for c in basename if c.isalpha() or c.isdigit() or c in " .-_").rstrip()
-    return f"{uuid.uuid4().hex[:8]}_{safe_name or 'artifact'}"
-
-
-def validate_upload_size(file: Optional[UploadFile], max_mb: int = 5) -> None:
-    if not file:
-        return
-    file.file.seek(0, 2)
-    size = file.file.tell()
-    file.file.seek(0)
-    if size > max_mb * 1024 * 1024:
-        raise HTTPException(
-            status_code=413,
-            detail=f"File {file.filename} exceeds the {max_mb}MB upload limit.",
-        )

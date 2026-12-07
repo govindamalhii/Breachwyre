@@ -34,9 +34,8 @@ export default function PublicFooter({ setPage }) {
           <div>
             <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-900 mb-3">Policies</h4>
             <ul className="space-y-2 text-sm text-zinc-600">
-              <li><button onClick={() => go('about')} className="hover:text-zinc-950 cursor-pointer">About</button></li>
               <li><button onClick={() => go('legal')} className="hover:text-zinc-950 cursor-pointer">Privacy &amp; Terms</button></li>
-              <li><button onClick={() => go('lifecycle')} className="hover:text-zinc-950 cursor-pointer">How Cases Work</button></li>
+              <li><button onClick={() => go('contact')} className="hover:text-zinc-950 cursor-pointer">Support</button></li>
             </ul>
           </div>
         </div>

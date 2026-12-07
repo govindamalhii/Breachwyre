@@ -16,14 +16,9 @@ export default function Navbar({ user, onLogout, setPage }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const roleColors = {
-    Victim: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-    Expert: 'bg-sky-50 text-sky-700 border border-sky-200',
+    Client: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+    Specialist: 'bg-sky-50 text-sky-700 border border-sky-200',
     Admin: 'bg-zinc-900 text-white border border-zinc-900',
-  };
-  const roleLabels = {
-    Victim: 'Client',
-    Expert: 'Specialist',
-    Admin: 'Team Lead',
   };
 
   return (
@@ -64,13 +59,13 @@ export default function Navbar({ user, onLogout, setPage }) {
             </div>
 
             <div className="flex items-center space-x-2.5 sm:space-x-3">
-              <span className={`text-[11px] font-medium px-2.5 py-1 rounded-full ${roleColors[user?.role] || roleColors.Victim}`}>
-                {roleLabels[user?.role] || 'Client'}
+              <span className={`text-[11px] font-medium px-2.5 py-1 rounded-full ${roleColors[user?.role] || roleColors.Client}`}>
+                {user?.role === 'Admin' ? 'Team Lead' : user?.role || 'Client'}
               </span>
 
-              {user?.profile_picture ? (
+              {user?.avatar_url ? (
                 <img
-                  src={resolveMediaUrl(user.profile_picture)}
+                  src={resolveMediaUrl(user.avatar_url)}
                   alt={user.name}
                   className="w-8 h-8 rounded-full object-cover border border-zinc-200"
                 />

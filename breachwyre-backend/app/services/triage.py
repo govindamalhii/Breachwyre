@@ -1,46 +1,42 @@
-"""Rule-based service classification, team routing, posture scoring, and file checks."""
+"""Rule-based service classification, team specialist matching, health scoring, and artifact checks."""
 
 import base64
 import hashlib
 import re
-import time
 from typing import Optional, Tuple
 
 import requests
-from sqlalchemy import create_engine, func
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy import func
+from sqlalchemy.orm import Session
 
-from app.core.config import VT_API_KEY
-from app.models.database import AuditLog, Evidence, Incident, User
+from app.core.config import SessionLocal, VT_API_KEY
+from app.models.database import ActivityLog, Attachment, ServiceRequest, User
 
 SERVICE_LABELS = {
     "Web & App Pentest": ("Penetration Testing", 6),
-    "Proactive Website Testing": ("Penetration Testing", 5),
-    "Proactive Pentest": ("Penetration Testing", 5),
     "Security Audit & Hardening": ("Security Audit", 5),
     "Team Awareness Workshop": ("Cyber Awareness", 3),
     "Incident Triage": ("Incident Response", 7),
-    "Emergency Response": ("Incident Response", 8),
 }
 
 
 def classify_request(service_type: str, description: str) -> Tuple[str, int, str]:
-    """Classify request category, severity (1-10), and short triage note."""
+    """Classify request category, severity (1-10), and concise triage note."""
     desc = (description or "").lower()
 
-    if service_type in ("Web & App Pentest", "Proactive Website Testing", "Proactive Pentest"):
+    if service_type == "Web & App Pentest":
         severity = 6 if any(k in desc for k in ("payment", "login", "api", "admin", "production")) else 5
         return (
             "Penetration Testing",
             severity,
-            "Queued for scoped web/API security testing and remediation notes.",
+            "Scoped for web/API security testing and remediation walkthrough.",
         )
 
     if service_type == "Team Awareness Workshop":
         return (
             "Cyber Awareness",
             3,
-            "Queued for phishing readiness review and awareness session scheduling.",
+            "Queued for phishing readiness review and awareness session planning.",
         )
 
     if service_type == "Security Audit & Hardening":
@@ -86,12 +82,12 @@ def classify_request(service_type: str, description: str) -> Tuple[str, int, str
     return (
         base_cat,
         base_sev,
-        "Request logged and waiting for team review.",
+        "Request logged and waiting for specialist review.",
     )
 
 
 def match_team_specialist(db: Session, category: str) -> Optional[User]:
-    """Select an available verified team specialist matching the category and lowest workload."""
+    """Select an available approved Specialist matching the category and lowest active workload."""
     domain_keywords = {
         "Penetration Testing": ["Penetration", "Pentest", "Web", "OWASP"],
         "Web Compromise": ["Penetration", "Incident", "Web"],
@@ -105,28 +101,27 @@ def match_team_specialist(db: Session, category: str) -> Optional[User]:
 
     candidates = (
         db.query(User)
-        .filter(User.role == "Expert", User.is_verified == True)
-        .order_by(User.is_core_team.desc(), User.id.asc())
+        .filter(User.role == "Specialist", User.is_approved == True)
+        .order_by(User.id.asc())
         .all()
     )
     if not candidates:
         return None
 
     active_counts = dict(
-        db.query(Incident.assigned_expert_id, func.count(Incident.id))
-        .filter(Incident.status != "Resolved", Incident.assigned_expert_id.isnot(None))
-        .group_by(Incident.assigned_expert_id)
+        db.query(ServiceRequest.specialist_id, func.count(ServiceRequest.id))
+        .filter(ServiceRequest.status != "Resolved", ServiceRequest.specialist_id.isnot(None))
+        .group_by(ServiceRequest.specialist_id)
         .all()
     )
 
     keywords = domain_keywords.get(category, [])
 
     def score_member(member: User) -> tuple:
-        exp_text = f"{member.expertise or ''} {member.team_title or ''}".lower()
+        exp_text = f"{member.specialty or ''} {member.title or ''}".lower()
         domain_match = 1 if any(kw.lower() in exp_text for kw in keywords) else 0
-        core_bonus = 1 if member.is_core_team else 0
         workload = active_counts.get(member.id, 0)
-        return (-domain_match, -core_bonus, workload, member.id)
+        return (-domain_match, workload, member.id)
 
     candidates.sort(key=score_member)
     return candidates[0]
@@ -144,24 +139,16 @@ def calculate_security_score(findings: list) -> int:
     return max(5, 100 - total_penalty)
 
 
-def scan_evidence_background(evidence_id: int, db_url: str) -> None:
-    """Check evidence SHA-256 hash and extracted IPv4 indicators with VirusTotal v3 (if key is set)."""
-    time.sleep(1.5)
-
-    if db_url.startswith("sqlite"):
-        engine_temp = create_engine(db_url, connect_args={"check_same_thread": False})
-    else:
-        engine_temp = create_engine(db_url, pool_pre_ping=True)
-    SessionLocalTemp = sessionmaker(autocommit=False, autoflush=False, bind=engine_temp)
-    db = SessionLocalTemp()
-
+def scan_attachment_background(attachment_id: int) -> None:
+    """Check attachment SHA-256 hash and extracted IPv4 indicators reusing SessionLocal()."""
+    db = SessionLocal()
     try:
-        ev = db.query(Evidence).filter(Evidence.id == evidence_id).first()
-        if not ev:
+        att = db.query(Attachment).filter(Attachment.id == attachment_id).first()
+        if not att:
             return
 
-        raw_content = ev.encrypted_evidence or ""
-        if raw_content.startswith("data:"):
+        raw_content = att.content_data or ""
+        if raw_content.startswith("data:") and "," in raw_content:
             try:
                 raw_bytes = base64.b64decode(raw_content.split(",", 1)[1])
             except Exception:
@@ -170,8 +157,8 @@ def scan_evidence_background(evidence_id: int, db_url: str) -> None:
             raw_bytes = raw_content.encode("utf-8", errors="ignore")
 
         file_hash = hashlib.sha256(raw_bytes).hexdigest()
-        inc = db.query(Incident).filter(Incident.id == ev.incident_id).first()
-        description = inc.description if inc else ""
+        req = db.query(ServiceRequest).filter(ServiceRequest.id == att.request_id).first()
+        description = req.description if req else ""
 
         ips = re.findall(r"(?:\d{1,3}\.){3}\d{1,3}", description)
         urls = re.findall(r"https?://[^\s<>\"']+", description)
@@ -183,12 +170,18 @@ def scan_evidence_background(evidence_id: int, db_url: str) -> None:
             local_notes.append(f"{len(urls[:2])} URL(s) in description")
 
         if not VT_API_KEY:
-            summary = "SHA-256 checksum recorded. VirusTotal API key not configured on server."
+            summary = "SHA-256 checksum recorded. VirusTotal API key not configured."
             if local_notes:
                 summary += " " + " · ".join(local_notes) + "."
-            ev.sandbox_status = "Complete"
-            ev.sandbox_report = summary
-            db.add(AuditLog(incident_id=ev.incident_id, action=f"Artifact checksum verified: {summary}"))
+            att.scan_status = "Complete"
+            att.scan_report = summary
+            db.add(
+                ActivityLog(
+                    request_id=att.request_id,
+                    actor_name="System",
+                    action=f"Attachment checksum verified: {summary}",
+                )
+            )
             db.commit()
             return
 
@@ -224,16 +217,22 @@ def scan_evidence_background(evidence_id: int, db_url: str) -> None:
             file_report = f"Checksum verified (VirusTotal unreachable: {exc})"
 
         combined = " · ".join([file_report] + ioc_flags + local_notes)
-        ev.sandbox_status = "Complete"
-        ev.sandbox_report = combined
-        db.add(AuditLog(incident_id=ev.incident_id, action=f"VirusTotal check complete: {combined}"))
+        att.scan_status = "Complete"
+        att.scan_report = combined
+        db.add(
+            ActivityLog(
+                request_id=att.request_id,
+                actor_name="System",
+                action=f"VirusTotal check complete: {combined}",
+            )
+        )
         db.commit()
     except Exception as exc:
         try:
-            ev = db.query(Evidence).filter(Evidence.id == evidence_id).first()
-            if ev:
-                ev.sandbox_status = "Error"
-                ev.sandbox_report = f"Check error: {exc}"
+            att = db.query(Attachment).filter(Attachment.id == attachment_id).first()
+            if att:
+                att.scan_status = "Error"
+                att.scan_report = f"Check error: {exc}"
                 db.commit()
         except Exception:
             pass

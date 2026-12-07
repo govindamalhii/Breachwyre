@@ -9,16 +9,16 @@ export default function EvidenceViewer({ evidenceList }) {
   const [loading, setLoading] = useState(false);
 
   if (!evidenceList || evidenceList.length === 0) {
-    return <p className="text-xs text-zinc-400 italic">No artifacts attached to this request.</p>;
+    return <p className="text-xs text-zinc-400 italic">No files attached to this request.</p>;
   }
 
-  const handleDecrypt = async (evId) => {
+  const handleView = async (attId) => {
     setLoading(true);
     try {
-      const res = await axios.get(`${API}/evidence/${evId}/decrypt`);
+      const res = await axios.get(`${API}/attachments/${attId}`);
       setViewing(res.data);
     } catch (err) {
-      toast.error(err.response?.data?.detail || 'Failed to inspect artifact');
+      toast.error(err.response?.data?.detail || 'Failed to load attachment');
     } finally {
       setLoading(false);
     }
@@ -26,43 +26,44 @@ export default function EvidenceViewer({ evidenceList }) {
 
   return (
     <div className="space-y-2">
-      {evidenceList.map((ev) => (
-        <div key={ev.id} className="bg-zinc-50 rounded-lg p-3 border border-zinc-200">
-          <div className="flex items-center justify-between mb-1">
-            <p className="text-xs font-semibold text-zinc-800 flex items-center gap-1.5">
-              <FileText className="w-3.5 h-3.5 text-emerald-600" /> {ev.file_name}
+      {evidenceList.map((att) => (
+        <div key={att.id} className="bg-zinc-50 rounded-xl p-3 border border-zinc-200">
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <p className="text-xs font-semibold text-zinc-800 flex items-center gap-1.5 truncate">
+              <FileText className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <span className="truncate">{att.file_name}</span>
             </p>
             <button
-              onClick={() => handleDecrypt(ev.id)}
+              onClick={() => handleView(att.id)}
               disabled={loading}
-              className="text-[11px] font-medium px-2.5 py-1 bg-white border border-zinc-200 text-zinc-700 rounded-md hover:border-emerald-400 hover:text-emerald-700 transition-colors flex items-center gap-1 cursor-pointer"
+              className="text-[11px] font-medium px-2.5 py-1 bg-white border border-zinc-200 text-zinc-700 rounded-lg hover:border-emerald-400 hover:text-emerald-700 transition-colors flex items-center gap-1 shrink-0 cursor-pointer"
             >
               {loading ? <Activity className="w-3 h-3 animate-spin" /> : <><Eye className="w-3 h-3" /> View</>}
             </button>
           </div>
-          <p className="text-[11px] text-zinc-500 font-mono truncate" title={ev.sha256_hash}>
-            SHA-256: {ev.sha256_hash}
+          <p className="text-[11px] text-zinc-500 font-mono truncate" title={att.sha256_hash}>
+            SHA-256: {att.sha256_hash}
           </p>
 
           <div
-            className={`mt-2 p-2 rounded-md border text-[11px] font-medium flex items-start gap-1.5 ${
-              ev.sandbox_report && ev.sandbox_report.includes('Malicious')
+            className={`mt-2 p-2.5 rounded-lg border text-[11px] font-medium flex items-start gap-1.5 ${
+              att.scan_report && att.scan_report.includes('malicious')
                 ? 'bg-red-50 border-red-200 text-red-700'
-                : ev.sandbox_status === 'Scanning...'
+                : att.scan_status === 'Scanning...'
                   ? 'bg-amber-50 border-amber-200 text-amber-700'
                   : 'bg-emerald-50 border-emerald-200 text-emerald-800'
             }`}
           >
-            {ev.sandbox_status === 'Scanning...' ? (
+            {att.scan_status === 'Scanning...' ? (
               <Activity className="w-3.5 h-3.5 animate-spin shrink-0 mt-0.5" />
-            ) : ev.sandbox_report && ev.sandbox_report.includes('Malicious') ? (
+            ) : att.scan_report && att.scan_report.includes('malicious') ? (
               <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
             ) : (
               <Shield className="w-3.5 h-3.5 shrink-0 mt-0.5" />
             )}
             <div>
-              <p className="font-semibold">Artifact Check: {ev.sandbox_status}</p>
-              {ev.sandbox_report && <p className="mt-0.5 font-normal">{ev.sandbox_report}</p>}
+              <p className="font-semibold">Check Status: {att.scan_status}</p>
+              {att.scan_report && <p className="mt-0.5 font-normal">{att.scan_report}</p>}
             </div>
           </div>
         </div>
@@ -70,42 +71,42 @@ export default function EvidenceViewer({ evidenceList }) {
 
       {viewing && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setViewing(null)}>
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[80vh] overflow-hidden" onClick={(e) => e.stopPropagation()}>
-            <div className="px-6 py-4 border-b border-zinc-200 bg-zinc-50 flex justify-between items-center">
-              <div>
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[82vh] overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <div className="px-5 py-4 border-b border-zinc-200 bg-zinc-50 flex justify-between items-center">
+              <div className="min-w-0">
                 <h3 className="font-semibold text-zinc-900 flex items-center gap-2">
-                  <Eye className="w-4 h-4 text-emerald-600" /> Verified Artifact
+                  <Eye className="w-4 h-4 text-emerald-600 shrink-0" /> Attachment Preview
                 </h3>
-                <p className="text-xs text-zinc-500 mt-0.5">{viewing.file_name}</p>
+                <p className="text-xs text-zinc-500 mt-0.5 truncate">{viewing.file_name}</p>
               </div>
               <button onClick={() => setViewing(null)} className="text-zinc-400 hover:text-zinc-700 p-1 rounded-lg hover:bg-zinc-200/60 cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-6 space-y-4 overflow-y-auto max-h-[60vh]">
-              <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3">
+            <div className="p-5 space-y-4 overflow-y-auto max-h-[65vh]">
+              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
                 <p className="text-xs font-semibold text-emerald-800 flex items-center gap-1">
-                  <Fingerprint className="w-3.5 h-3.5" /> Integrity Digest
+                  <Fingerprint className="w-3.5 h-3.5" /> SHA-256 Checksum
                 </p>
-                <p className="text-[11px] font-mono text-emerald-700 mt-1 break-all">SHA-256: {viewing.sha256_hash}</p>
+                <p className="text-[11px] font-mono text-emerald-700 mt-1 break-all">{viewing.sha256_hash}</p>
               </div>
-              {/^data:image\/(png|jpeg|jpg|webp|gif);/i.test(viewing.decrypted_content || '') ? (
-                <img src={viewing.decrypted_content} alt="Evidence preview" className="max-w-full rounded-lg border border-zinc-200 mx-auto" />
-              ) : viewing.decrypted_content?.startsWith('data:') ? (
-                <div className="text-center bg-zinc-50 rounded-lg p-6 border border-zinc-200">
+              {/^data:image\/(png|jpeg|jpg|webp|gif);/i.test(viewing.content_data || '') ? (
+                <img src={viewing.content_data} alt="Attachment preview" className="max-w-full rounded-lg border border-zinc-200 mx-auto" />
+              ) : viewing.content_data?.startsWith('data:') ? (
+                <div className="text-center bg-zinc-50 rounded-xl p-6 border border-zinc-200">
                   <FileText className="w-10 h-10 text-zinc-400 mx-auto mb-2" />
                   <p className="text-sm font-medium text-zinc-800">{viewing.file_name}</p>
                   <a
-                    href={viewing.decrypted_content}
+                    href={viewing.content_data}
                     download={viewing.file_name}
-                    className="mt-3 inline-flex items-center px-3.5 py-2 bg-zinc-950 text-white text-xs font-medium rounded-lg hover:bg-zinc-800"
+                    className="mt-3 inline-flex items-center px-4 py-2 bg-zinc-950 text-white text-xs font-medium rounded-xl hover:bg-zinc-800"
                   >
-                    Download Artifact
+                    Download File
                   </a>
                 </div>
               ) : (
-                <pre className="bg-zinc-900 text-emerald-300 p-4 rounded-lg text-xs overflow-x-auto whitespace-pre-wrap font-mono max-h-[300px] overflow-y-auto">
-                  {viewing.decrypted_content}
+                <pre className="bg-zinc-900 text-emerald-300 p-4 rounded-xl text-xs overflow-x-auto whitespace-pre-wrap font-mono max-h-[300px] overflow-y-auto">
+                  {viewing.content_data}
                 </pre>
               )}
             </div>

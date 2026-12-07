@@ -29,9 +29,9 @@ export default function ExpertsPage({ setPage, user, onLogout }) {
     const q = search.toLowerCase();
     return (
       member.name?.toLowerCase().includes(q) ||
-      member.team_title?.toLowerCase().includes(q) ||
-      member.expertise?.toLowerCase().includes(q) ||
-      member.background?.toLowerCase().includes(q)
+      member.title?.toLowerCase().includes(q) ||
+      member.specialty?.toLowerCase().includes(q) ||
+      member.bio?.toLowerCase().includes(q)
     );
   });
 
@@ -52,7 +52,7 @@ export default function ExpertsPage({ setPage, user, onLogout }) {
             Verified Security Team
           </h1>
           <p className="text-sm sm:text-base text-zinc-600 leading-relaxed">
-            Every team member listed below is registered and approved by the Team Lead to handle penetration tests, incident triage, and awareness support.
+            Every team member listed below is approved by the Team Lead to handle penetration tests, incident triage, and awareness support.
           </p>
         </div>
 
@@ -87,9 +87,9 @@ export default function ExpertsPage({ setPage, user, onLogout }) {
               >
                 <div>
                   <div className="flex items-center gap-3 mb-4">
-                    {member.profile_picture ? (
+                    {member.avatar_url ? (
                       <img
-                        src={resolveMediaUrl(member.profile_picture)}
+                        src={resolveMediaUrl(member.avatar_url)}
                         alt={member.name}
                         className="w-12 h-12 rounded-full object-cover border border-zinc-200"
                       />
@@ -103,18 +103,18 @@ export default function ExpertsPage({ setPage, user, onLogout }) {
                         <h2 className="text-base font-semibold text-zinc-950">{member.name}</h2>
                         <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
                       </div>
-                      <p className="text-xs text-zinc-500">{member.team_title || member.role}</p>
+                      <p className="text-xs text-zinc-500">{member.title || member.role}</p>
                     </div>
                   </div>
 
-                  {member.expertise && (
+                  {member.specialty && (
                     <span className="inline-block text-xs font-medium px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 mb-3">
-                      {member.expertise}
+                      {member.specialty}
                     </span>
                   )}
 
-                  {member.background && (
-                    <p className="text-sm text-zinc-600 leading-relaxed mb-4">{member.background}</p>
+                  {member.bio && (
+                    <p className="text-sm text-zinc-600 leading-relaxed mb-4">{member.bio}</p>
                   )}
                 </div>
 

@@ -10,40 +10,44 @@ import VictimDashboard from './pages/VictimDashboard';
 import ExpertDashboard from './pages/ExpertDashboard';
 import AdminDashboard from './pages/AdminDashboard';
 import AwarenessPage from './pages/AwarenessPage';
-
 import LegalPage from './pages/LegalPage';
 import GuidePage from './pages/GuidePage';
 import ExpertsPage from './pages/ExpertsPage';
-import ContentPage from './pages/ContentPage';
 import ContactPage from './pages/ContactPage';
-import LeaderboardPage from './pages/LeaderboardPage';
 
 import Navbar from './components/Navbar';
+
+const VALID_ROLES = new Set(['Client', 'Specialist', 'Admin']);
 
 function App() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [authToken, setAuthToken] = useState(() => {
-    const token = localStorage.getItem('ss_token');
-    if (token) axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-    return token;
-  });
-
   const [currentUser, setCurrentUser] = useState(() => {
     try {
       const stored = localStorage.getItem('ss_user');
-      if (!stored || stored === 'undefined') {
+      if (!stored || stored === 'undefined') return null;
+      const parsed = JSON.parse(stored);
+      if (!parsed || !VALID_ROLES.has(parsed.role)) {
         localStorage.removeItem('ss_user');
         localStorage.removeItem('ss_token');
         return null;
       }
-      return JSON.parse(stored);
+      return parsed;
     } catch {
       localStorage.removeItem('ss_user');
       localStorage.removeItem('ss_token');
       return null;
     }
+  });
+
+  const [authToken, setAuthToken] = useState(() => {
+    const token = localStorage.getItem('ss_token');
+    if (token && currentUser) {
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      return token;
+    }
+    return null;
   });
 
   const setPage = (target) => {
@@ -70,7 +74,6 @@ function App() {
       '/awareness': 'Cyber Awareness Hub | Breachwyre',
       '/experts': 'Our Team | Breachwyre',
       '/guide': 'Services & How It Works | Breachwyre',
-      '/leaderboard': 'Team Activity | Breachwyre',
       '/legal': 'Privacy Policy & Terms | Breachwyre',
       '/contact': 'Contact | Breachwyre',
       '/login': 'Sign In | Breachwyre',
@@ -112,20 +115,18 @@ function App() {
   };
 
   const renderDashboard = () => {
-    if (!authToken) return <Navigate to="/login" replace />;
+    if (!authToken || !currentUser) return <Navigate to="/login" replace />;
     return (
       <div className="min-h-screen bg-[#f8fafc] font-sans text-zinc-900 flex flex-col">
         <Navbar user={currentUser} onLogout={handleLogout} setPage={setPage} />
-        <main className="flex-1 max-w-6xl mx-auto w-full py-6 px-4 sm:px-6 lg:px-8">
-          {currentUser?.role === 'Victim' && <VictimDashboard user={currentUser} setPage={setPage} />}
-          {currentUser?.role === 'Expert' && <ExpertDashboard user={currentUser} />}
-          {currentUser?.role === 'Admin' && <AdminDashboard user={currentUser} />}
+        <main className="flex-1 min-w-0 max-w-6xl mx-auto w-full py-6 px-4 sm:px-6 lg:px-8">
+          {currentUser.role === 'Client' && <VictimDashboard user={currentUser} setPage={setPage} />}
+          {currentUser.role === 'Specialist' && <ExpertDashboard user={currentUser} />}
+          {currentUser.role === 'Admin' && <AdminDashboard user={currentUser} />}
         </main>
       </div>
     );
   };
-
-  const contentPages = ['privacy', 'about', 'lifecycle'];
 
   return (
     <>
@@ -136,17 +137,12 @@ function App() {
         <Route path="/experts" element={<ExpertsPage setPage={setPage} user={currentUser} onLogout={handleLogout} />} />
         <Route path="/guide" element={<GuidePage setPage={setPage} user={currentUser} onLogout={handleLogout} />} />
         <Route path="/legal" element={<LegalPage setPage={setPage} />} />
-        <Route path="/leaderboard" element={<LeaderboardPage setPage={setPage} />} />
         <Route path="/contact" element={<ContactPage setPage={setPage} />} />
-
-        {contentPages.map((cp) => (
-          <Route key={cp} path={`/${cp}`} element={<ContentPage pageName={cp} setPage={setPage} />} />
-        ))}
 
         <Route
           path="/login"
           element={
-            authToken ? (
+            authToken && currentUser ? (
               <Navigate to="/dashboard" replace />
             ) : (
               <LoginPage setAuthToken={setAuthToken} setCurrentUser={setCurrentUser} setPage={setPage} />
@@ -156,7 +152,7 @@ function App() {
         <Route
           path="/register"
           element={
-            authToken ? (
+            authToken && currentUser ? (
               <Navigate to="/dashboard" replace />
             ) : (
               <RegisterPage setAuthToken={setAuthToken} setCurrentUser={setCurrentUser} setPage={setPage} />

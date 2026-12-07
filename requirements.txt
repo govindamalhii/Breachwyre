@@ -3,10 +3,9 @@ uvicorn
 sqlalchemy
 bcrypt
 pyjwt
-python-multipart
 cryptography
 pydantic
-pyotp
 python-dotenv
 psycopg2-binary
 requests
+python-multipart

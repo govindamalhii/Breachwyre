@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
 import {
@@ -30,16 +30,25 @@ export default function ExpertDashboard({ user }) {
     recommendation: '',
   });
 
-  const fetchCases = () => {
+  const fetchCases = useCallback(() => {
     axios
-      .get(`${API}/expert/incidents`)
+      .get(`${API}/cases/assigned`)
       .then((res) => setCases(Array.isArray(res.data) ? res.data : []))
       .catch((err) => console.error(err));
-  };
+  }, []);
 
   useEffect(() => {
     fetchCases();
-  }, []);
+  }, [fetchCases]);
+
+  useEffect(() => {
+    const hasScanning = cases.some((c) =>
+      (c.attachments || []).some((a) => a.scan_status === 'Scanning...')
+    );
+    if (!hasScanning) return;
+    const timer = setTimeout(fetchCases, 2500);
+    return () => clearTimeout(timer);
+  }, [cases, fetchCases]);
 
   const updateStage = async (caseId, status) => {
     try {
@@ -56,7 +65,7 @@ export default function ExpertDashboard({ user }) {
     if (!findingModalCase) return;
     try {
       await axios.post(`${API}/cases/${findingModalCase.id}/findings`, findingForm);
-      toast.success('Security finding added to case report.');
+      toast.success('Security finding added.');
       setFindingModalCase(null);
       setFindingForm({
         title: '',
@@ -82,12 +91,12 @@ export default function ExpertDashboard({ user }) {
   };
 
   return (
-    <div className="space-y-6 pb-16 md:pb-4">
+    <div className="space-y-6 pb-20 md:pb-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-zinc-950">Specialist Operations Queue</h1>
+          <h1 className="text-2xl font-semibold text-zinc-950">Specialist Queue</h1>
           <p className="text-sm text-zinc-500">
-            {user.team_title || 'Team Specialist'} &bull; {user.expertise}
+            {user.title || 'Team Specialist'} &bull; {user.specialty || 'Cybersecurity'}
           </p>
         </div>
         <button
@@ -98,10 +107,10 @@ export default function ExpertDashboard({ user }) {
         </button>
       </div>
 
-      <div className="grid gap-6">
+      <div className="flex flex-col gap-6 min-w-0 w-full">
         {cases.map((inc) => (
-          <div key={inc.id} className="bg-white rounded-2xl border border-zinc-200 overflow-hidden">
-            <div className="p-6 border-b border-zinc-200 flex flex-col sm:flex-row sm:items-start justify-between gap-3 bg-slate-50/70">
+          <div key={inc.id} className="bg-white rounded-2xl border border-zinc-200 overflow-hidden min-w-0 w-full">
+            <div className="p-5 sm:p-6 border-b border-zinc-200 flex flex-col sm:flex-row sm:items-start justify-between gap-3 bg-slate-50/70">
               <div>
                 <div className="flex flex-wrap items-center gap-2 mb-1">
                   <span className="text-xs font-mono font-semibold text-emerald-700">CASE #{inc.id}</span>
@@ -118,7 +127,7 @@ export default function ExpertDashboard({ user }) {
 
               <div className="flex flex-col sm:items-end gap-2">
                 <div className="flex items-center gap-1.5 text-xs text-zinc-600">
-                  <User className="w-3.5 h-3.5" /> Client: <strong>{inc.reporter?.name || 'Client'}</strong>
+                  <User className="w-3.5 h-3.5" /> Client: <strong>{inc.client?.name || 'Client'}</strong>
                 </div>
                 <select
                   value={inc.status}
@@ -134,7 +143,7 @@ export default function ExpertDashboard({ user }) {
               </div>
             </div>
 
-            <div className="p-6 space-y-5">
+            <div className="p-5 sm:p-6 space-y-5">
               <div>
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500 mb-1.5">
                   Client Request Details
@@ -144,12 +153,11 @@ export default function ExpertDashboard({ user }) {
                 </div>
               </div>
 
-              {/* Pentest / Audit Findings Management */}
               <div>
-                <div className="flex items-center justify-between mb-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                   <h3 className="text-sm font-semibold text-zinc-900 flex items-center gap-1.5">
                     <ShieldAlert className="w-4 h-4 text-emerald-600" />
-                    Logged Findings ({inc.findings?.length || 0}) &bull; Health Score {inc.security_score ?? 100}/100
+                    Findings ({inc.findings?.length || 0}) &bull; Health Score {inc.security_score ?? 100}/100
                   </h3>
                   <button
                     onClick={() => setFindingModalCase(inc)}
@@ -196,7 +204,7 @@ export default function ExpertDashboard({ user }) {
                 )}
               </div>
 
-              <EvidenceViewer evidenceList={inc.evidence} />
+              <EvidenceViewer evidenceList={inc.attachments} />
 
               <div className="pt-4 border-t border-zinc-100 flex flex-wrap justify-between items-center gap-3">
                 <button
@@ -216,7 +224,7 @@ export default function ExpertDashboard({ user }) {
                     onClick={() => updateStage(inc.id, 'Resolved')}
                     className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
-                    <CheckCircle2 className="w-4 h-4" /> Mark Assessment Resolved
+                    <CheckCircle2 className="w-4 h-4" /> Mark Resolved
                   </button>
                 )}
               </div>
@@ -227,13 +235,13 @@ export default function ExpertDashboard({ user }) {
         ))}
 
         {cases.length === 0 && (
-          <div className="text-center py-16 bg-white rounded-2xl border border-zinc-200">
+          <div className="text-center py-16 bg-white rounded-2xl border border-zinc-200 px-6">
             <div className="w-16 h-16 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-center mx-auto mb-4">
               <Target className="w-8 h-8 text-emerald-600" />
             </div>
             <h3 className="text-lg font-semibold text-zinc-950 mb-1">No active cases assigned</h3>
             <p className="text-sm text-zinc-500 max-w-md mx-auto">
-              New client requests matching your specialty will appear here automatically.
+              New client requests assigned to you will appear here automatically.
             </p>
           </div>
         )}
@@ -254,6 +262,7 @@ export default function ExpertDashboard({ user }) {
                 <label className="block text-xs font-semibold text-zinc-700 mb-1">Finding Title</label>
                 <input
                   required
+                  minLength={3}
                   type="text"
                   value={findingForm.title}
                   onChange={(e) => setFindingForm({ ...findingForm, title: e.target.value })}
@@ -286,12 +295,13 @@ export default function ExpertDashboard({ user }) {
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">What was observed</label>
+                <label className="block text-xs font-semibold text-zinc-700 mb-1">Observation</label>
                 <textarea
                   required
+                  minLength={5}
                   value={findingForm.description}
                   onChange={(e) => setFindingForm({ ...findingForm, description: e.target.value })}
-                  placeholder="Plain explanation of the issue and risk..."
+                  placeholder="Clear explanation of the issue and risk..."
                   className="w-full border border-zinc-300 rounded-xl p-3 text-sm h-20"
                 />
               </div>
@@ -299,9 +309,10 @@ export default function ExpertDashboard({ user }) {
                 <label className="block text-xs font-semibold text-zinc-700 mb-1">Recommended Fix</label>
                 <textarea
                   required
+                  minLength={5}
                   value={findingForm.recommendation}
                   onChange={(e) => setFindingForm({ ...findingForm, recommendation: e.target.value })}
-                  placeholder="Clear steps for the client or developer..."
+                  placeholder="Step-by-step fix guidance..."
                   className="w-full border border-zinc-300 rounded-xl p-3 text-sm h-20"
                 />
               </div>

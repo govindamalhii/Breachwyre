@@ -2,7 +2,6 @@
 import { ArrowRight, BookOpen, MessageSquare, SearchCheck, ShieldCheck, Wrench } from 'lucide-react';
 import PublicHeader from '../components/PublicHeader';
 import PublicFooter from '../components/PublicFooter';
-import CookieBanner from '../components/CookieBanner';
 import { API } from '../config';
 
 export default function LandingPage({ setPage, user }) {
@@ -246,7 +245,6 @@ export default function LandingPage({ setPage, user }) {
       </main>
 
       <PublicFooter setPage={setPage} />
-      <CookieBanner setPage={setPage} />
     </div>
   );
 }

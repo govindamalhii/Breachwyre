@@ -2,13 +2,13 @@
 
 import os
 from dotenv import load_dotenv
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, declarative_base
+from sqlalchemy import create_engine, event
+from sqlalchemy.orm import declarative_base, sessionmaker
 
 load_dotenv()
 
 APP_TITLE = "Breachwyre Security Platform API"
-APP_VERSION = "2.0.0"
+APP_VERSION = "2.1.0"
 
 SECRET_KEY = os.getenv("JWT_SECRET_KEY", "breachwyre_dev_secret_change_in_prod")
 if SECRET_KEY in ("fallback_secret_if_env_missing", "breachwyre_dev_secret_change_in_prod"):
@@ -17,18 +17,25 @@ if SECRET_KEY in ("fallback_secret_if_env_missing", "breachwyre_dev_secret_chang
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_HOURS = 24
 UPLOAD_DIR = os.getenv("UPLOAD_DIR", "secure_uploads")
-
-if not os.path.exists(UPLOAD_DIR):
-    os.makedirs(UPLOAD_DIR, exist_ok=True)
+os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 VT_API_KEY = os.getenv("VT_API_KEY", "")
 
 SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./breachwyre.db")
-if SQLALCHEMY_DATABASE_URL.startswith("sqlite"):
+IS_SQLITE = SQLALCHEMY_DATABASE_URL.startswith("sqlite")
+
+if IS_SQLITE:
     engine = create_engine(
         SQLALCHEMY_DATABASE_URL,
         connect_args={"check_same_thread": False},
     )
+
+    @event.listens_for(engine, "connect")
+    def _set_sqlite_pragmas(dbapi_conn, _conn_record):
+        cursor = dbapi_conn.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.close()
 else:
     if SQLALCHEMY_DATABASE_URL.startswith("postgres://"):
         SQLALCHEMY_DATABASE_URL = SQLALCHEMY_DATABASE_URL.replace("postgres://", "postgresql+psycopg2://", 1)

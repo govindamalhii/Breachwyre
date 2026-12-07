@@ -1,4 +1,4 @@
-"""SQLAlchemy ORM models, database dependency, idempotent migrations, and initial lead seeding."""
+"""Normalized SQLAlchemy ORM models, relationships, and clean database initialization."""
 
 import os
 from datetime import datetime
@@ -6,14 +6,13 @@ from sqlalchemy import (
     Boolean,
     Column,
     DateTime,
-    Float,
     ForeignKey,
     Integer,
     String,
     Text,
-    inspect,
-    text,
 )
+from sqlalchemy.orm import relationship
+
 from app.core.config import Base, SessionLocal, engine
 
 
@@ -21,111 +20,155 @@ class User(Base):
     __tablename__ = "users"
 
     id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, index=True)
-    email = Column(String, unique=True, index=True)
-    password_hash = Column(String)
-    role = Column(String, default="Victim")  # Victim (Client), Expert (Team Specialist), Admin (Team Lead)
-    expertise = Column(String, nullable=True)
-    is_verified = Column(Boolean, default=True)
-    cnic_front = Column(String, nullable=True)
-    cnic_back = Column(String, nullable=True)
-    country = Column(String, nullable=True)
-    totp_secret = Column(String, nullable=True)
-    profile_picture = Column(String, nullable=True)
-    background = Column(String, nullable=True)
-    portfolio_url = Column(String, nullable=True)
-    is_email_verified = Column(Boolean, default=True)
-    email_verification_otp = Column(String, nullable=True)
-    team_title = Column(String, nullable=True)
-    is_core_team = Column(Boolean, default=False)
+    name = Column(String(120), nullable=False, index=True)
+    email = Column(String(180), unique=True, nullable=False, index=True)
+    password_hash = Column(String(255), nullable=False)
+    role = Column(String(24), nullable=False, default="Client", index=True)  # Client | Specialist | Admin
+    specialty = Column(String(140), nullable=True)
+    title = Column(String(120), nullable=True)
+    bio = Column(Text, nullable=True)
+    avatar_url = Column(Text, nullable=True)
+    is_approved = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    submitted_requests = relationship(
+        "ServiceRequest",
+        foreign_keys="ServiceRequest.client_id",
+        back_populates="client",
+        cascade="all, delete-orphan",
+    )
+    assigned_requests = relationship(
+        "ServiceRequest",
+        foreign_keys="ServiceRequest.specialist_id",
+        back_populates="specialist",
+    )
 
 
-class Incident(Base):
-    __tablename__ = "incidents"
+class ServiceRequest(Base):
+    __tablename__ = "service_requests"
 
     id = Column(Integer, primary_key=True, index=True)
-    reporter_id = Column(Integer, ForeignKey("users.id"))
-    assigned_expert_id = Column(Integer, ForeignKey("users.id"), nullable=True)
-    title = Column(String, nullable=True)
+    client_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    specialist_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    title = Column(String(180), nullable=False)
+    service_type = Column(String(80), nullable=False, default="Incident Triage")
+    target_scope = Column(String(255), nullable=True)
+    category = Column(String(80), nullable=False, default="General Security")
+    severity = Column(Integer, nullable=False, default=5)
+    status = Column(String(32), nullable=False, default="Submitted", index=True)
     description = Column(Text, nullable=False)
-    category = Column(String, default="General Security")
-    service_type = Column(String, default="Incident Triage")
-    target_scope = Column(String, nullable=True)
-    severity = Column(Integer, default=5)
-    bounty_amount = Column(Float, default=0.0)
-    status = Column(String, default="Submitted")  # Submitted, Triaged, In Progress, Verification, Resolved
-    evidence_summary = Column(Text, nullable=True)
-    ai_summary = Column(Text, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    triage_note = Column(Text, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    client = relationship("User", foreign_keys=[client_id], back_populates="submitted_requests")
+    specialist = relationship("User", foreign_keys=[specialist_id], back_populates="assigned_requests")
+    findings = relationship(
+        "Finding",
+        back_populates="request",
+        cascade="all, delete-orphan",
+        order_by="desc(Finding.created_at)",
+    )
+    attachments = relationship(
+        "Attachment",
+        back_populates="request",
+        cascade="all, delete-orphan",
+        order_by="asc(Attachment.created_at)",
+    )
+    messages = relationship(
+        "CaseMessage",
+        back_populates="request",
+        cascade="all, delete-orphan",
+        order_by="asc(CaseMessage.created_at)",
+    )
+    activity_logs = relationship(
+        "ActivityLog",
+        back_populates="request",
+        cascade="all, delete-orphan",
+        order_by="asc(ActivityLog.created_at)",
+    )
 
 
 class Finding(Base):
     __tablename__ = "findings"
 
     id = Column(Integer, primary_key=True, index=True)
-    incident_id = Column(Integer, ForeignKey("incidents.id"), index=True)
-    author_id = Column(Integer, ForeignKey("users.id"), nullable=True)
-    title = Column(String, nullable=False)
-    severity = Column(String, default="Medium")  # Critical, High, Medium, Low, Info
-    affected_asset = Column(String, nullable=True)
+    request_id = Column(Integer, ForeignKey("service_requests.id", ondelete="CASCADE"), nullable=False, index=True)
+    author_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    title = Column(String(200), nullable=False)
+    severity = Column(String(20), nullable=False, default="Medium")  # Critical | High | Medium | Low | Info
+    affected_asset = Column(String(200), nullable=True)
     description = Column(Text, nullable=False)
     recommendation = Column(Text, nullable=False)
-    status = Column(String, default="Open")  # Open, Fixed, Verified
-    created_at = Column(DateTime, default=datetime.utcnow)
+    status = Column(String(20), nullable=False, default="Open")  # Open | Fixed | Verified
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    request = relationship("ServiceRequest", back_populates="findings")
 
 
-class Evidence(Base):
-    __tablename__ = "evidence"
-
-    id = Column(Integer, primary_key=True, index=True)
-    incident_id = Column(Integer, ForeignKey("incidents.id"), index=True)
-    file_name = Column(String)
-    sha256_hash = Column(String)
-    encrypted_evidence = Column(Text)
-    sandbox_status = Column(String, default="Pending Scan")
-    sandbox_report = Column(Text, nullable=True)
-
-
-class AuditLog(Base):
-    __tablename__ = "audit_logs"
+class Attachment(Base):
+    __tablename__ = "attachments"
 
     id = Column(Integer, primary_key=True, index=True)
-    incident_id = Column(Integer, ForeignKey("incidents.id"), index=True)
-    timestamp = Column(DateTime, default=datetime.utcnow)
-    action = Column(String)
+    request_id = Column(Integer, ForeignKey("service_requests.id", ondelete="CASCADE"), nullable=False, index=True)
+    file_name = Column(String(255), nullable=False)
+    mime_type = Column(String(120), nullable=True)
+    sha256_hash = Column(String(64), nullable=False)
+    content_data = Column(Text, nullable=False)
+    scan_status = Column(String(32), nullable=False, default="Pending")
+    scan_report = Column(Text, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    request = relationship("ServiceRequest", back_populates="attachments")
 
 
-class ContactMessage(Base):
-    __tablename__ = "contact_messages"
-
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String)
-    email = Column(String)
-    message = Column(Text)
-    created_at = Column(DateTime, default=datetime.utcnow)
-
-
-class Message(Base):
-    __tablename__ = "messages"
+class CaseMessage(Base):
+    __tablename__ = "case_messages"
 
     id = Column(Integer, primary_key=True, index=True)
-    incident_id = Column(Integer, ForeignKey("incidents.id"), index=True)
-    sender_id = Column(Integer, ForeignKey("users.id"))
+    request_id = Column(Integer, ForeignKey("service_requests.id", ondelete="CASCADE"), nullable=False, index=True)
+    sender_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    message_type = Column(String(16), nullable=False, default="text")  # text | image
     content = Column(Text, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    is_read = Column(Boolean, default=False)
+    is_read = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    request = relationship("ServiceRequest", back_populates="messages")
+    sender = relationship("User")
+
+
+class ActivityLog(Base):
+    __tablename__ = "activity_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    request_id = Column(Integer, ForeignKey("service_requests.id", ondelete="CASCADE"), nullable=False, index=True)
+    actor_name = Column(String(120), nullable=True)
+    action = Column(String(500), nullable=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    request = relationship("ServiceRequest", back_populates="activity_logs")
 
 
 class AwarenessProgress(Base):
     __tablename__ = "awareness_progress"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
-    session_key = Column(String, nullable=True, index=True)
-    module_id = Column(String, nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
+    session_key = Column(String(80), nullable=True, index=True)
+    module_id = Column(String(60), nullable=False)
     selected_option = Column(Integer, nullable=False)
-    is_correct = Column(Boolean, default=False)
-    completed_at = Column(DateTime, default=datetime.utcnow)
+    is_correct = Column(Boolean, nullable=False, default=False)
+    completed_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+class ContactMessage(Base):
+    __tablename__ = "contact_messages"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(120), nullable=False)
+    email = Column(String(180), nullable=False)
+    message = Column(Text, nullable=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
 
 def get_db():
@@ -136,56 +179,11 @@ def get_db():
         db.close()
 
 
-def run_migrations() -> None:
-    """Ensure all tables and newly added columns exist cleanly across SQLite and PostgreSQL."""
-    Base.metadata.create_all(bind=engine)
-    inspector = inspect(engine)
-
-    user_cols = {c["name"] for c in inspector.get_columns("users")} if inspector.has_table("users") else set()
-    incident_cols = {c["name"] for c in inspector.get_columns("incidents")} if inspector.has_table("incidents") else set()
-
-    migrations = []
-    user_additions = [
-        ("profile_picture", "VARCHAR"),
-        ("background", "VARCHAR"),
-        ("portfolio_url", "VARCHAR"),
-        ("is_email_verified", "BOOLEAN DEFAULT TRUE"),
-        ("email_verification_otp", "VARCHAR"),
-        ("team_title", "VARCHAR"),
-        ("is_core_team", "BOOLEAN DEFAULT FALSE"),
-    ]
-    for col, col_type in user_additions:
-        if col not in user_cols:
-            migrations.append(f"ALTER TABLE users ADD COLUMN {col} {col_type}")
-
-    incident_additions = [
-        ("title", "VARCHAR"),
-        ("bounty_amount", "FLOAT DEFAULT 0.0"),
-        ("service_type", "VARCHAR DEFAULT 'Incident Triage'"),
-        ("target_scope", "VARCHAR"),
-        ("evidence_summary", "TEXT"),
-        ("ai_summary", "TEXT"),
-    ]
-    for col, col_type in incident_additions:
-        if col not in incident_cols:
-            migrations.append(f"ALTER TABLE incidents ADD COLUMN {col} {col_type}")
-
-    if not migrations:
-        return
-
-    with engine.connect() as conn:
-        for stmt in migrations:
-            try:
-                conn.execute(text(stmt))
-                conn.commit()
-            except Exception:
-                conn.rollback()
-
-
-def seed_core_team() -> None:
-    """Ensure the primary Team Lead account exists so team members can be added from Admin."""
+def init_database() -> None:
+    """Create all normalized tables cleanly and ensure the primary Team Lead exists."""
     from app.core.security import hash_password
 
+    Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
         admin_pwd = os.getenv("ADMIN_INIT_PWD", "AdminSecure#2026!Breach")
@@ -197,18 +195,15 @@ def seed_core_team() -> None:
                     email="admin@breachwyre.com",
                     password_hash=hash_password(admin_pwd),
                     role="Admin",
-                    expertise="Security Architecture & Incident Coordination",
-                    team_title="Project Lead",
-                    background="Leads the Breachwyre team, reviews specialist accounts, and coordinates service requests.",
-                    country="Pakistan",
-                    is_verified=True,
-                    is_email_verified=True,
-                    is_core_team=True,
+                    specialty="Security Architecture & Incident Coordination",
+                    title="Team Lead",
+                    bio="Leads the Breachwyre security team, manages member approvals, and coordinates service requests.",
+                    is_approved=True,
                 )
             )
             db.commit()
     except Exception as exc:
-        print(f"Initial lead setup deferred: {exc}")
+        print(f"Database init warning: {exc}")
         db.rollback()
     finally:
         db.close()

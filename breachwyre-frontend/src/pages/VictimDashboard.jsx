@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
 import {
@@ -61,25 +61,35 @@ export default function VictimDashboard({ user, setPage }) {
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const fetchCases = () => {
+  const fetchCases = useCallback(() => {
     axios
-      .get(`${API}/my-incidents`)
+      .get(`${API}/cases/my`)
       .then((res) => setCases(Array.isArray(res.data) ? res.data : []))
       .catch((err) => console.error(err));
-  };
+  }, []);
 
   useEffect(() => {
     fetchCases();
-  }, []);
+  }, [fetchCases]);
+
+  // Auto-refresh while any attachment background check is still running
+  useEffect(() => {
+    const hasScanning = cases.some((c) =>
+      (c.attachments || []).some((a) => a.scan_status === 'Scanning...')
+    );
+    if (!hasScanning) return;
+    const timer = setTimeout(fetchCases, 2500);
+    return () => clearTimeout(timer);
+  }, [cases, fetchCases]);
 
   const submitPayload = async (evidenceContent, fileName) => {
     try {
       const payload = {
         title: title.trim() || undefined,
-        description: desc,
+        description: desc.trim(),
         service_type: serviceType,
         target_scope: targetScope.trim() || undefined,
-        fileName: fileName || 'request-notes.txt',
+        fileName: fileName || undefined,
         evidenceContent: evidenceContent || '',
       };
       await axios.post(`${API}/cases`, payload);
@@ -99,6 +109,15 @@ export default function VictimDashboard({ user, setPage }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (desc.trim().length < 5) {
+      toast.error('Please enter at least 5 characters in the description.');
+      return;
+    }
+    if (file && file.size > 5 * 1024 * 1024) {
+      toast.error('Attachment size must be 5MB or smaller.');
+      return;
+    }
+
     setLoading(true);
     if (file) {
       const reader = new FileReader();
@@ -109,7 +128,7 @@ export default function VictimDashboard({ user, setPage }) {
       };
       reader.readAsDataURL(file);
     } else {
-      submitPayload('', 'notes.txt');
+      submitPayload('', '');
     }
   };
 
@@ -183,11 +202,11 @@ export default function VictimDashboard({ user, setPage }) {
       </div>
 
       {/* Cases */}
-      <div className="grid gap-5">
+      <div className="flex flex-col gap-5 min-w-0 w-full">
         {cases.map((inc) => {
           const currentStageIdx = Math.max(0, STAGES.indexOf(inc.status));
           return (
-            <div key={inc.id} className="bg-white rounded-2xl border border-zinc-200 p-5 sm:p-6 space-y-5">
+            <div key={inc.id} className="bg-white rounded-2xl border border-zinc-200 p-4 sm:p-6 space-y-5 min-w-0 w-full overflow-hidden">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2 mb-1">
@@ -209,8 +228,8 @@ export default function VictimDashboard({ user, setPage }) {
                 </div>
               </div>
 
-              <div className="bg-slate-50 border border-zinc-200 rounded-xl p-3.5">
-                <div className="flex items-center justify-between gap-2 overflow-x-auto">
+              <div className="bg-slate-50 border border-zinc-200 rounded-xl p-3.5 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   {STAGES.map((stage, i) => {
                     const done = i <= currentStageIdx;
                     return (
@@ -235,11 +254,11 @@ export default function VictimDashboard({ user, setPage }) {
               <div className="bg-slate-50 rounded-xl p-4 border border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <p className="text-sm text-zinc-700">
                   <strong>Assigned Specialist:</strong>{' '}
-                  {inc.assignedExpert ? (
+                  {inc.specialist ? (
                     <span>
-                      {inc.assignedExpert.name}{' '}
+                      {inc.specialist.name}{' '}
                       <span className="text-zinc-500 text-xs">
-                        ({inc.assignedExpert.team_title || inc.assignedExpert.expertise})
+                        ({inc.specialist.title || inc.specialist.specialty})
                       </span>
                     </span>
                   ) : (
@@ -297,17 +316,20 @@ export default function VictimDashboard({ user, setPage }) {
                 )}
               </div>
 
-              <EvidenceViewer evidenceList={inc.evidence} />
+              <EvidenceViewer evidenceList={inc.attachments} />
 
-              {inc.audit_logs && inc.audit_logs.length > 0 && (
+              {inc.activity_logs && inc.activity_logs.length > 0 && (
                 <div className="pt-2">
                   <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-500 mb-2">Case Timeline</h4>
                   <div className="space-y-1.5 bg-slate-50 border border-zinc-200 rounded-xl p-3.5">
-                    {inc.audit_logs.map((log, idx) => (
+                    {inc.activity_logs.map((log, idx) => (
                       <div key={idx} className="flex items-start justify-between gap-3 text-xs">
                         <span className="text-zinc-700 flex items-start gap-1.5">
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                          {log.action}
+                          <span>
+                            {log.actor ? <strong className="font-medium">{log.actor}: </strong> : null}
+                            {log.action}
+                          </span>
                         </span>
                         <span className="text-[11px] font-mono text-zinc-400 shrink-0">
                           {new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -415,6 +437,7 @@ export default function VictimDashboard({ user, setPage }) {
                 <label className="block text-xs font-semibold text-zinc-700 mb-1">Description</label>
                 <textarea
                   required
+                  minLength={5}
                   value={desc}
                   onChange={(e) => setDesc(e.target.value)}
                   className="w-full border border-zinc-300 rounded-xl p-3 text-sm h-28 focus:ring-2 focus:ring-emerald-500 outline-none"
@@ -423,7 +446,7 @@ export default function VictimDashboard({ user, setPage }) {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Attach File or Screenshot (optional)</label>
+                <label className="block text-xs font-semibold text-zinc-700 mb-1">Attach File or Screenshot (optional, max 5MB)</label>
                 <input
                   type="file"
                   onChange={(e) => setFile(e.target.files[0])}
