@@ -10,6 +10,8 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    inspect,
+    text,
 )
 from sqlalchemy.orm import relationship
 
@@ -179,11 +181,67 @@ def get_db():
         db.close()
 
 
+def _upgrade_legacy_users_table() -> None:
+    """Safely add redesigned columns on existing SQLite/PostgreSQL databases and migrate legacy fields."""
+    inspector = inspect(engine)
+    if not inspector.has_table("users"):
+        return
+
+    existing_cols = {c["name"] for c in inspector.get_columns("users")}
+    additions = [
+        ("specialty", "VARCHAR(140)"),
+        ("title", "VARCHAR(120)"),
+        ("bio", "TEXT"),
+        ("avatar_url", "TEXT"),
+        ("is_approved", "BOOLEAN NOT NULL DEFAULT TRUE"),
+        ("created_at", "TIMESTAMP"),
+    ]
+
+    with engine.connect() as conn:
+        for col, col_type in additions:
+            if col not in existing_cols:
+                try:
+                    conn.execute(text(f"ALTER TABLE users ADD COLUMN {col} {col_type}"))
+                    conn.commit()
+                except Exception as exc:
+                    print(f"Column add skipped ({col}): {exc}")
+                    conn.rollback()
+
+        # Copy legacy values into new columns if upgrading an older database
+        copy_updates = []
+        if "expertise" in existing_cols:
+            copy_updates.append("UPDATE users SET specialty = COALESCE(specialty, expertise)")
+        if "team_title" in existing_cols:
+            copy_updates.append("UPDATE users SET title = COALESCE(title, team_title)")
+        if "background" in existing_cols:
+            copy_updates.append("UPDATE users SET bio = COALESCE(bio, background)")
+        if "profile_picture" in existing_cols:
+            copy_updates.append("UPDATE users SET avatar_url = COALESCE(avatar_url, profile_picture)")
+        if "is_verified" in existing_cols:
+            copy_updates.append("UPDATE users SET is_approved = is_verified WHERE is_verified IS NOT NULL")
+
+        copy_updates.extend(
+            [
+                "UPDATE users SET role = 'Specialist' WHERE role = 'Expert'",
+                "UPDATE users SET role = 'Client' WHERE role IN ('Victim', 'Intern')",
+                "UPDATE users SET created_at = CURRENT_TIMESTAMP WHERE created_at IS NULL",
+            ]
+        )
+
+        for stmt in copy_updates:
+            try:
+                conn.execute(text(stmt))
+                conn.commit()
+            except Exception:
+                conn.rollback()
+
+
 def init_database() -> None:
     """Create all normalized tables cleanly and ensure the primary Team Lead exists."""
     from app.core.security import hash_password
 
     Base.metadata.create_all(bind=engine)
+    _upgrade_legacy_users_table()
     db = SessionLocal()
     try:
         admin_pwd = os.getenv("ADMIN_INIT_PWD", "AdminSecure#2026!Breach")
