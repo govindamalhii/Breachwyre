@@ -13,10 +13,12 @@ venv/
 env/
 .venv/
 
-# Database
+# Database & Object Storage
 *.sqlite3
 *.db
 secure_uploads/
+evidence_objects/
+.pytest_cache/
 
 # OS Files
 .DS_Store

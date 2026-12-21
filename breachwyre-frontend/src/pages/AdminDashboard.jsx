@@ -18,10 +18,13 @@ import {
 import { API, resolveMediaUrl } from '../config';
 import SeverityBadge from '../components/SeverityBadge';
 
-export default function AdminDashboard() {
+export default function AdminDashboard({ readOnlyAuditor = false }) {
   const [stats, setStats] = useState(null);
   const [cases, setCases] = useState([]);
   const [activityLogs, setActivityLogs] = useState([]);
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [auditChainValid, setAuditChainValid] = useState(null);
+  const [scopes, setScopes] = useState([]);
   const [teamMembers, setTeamMembers] = useState([]);
   const [activeView, setActiveView] = useState('cases');
   const [loading, setLoading] = useState(false);
@@ -42,16 +45,22 @@ export default function AdminDashboard() {
   const fetchAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [s, c, logs, tm] = await Promise.all([
+      const [s, c, logs, tm, sc, aud, audVerify] = await Promise.all([
         axios.get(`${API}/admin/stats`),
         axios.get(`${API}/admin/cases`),
         axios.get(`${API}/admin/activity`),
         axios.get(`${API}/admin/team`),
+        axios.get(`${API}/scopes`),
+        axios.get(`${API}/audit-logs`),
+        axios.get(`${API}/audit-logs/verify`),
       ]);
       setStats(s.data);
       setCases(c.data || []);
       setActivityLogs(logs.data || []);
       setTeamMembers(tm.data || []);
+      setScopes(sc.data || []);
+      setAuditLogs(aud.data || []);
+      setAuditChainValid(audVerify.data);
     } catch (e) {
       console.error('Admin sync error:', e);
     } finally {
@@ -73,6 +82,16 @@ export default function AdminDashboard() {
       fetchAll();
     } catch (e) {
       toast.error(e.response?.data?.detail || 'Failed to assign case.');
+    }
+  };
+
+  const approveScope = async (scopeId) => {
+    try {
+      await axios.post(`${API}/scopes/${scopeId}/approve`);
+      toast.success('Scope attestation approved!');
+      fetchAll();
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Failed to approve scope.');
     }
   };
 
@@ -211,9 +230,10 @@ export default function AdminDashboard() {
       <div className="flex flex-wrap bg-zinc-100 rounded-xl p-1 w-fit border border-zinc-200 gap-1">
         {[
           { id: 'cases', label: `All Cases (${cases.length})` },
+          { id: 'scopes', label: `Scope Attestations (${scopes.length})` },
           { id: 'team', label: `Team Roster (${teamMembers.length})` },
           { id: 'approvals', label: `Approvals (${pendingApprovals.length})` },
-          { id: 'activity', label: `Activity (${activityLogs.length})` },
+          { id: 'activity', label: `Audit Logs (${auditLogs.length})` },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -259,9 +279,10 @@ export default function AdminDashboard() {
                 <div className="flex items-center gap-2">
                   <label className="text-xs text-zinc-500">Assigned:</label>
                   <select
+                    disabled={readOnlyAuditor}
                     value={c.specialist?.id || ''}
                     onChange={(e) => assignCase(c.id, e.target.value)}
-                    className="text-xs font-medium px-3 py-2 border border-zinc-300 rounded-xl bg-white text-zinc-900"
+                    className="text-xs font-medium px-3 py-2 border border-zinc-300 rounded-xl bg-white text-zinc-900 disabled:opacity-60"
                   >
                     <option value="">Unassigned</option>
                     {teamMembers
@@ -393,27 +414,90 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {activeView === 'activity' && (
+      {activeView === 'scopes' && (
         <div className="bg-white rounded-2xl border border-zinc-200 overflow-hidden">
-          <div className="px-6 py-4 border-b border-zinc-200 bg-slate-50 flex items-center gap-2">
-            <Activity className="w-4 h-4 text-emerald-600" />
-            <h2 className="font-semibold text-zinc-900">Case Activity Log</h2>
+          <div className="px-6 py-4 border-b border-zinc-200 bg-slate-50 flex items-center justify-between">
+            <h2 className="font-semibold text-zinc-900">Target Ownership &amp; Scope Attestations</h2>
+            <span className="text-xs text-zinc-500">{scopes.length} total</span>
           </div>
           <div className="divide-y divide-zinc-100">
-            {activityLogs.map((log) => (
-              <div key={log.id} className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            {scopes.map((sc) => (
+              <div key={sc.id} className="p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                  <span className="font-mono text-emerald-700 font-semibold mr-2">CASE #{log.request_id}</span>
-                  <span className="text-zinc-800">
-                    {log.actor ? <strong>{log.actor}: </strong> : null}
-                    {log.action}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
+                    <span className="text-xs font-mono font-semibold text-zinc-500">SCOPE #{sc.id}</span>
+                    <span
+                      className={`px-2 py-0.5 rounded text-xs font-medium border ${
+                        sc.revoked
+                          ? 'bg-red-50 text-red-700 border-red-200'
+                          : sc.operator_approved
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-amber-50 text-amber-800 border-amber-200'
+                      }`}
+                    >
+                      {sc.revoked ? 'Revoked' : sc.operator_approved ? 'Operator Approved' : 'Pending Approval'}
+                    </span>
+                  </div>
+                  <p className="text-sm font-semibold text-zinc-950">{sc.target_identifier}</p>
+                  <p className="text-xs text-zinc-500 mt-0.5">
+                    Domains: {(sc.allowed_domains || []).join(', ') || 'None'} &bull; IPs:{' '}
+                    {(sc.allowed_ips || []).join(', ') || 'None'}
+                  </p>
+                  <p className="text-xs text-zinc-500 mt-0.5">
+                    Expires: {new Date(sc.expires_at).toLocaleString()} &bull; Proof: {sc.ownership_proof_note}
+                  </p>
                 </div>
-                <span className="font-mono text-zinc-400 shrink-0">{new Date(log.timestamp).toLocaleString()}</span>
+                {!readOnlyAuditor && !sc.operator_approved && !sc.revoked && (
+                  <button
+                    onClick={() => approveScope(sc.id)}
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl cursor-pointer shrink-0"
+                  >
+                    Approve Scope
+                  </button>
+                )}
               </div>
             ))}
-            {activityLogs.length === 0 && (
-              <div className="px-6 py-12 text-center text-sm text-zinc-400">No activity recorded yet.</div>
+            {scopes.length === 0 && (
+              <div className="px-6 py-12 text-center text-sm text-zinc-400">No scope attestations submitted yet.</div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {activeView === 'activity' && (
+        <div className="bg-white rounded-2xl border border-zinc-200 overflow-hidden">
+          <div className="px-6 py-4 border-b border-zinc-200 bg-slate-50 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Activity className="w-4 h-4 text-emerald-600" />
+              <h2 className="font-semibold text-zinc-900">Append-Only Security Audit Log</h2>
+            </div>
+            {auditChainValid && (
+              <span
+                className={`text-xs font-mono px-2.5 py-1 rounded-lg border ${
+                  auditChainValid.valid
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-red-50 text-red-700 border-red-200'
+                }`}
+              >
+                Hash Chain: {auditChainValid.valid ? `VERIFIED (${auditChainValid.checked} rows)` : 'BROKEN'}
+              </span>
+            )}
+          </div>
+          <div className="divide-y divide-zinc-100">
+            {auditLogs.map((log) => (
+              <div key={log.id} className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div>
+                  <span className="font-mono text-emerald-700 font-semibold mr-2">{log.action}</span>
+                  <span className="text-zinc-800">
+                    {log.actor_email ? <strong>{log.actor_email} ({log.actor_role}) </strong> : null}
+                    on {log.resource_type}#{log.resource_id || '-'} from {log.ip_address}
+                  </span>
+                </div>
+                <span className="font-mono text-zinc-400 shrink-0">{new Date(log.created_at).toLocaleString()}</span>
+              </div>
+            ))}
+            {auditLogs.length === 0 && activityLogs.length === 0 && (
+              <div className="px-6 py-12 text-center text-sm text-zinc-400">No audit records yet.</div>
             )}
           </div>
         </div>

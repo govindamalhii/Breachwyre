@@ -51,20 +51,35 @@ const FINDING_BADGE = {
 
 export default function VictimDashboard({ user, setPage }) {
   const [cases, setCases] = useState([]);
+  const [scopes, setScopes] = useState([]);
   const [showModal, setShowModal] = useState(false);
+  const [showScopeModal, setShowScopeModal] = useState(false);
   const [activeChat, setActiveChat] = useState(null);
 
   const [serviceType, setServiceType] = useState('Web & App Pentest');
   const [title, setTitle] = useState('');
+  const [scopeAttestationId, setScopeAttestationId] = useState('');
   const [targetScope, setTargetScope] = useState('');
   const [desc, setDesc] = useState('');
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState(false);
 
+  const [scopeForm, setScopeForm] = useState({
+    target_identifier: '',
+    allowed_domains: '',
+    allowed_ips: '',
+    ownership_proof_note: '',
+    expires_at: '',
+    attested_by_requester: false,
+  });
+
   const fetchCases = useCallback(() => {
-    axios
-      .get(`${API}/cases/my`)
-      .then((res) => setCases(Array.isArray(res.data) ? res.data : []))
+    Promise.all([axios.get(`${API}/cases/my`), axios.get(`${API}/scopes`)])
+      .then(([casesRes, scopesRes]) => {
+        setCases(Array.isArray(casesRes.data) ? casesRes.data : []);
+        const scopeList = Array.isArray(scopesRes.data) ? scopesRes.data : [];
+        setScopes(scopeList);
+      })
       .catch((err) => console.error(err));
   }, []);
 
@@ -82,13 +97,16 @@ export default function VictimDashboard({ user, setPage }) {
     return () => clearTimeout(timer);
   }, [cases, fetchCases]);
 
+  const approvedScopes = scopes.filter((s) => s.operator_approved && !s.revoked && !s.is_expired);
+
   const submitPayload = async (evidenceContent, fileName) => {
     try {
       const payload = {
         title: title.trim() || undefined,
         description: desc.trim(),
         service_type: serviceType,
-        target_scope: targetScope.trim() || undefined,
+        scope_attestation_id: Number(scopeAttestationId),
+        target_scope: targetScope.trim(),
         fileName: fileName || undefined,
         evidenceContent: evidenceContent || '',
       };
@@ -96,6 +114,7 @@ export default function VictimDashboard({ user, setPage }) {
       toast.success('Request submitted!');
       setShowModal(false);
       setTitle('');
+      setScopeAttestationId('');
       setTargetScope('');
       setDesc('');
       setFile(null);
@@ -107,8 +126,47 @@ export default function VictimDashboard({ user, setPage }) {
     }
   };
 
+  const handleCreateScope = async (e) => {
+    e.preventDefault();
+    try {
+      const domains = scopeForm.allowed_domains
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const ips = scopeForm.allowed_ips
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      await axios.post(`${API}/scopes`, {
+        target_identifier: scopeForm.target_identifier.trim(),
+        allowed_domains: domains,
+        allowed_ips: ips,
+        ownership_proof_note: scopeForm.ownership_proof_note.trim(),
+        expires_at: new Date(scopeForm.expires_at).toISOString(),
+        attested_by_requester: scopeForm.attested_by_requester,
+      });
+      toast.success('Scope attestation submitted for operator approval.');
+      setShowScopeModal(false);
+      setScopeForm({
+        target_identifier: '',
+        allowed_domains: '',
+        allowed_ips: '',
+        ownership_proof_note: '',
+        expires_at: '',
+        attested_by_requester: false,
+      });
+      fetchCases();
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Failed to create scope attestation.');
+    }
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (!scopeAttestationId || !targetScope.trim()) {
+      toast.error('Select an operator-approved scope attestation and target scope.');
+      return;
+    }
     if (desc.trim().length < 5) {
       toast.error('Please enter at least 5 characters in the description.');
       return;
@@ -158,6 +216,12 @@ export default function VictimDashboard({ user, setPage }) {
             title="Refresh"
           >
             <RefreshCw className="w-4 h-4 text-zinc-600" />
+          </button>
+          <button
+            onClick={() => setShowScopeModal(true)}
+            className="flex items-center gap-1.5 px-4 py-2.5 bg-white border border-zinc-300 text-zinc-900 rounded-xl text-sm font-medium hover:bg-zinc-50 cursor-pointer"
+          >
+            Attest Scope
           </button>
           <button
             onClick={() => setShowModal(true)}
@@ -378,6 +442,88 @@ export default function VictimDashboard({ user, setPage }) {
         )}
       </div>
 
+      {/* Scope Attestation Modal */}
+      {showScopeModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowScopeModal(false)}>
+          <div className="bg-white rounded-2xl p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-zinc-950">Target Ownership &amp; Scope Attestation</h3>
+              <button onClick={() => setShowScopeModal(false)} className="p-1 text-zinc-400 hover:text-zinc-700 cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateScope} className="space-y-3.5 text-sm">
+              <div>
+                <label className="block text-xs font-semibold text-zinc-700 mb-1">Target Identifier</label>
+                <input
+                  required
+                  value={scopeForm.target_identifier}
+                  onChange={(e) => setScopeForm({ ...scopeForm, target_identifier: e.target.value })}
+                  placeholder="e.g. staging.example.com"
+                  className="w-full border border-zinc-300 rounded-xl px-3.5 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-zinc-700 mb-1">Allowlisted Domains (comma-separated)</label>
+                <input
+                  value={scopeForm.allowed_domains}
+                  onChange={(e) => setScopeForm({ ...scopeForm, allowed_domains: e.target.value })}
+                  placeholder="staging.example.com, api.example.com"
+                  className="w-full border border-zinc-300 rounded-xl px-3.5 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-zinc-700 mb-1">Allowlisted Public IPs / CIDRs (comma-separated)</label>
+                <input
+                  value={scopeForm.allowed_ips}
+                  onChange={(e) => setScopeForm({ ...scopeForm, allowed_ips: e.target.value })}
+                  placeholder="203.0.113.10/32"
+                  className="w-full border border-zinc-300 rounded-xl px-3.5 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-zinc-700 mb-1">Authorization Expiration</label>
+                <input
+                  type="datetime-local"
+                  required
+                  value={scopeForm.expires_at}
+                  onChange={(e) => setScopeForm({ ...scopeForm, expires_at: e.target.value })}
+                  className="w-full border border-zinc-300 rounded-xl px-3.5 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-zinc-700 mb-1">Ownership / Authorization Proof Reference</label>
+                <textarea
+                  required
+                  minLength={8}
+                  value={scopeForm.ownership_proof_note}
+                  onChange={(e) => setScopeForm({ ...scopeForm, ownership_proof_note: e.target.value })}
+                  placeholder="DNS TXT record ID, signed Rules of Engagement reference, or owner statement..."
+                  className="w-full border border-zinc-300 rounded-xl p-3 text-sm h-20"
+                />
+              </div>
+              <label className="flex items-start gap-2 text-xs text-zinc-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={scopeForm.attested_by_requester}
+                  onChange={(e) => setScopeForm({ ...scopeForm, attested_by_requester: e.target.checked })}
+                  className="mt-0.5 rounded border-zinc-300"
+                />
+                <span>I attest that I own or hold explicit written authorization for every target in this allowlist.</span>
+              </label>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setShowScopeModal(false)} className="px-4 py-2 text-zinc-600 rounded-xl">
+                  Cancel
+                </button>
+                <button type="submit" className="px-5 py-2 bg-zinc-950 text-white rounded-xl font-medium cursor-pointer">
+                  Submit Attestation
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* New Request Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowModal(false)}>
@@ -423,12 +569,42 @@ export default function VictimDashboard({ user, setPage }) {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Target Website / Scope (optional)</label>
+                <label className="block text-xs font-semibold text-zinc-700 mb-1">Approved Scope Attestation</label>
+                <select
+                  required
+                  value={scopeAttestationId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setScopeAttestationId(id);
+                    const found = approvedScopes.find((s) => String(s.id) === id);
+                    if (found && !targetScope) {
+                      setTargetScope(found.allowed_domains?.[0] || found.allowed_ips?.[0] || found.target_identifier);
+                    }
+                  }}
+                  className="w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-emerald-500 outline-none"
+                >
+                  <option value="">Select an approved scope attestation...</option>
+                  {approvedScopes.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      #{s.id} {s.target_identifier} (expires {new Date(s.expires_at).toLocaleDateString()})
+                    </option>
+                  ))}
+                </select>
+                {approvedScopes.length === 0 && (
+                  <p className="text-[11px] text-amber-700 mt-1">
+                    No active approved scopes yet. Click &ldquo;Attest Scope&rdquo; first and wait for admin approval.
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-zinc-700 mb-1">Target Website / IP (must match allowlist)</label>
                 <input
                   type="text"
+                  required
                   value={targetScope}
                   onChange={(e) => setTargetScope(e.target.value)}
-                  placeholder="e.g. https://staging.example.com"
+                  placeholder="e.g. staging.example.com"
                   className="w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
                 />
               </div>

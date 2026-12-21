@@ -140,21 +140,16 @@ def calculate_security_score(findings: list) -> int:
 
 
 def scan_attachment_background(attachment_id: int) -> None:
-    """Check attachment SHA-256 hash and extracted IPv4 indicators reusing SessionLocal()."""
+    """Check attachment SHA-256 hash and extracted IPv4 indicators from isolated object storage."""
+    from app.services.storage import load_evidence_bytes
+
     db = SessionLocal()
     try:
         att = db.query(Attachment).filter(Attachment.id == attachment_id).first()
         if not att:
             return
 
-        raw_content = att.content_data or ""
-        if raw_content.startswith("data:") and "," in raw_content:
-            try:
-                raw_bytes = base64.b64decode(raw_content.split(",", 1)[1])
-            except Exception:
-                raw_bytes = raw_content.encode("utf-8", errors="ignore")
-        else:
-            raw_bytes = raw_content.encode("utf-8", errors="ignore")
+        raw_bytes = load_evidence_bytes(att)
 
         file_hash = hashlib.sha256(raw_bytes).hexdigest()
         req = db.query(ServiceRequest).filter(ServiceRequest.id == att.request_id).first()

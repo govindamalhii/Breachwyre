@@ -17,7 +17,15 @@ import ContactPage from './pages/ContactPage';
 
 import Navbar from './components/Navbar';
 
-const VALID_ROLES = new Set(['Client', 'Specialist', 'Admin']);
+const VALID_ROLES = new Set(['requester', 'responder', 'admin', 'auditor', 'Client', 'Specialist', 'Admin']);
+
+const normalizeRole = (role) => {
+  const r = String(role || '').trim().toLowerCase();
+  if (r === 'admin' || r === 'team lead') return 'admin';
+  if (r === 'responder' || r === 'specialist' || r === 'expert') return 'responder';
+  if (r === 'auditor') return 'auditor';
+  return 'requester';
+};
 
 function App() {
   const navigate = useNavigate();
@@ -90,7 +98,7 @@ function App() {
       (err) => {
         const url = err.config?.url || '';
         const isAuthRoute = url.includes('/auth/login') || url.includes('/auth/register');
-        if (!isAuthRoute && !loggedOut && err.response && (err.response.status === 401 || err.response.status === 403)) {
+        if (!isAuthRoute && !loggedOut && err.response && err.response.status === 401) {
           loggedOut = true;
           localStorage.removeItem('ss_token');
           localStorage.removeItem('ss_user');
@@ -116,13 +124,16 @@ function App() {
 
   const renderDashboard = () => {
     if (!authToken || !currentUser) return <Navigate to="/login" replace />;
+    const canonicalRole = normalizeRole(currentUser.role);
     return (
       <div className="min-h-screen bg-[#f8fafc] font-sans text-zinc-900 flex flex-col">
         <Navbar user={currentUser} onLogout={handleLogout} setPage={setPage} />
         <main className="flex-1 min-w-0 max-w-6xl mx-auto w-full py-6 px-4 sm:px-6 lg:px-8">
-          {currentUser.role === 'Client' && <VictimDashboard user={currentUser} setPage={setPage} />}
-          {currentUser.role === 'Specialist' && <ExpertDashboard user={currentUser} />}
-          {currentUser.role === 'Admin' && <AdminDashboard user={currentUser} />}
+          {canonicalRole === 'requester' && <VictimDashboard user={currentUser} setPage={setPage} />}
+          {canonicalRole === 'responder' && <ExpertDashboard user={currentUser} />}
+          {(canonicalRole === 'admin' || canonicalRole === 'auditor') && (
+            <AdminDashboard user={currentUser} readOnlyAuditor={canonicalRole === 'auditor'} />
+          )}
         </main>
       </div>
     );

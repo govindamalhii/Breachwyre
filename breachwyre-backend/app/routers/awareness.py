@@ -1,25 +1,22 @@
-"""Cyber Awareness Lab, checklists, and live plain-language CISA threat advisories."""
+"""Cyber Awareness Lab, checklists, and resilient CISA KEV threat advisories."""
 
-import time
 from typing import Optional
-import requests
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from sqlalchemy.orm import Session
 
-from app.core.security import get_optional_user
-from app.models.database import AwarenessProgress, get_db
+from app.core.security import extract_bearer_token, get_current_user, get_optional_user, require_roles
+from app.models.database import AwarenessProgress, ThreatFeedState, get_db
 from app.schemas.schemas import AwarenessSubmitRequest
+from app.services.audit import record_audit_event
 from app.services.awareness import (
     AWARENESS_MODULES,
     HYGIENE_CHECKLISTS,
-    enrich_cve_plain_language,
     evaluate_module_answer,
     get_public_modules,
 )
+from app.services.threat_intel import get_threat_intel_feed, ingest_cisa_kev, reset_memory_cache
 
 router = APIRouter(prefix="/api", tags=["Awareness & Threat Intel"])
-
-THREAT_CACHE = {"data": [], "timestamp": 0.0}
 
 
 @router.get("/awareness/modules")
@@ -99,39 +96,46 @@ def submit_awareness_answer(
 
 
 @router.get("/threat-intel")
-def get_threat_intel():
-    global THREAT_CACHE
-    if time.time() - THREAT_CACHE["timestamp"] < 3600 and len(THREAT_CACHE["data"]) > 0:
-        return THREAT_CACHE["data"]
+def get_threat_intel(response: Response, limit: int = 8, db: Session = Depends(get_db)):
+    capped = max(1, min(limit, 25))
+    items, source = get_threat_intel_feed(db, limit=capped)
+    response.headers["X-Threat-Feed-Status"] = source
+    return items
 
-    try:
-        headers = {"User-Agent": "Breachwyre-Security-Platform/2.0"}
-        r = requests.get(
-            "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
-            headers=headers,
-            timeout=5,
-        )
-        if r.status_code == 200:
-            vulns = r.json().get("vulnerabilities", [])
-            recent = sorted(vulns, key=lambda x: x.get("dateAdded", ""), reverse=True)[:8]
-            results = [
-                enrich_cve_plain_language(
-                    v.get("cveID", "CISA-KEV"),
-                    v.get("vulnerabilityName", "Active Vulnerability"),
-                    v.get("dateAdded", ""),
-                )
-                for v in recent
-            ]
-            THREAT_CACHE["data"] = results
-            THREAT_CACHE["timestamp"] = time.time()
-            return results
-    except Exception as exc:
-        print(f"Threat intel fetch fallback active: {exc}")
 
-    fallback = [
-        ("CVE-2024-3094", "XZ Utils Malicious Backdoor Execution", "2024-03-29"),
-        ("CVE-2024-3400", "Palo Alto PAN-OS Command Injection", "2024-04-12"),
-        ("CVE-2023-46805", "Ivanti Connect Secure Authentication Bypass", "2024-01-10"),
-        ("CVE-2023-4966", "Citrix NetScaler ADC Buffer Overflow", "2023-10-18"),
-    ]
-    return [enrich_cve_plain_language(cve, name, date) for cve, name, date in fallback]
+@router.get("/threat-intel/status")
+def get_threat_intel_status(db: Session = Depends(get_db)):
+    state = db.query(ThreatFeedState).filter(ThreatFeedState.feed_name == "cisa_kev").first()
+    if not state:
+        return {"feed_name": "cisa_kev", "item_count": 0, "last_success_at": None, "last_error": None}
+    return {
+        "feed_name": state.feed_name,
+        "catalog_version": state.catalog_version,
+        "item_count": state.item_count,
+        "last_success_at": state.last_success_at.isoformat() + "Z" if state.last_success_at else None,
+        "last_attempt_at": state.last_attempt_at.isoformat() + "Z" if state.last_attempt_at else None,
+        "last_error": state.last_error,
+    }
+
+
+@router.post("/threat-intel/sync")
+def trigger_threat_intel_sync(
+    request: Request,
+    authorization: str = Header(None),
+    db: Session = Depends(get_db),
+):
+    admin = get_current_user(extract_bearer_token(authorization), db)
+    require_roles(admin, {"admin"}, "Only administrators can manually trigger threat-feed synchronization.")
+    reset_memory_cache()
+    result = ingest_cisa_kev(db)
+    record_audit_event(
+        db,
+        action="threat_intel.sync",
+        resource_type="threat_feed",
+        resource_id="cisa_kev",
+        actor=admin,
+        request=request,
+        details=result,
+        commit=True,
+    )
+    return result

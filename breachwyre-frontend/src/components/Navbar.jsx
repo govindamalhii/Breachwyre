@@ -15,10 +15,22 @@ import BrandMark from './BrandMark';
 export default function Navbar({ user, onLogout, setPage }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
+  const roleKey = String(user?.role || 'requester').toLowerCase();
   const roleColors = {
-    Client: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-    Specialist: 'bg-sky-50 text-sky-700 border border-sky-200',
-    Admin: 'bg-zinc-900 text-white border border-zinc-900',
+    requester: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+    client: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+    responder: 'bg-sky-50 text-sky-700 border border-sky-200',
+    specialist: 'bg-sky-50 text-sky-700 border border-sky-200',
+    auditor: 'bg-amber-50 text-amber-800 border border-amber-200',
+    admin: 'bg-zinc-900 text-white border border-zinc-900',
+  };
+  const roleLabels = {
+    requester: 'Requester',
+    client: 'Requester',
+    responder: 'Responder',
+    specialist: 'Responder',
+    auditor: 'Auditor (Read-Only)',
+    admin: 'Admin',
   };
 
   return (
@@ -62,8 +74,8 @@ export default function Navbar({ user, onLogout, setPage }) {
             </div>
 
             <div className="flex items-center space-x-2.5 sm:space-x-3">
-              <span className={`text-[11px] font-medium px-2.5 py-1 rounded-full ${roleColors[user?.role] || roleColors.Client}`}>
-                {user?.role === 'Admin' ? 'Team Lead' : user?.role || 'Client'}
+              <span className={`text-[11px] font-medium px-2.5 py-1 rounded-full ${roleColors[roleKey] || roleColors.requester}`}>
+                {roleLabels[roleKey] || 'Requester'}
               </span>
 
               {user?.avatar_url ? (

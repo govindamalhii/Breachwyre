@@ -7,6 +7,7 @@ import { API } from '../config';
 export default function EvidenceViewer({ evidenceList }) {
   const [viewing, setViewing] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [verifyMap, setVerifyMap] = useState({});
 
   if (!evidenceList || evidenceList.length === 0) {
     return <p className="text-xs text-zinc-400 italic">No files attached to this request.</p>;
@@ -24,6 +25,20 @@ export default function EvidenceViewer({ evidenceList }) {
     }
   };
 
+  const handleVerify = async (attId) => {
+    try {
+      const res = await axios.post(`${API}/attachments/${attId}/verify`);
+      setVerifyMap((prev) => ({ ...prev, [attId]: res.data }));
+      if (res.data.integrity_valid) {
+        toast.success('SHA-256 integrity verified against object storage.');
+      } else {
+        toast.error(`Integrity mismatch detected (${res.data.status})!`);
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Verification check failed');
+    }
+  };
+
   return (
     <div className="space-y-2">
       {evidenceList.map((att) => (
@@ -33,17 +48,37 @@ export default function EvidenceViewer({ evidenceList }) {
               <FileText className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
               <span className="truncate">{att.file_name}</span>
             </p>
-            <button
-              onClick={() => handleView(att.id)}
-              disabled={loading}
-              className="text-[11px] font-medium px-2.5 py-1 bg-white border border-zinc-200 text-zinc-700 rounded-lg hover:border-emerald-400 hover:text-emerald-700 transition-colors flex items-center gap-1 shrink-0 cursor-pointer"
-            >
-              {loading ? <Activity className="w-3 h-3 animate-spin" /> : <><Eye className="w-3 h-3" /> View</>}
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                onClick={() => handleVerify(att.id)}
+                className="text-[11px] font-medium px-2.5 py-1 bg-white border border-zinc-200 text-zinc-700 rounded-lg hover:border-emerald-400 hover:text-emerald-700 transition-colors flex items-center gap-1 cursor-pointer"
+              >
+                <Fingerprint className="w-3 h-3" /> Verify
+              </button>
+              <button
+                onClick={() => handleView(att.id)}
+                disabled={loading}
+                className="text-[11px] font-medium px-2.5 py-1 bg-white border border-zinc-200 text-zinc-700 rounded-lg hover:border-emerald-400 hover:text-emerald-700 transition-colors flex items-center gap-1 cursor-pointer"
+              >
+                {loading ? <Activity className="w-3 h-3 animate-spin" /> : <><Eye className="w-3 h-3" /> View</>}
+              </button>
+            </div>
           </div>
           <p className="text-[11px] text-zinc-500 font-mono truncate" title={att.sha256_hash}>
             SHA-256: {att.sha256_hash}
           </p>
+          {att.redaction_summary && (
+            <p className="text-[11px] text-zinc-500 mt-0.5">{att.redaction_summary}</p>
+          )}
+          {verifyMap[att.id] && (
+            <p
+              className={`text-[11px] font-mono mt-1 ${
+                verifyMap[att.id].integrity_valid ? 'text-emerald-700' : 'text-red-700 font-semibold'
+              }`}
+            >
+              Integrity Status: {verifyMap[att.id].status}
+            </p>
+          )}
 
           <div
             className={`mt-2 p-2.5 rounded-lg border text-[11px] font-medium flex items-start gap-1.5 ${

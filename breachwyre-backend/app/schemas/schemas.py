@@ -1,6 +1,7 @@
-"""Pydantic request schemas."""
+"""Pydantic request and validation schemas."""
 
-from typing import Optional
+from datetime import datetime
+from typing import List, Optional
 from pydantic import BaseModel, Field
 
 
@@ -8,7 +9,7 @@ class RegisterRequest(BaseModel):
     name: str = Field(..., min_length=2, max_length=120)
     email: str = Field(..., min_length=5, max_length=180)
     password: str = Field(..., min_length=8, max_length=128)
-    role: str = Field("Client", max_length=24)
+    role: str = Field("requester", max_length=24)
     specialty: Optional[str] = Field(None, max_length=140)
     bio: Optional[str] = Field(None, max_length=1000)
 
@@ -18,11 +19,21 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class ScopeAttestationCreateRequest(BaseModel):
+    target_identifier: str = Field(..., min_length=2, max_length=255)
+    allowed_domains: List[str] = Field(default_factory=list, max_length=50)
+    allowed_ips: List[str] = Field(default_factory=list, max_length=50)
+    ownership_proof_note: str = Field(..., min_length=8, max_length=2000)
+    attested_by_requester: bool = Field(...)
+    expires_at: datetime
+
+
 class CaseCreateRequest(BaseModel):
     title: Optional[str] = Field(None, max_length=180)
     description: str = Field(..., min_length=5, max_length=5000)
     service_type: str = Field("Incident Triage", max_length=80)
-    target_scope: Optional[str] = Field(None, max_length=255)
+    target_scope: str = Field(..., min_length=2, max_length=255)
+    scope_attestation_id: int = Field(..., gt=0)
     fileName: Optional[str] = Field(None, max_length=255)
     evidenceContent: Optional[str] = Field("", max_length=8_000_000)
 
@@ -33,7 +44,7 @@ class CaseStageUpdateRequest(BaseModel):
 
 
 class CaseAssignRequest(BaseModel):
-    specialist_id: int
+    specialist_id: int = Field(..., gt=0)
 
 
 class FindingCreateRequest(BaseModel):
@@ -63,9 +74,10 @@ class TeamMemberCreateRequest(BaseModel):
     name: str = Field(..., min_length=2, max_length=120)
     email: str = Field(..., min_length=5, max_length=180)
     password: Optional[str] = "TeamMember#2026!"
+    role: Optional[str] = Field("responder", max_length=24)  # responder | auditor
     specialty: str = Field(..., min_length=2, max_length=140)
-    title: Optional[str] = Field("Security Specialist", max_length=120)
-    bio: Optional[str] = Field("Breachwyre Team Specialist", max_length=1000)
+    title: Optional[str] = Field("Security Responder", max_length=120)
+    bio: Optional[str] = Field("Breachwyre Security Team", max_length=1000)
     is_approved: Optional[bool] = True
 
 

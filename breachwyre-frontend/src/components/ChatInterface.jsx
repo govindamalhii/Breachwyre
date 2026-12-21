@@ -25,6 +25,7 @@ export default function ChatInterface({ incident, user }) {
   const heartbeatTimer = useRef(null);
   const attempts = useRef(0);
   const unmounted = useRef(false);
+  const lastSeqRef = useRef(0);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -32,6 +33,9 @@ export default function ChatInterface({ incident, user }) {
 
   const mergeMessage = useCallback((incoming) => {
     if (!incoming || !incoming.id) return;
+    if (typeof incoming.seq === 'number' && incoming.seq > lastSeqRef.current) {
+      lastSeqRef.current = incoming.seq;
+    }
     setMessages((prev) => {
       if (prev.some((m) => m.id === incoming.id)) return prev;
       return [...prev, incoming];
@@ -57,6 +61,8 @@ export default function ChatInterface({ incident, user }) {
       try {
         const res = await axios.get(`${API}/cases/${incident.id}/messages`);
         const data = Array.isArray(res.data) ? res.data : [];
+        const maxSeq = data.reduce((acc, m) => (typeof m.seq === 'number' && m.seq > acc ? m.seq : acc), 0);
+        lastSeqRef.current = maxSeq;
         setMessages(data);
         setTimeout(scrollToBottom, 50);
       } catch (err) {
@@ -70,7 +76,9 @@ export default function ChatInterface({ incident, user }) {
       if (!token) return;
 
       const wsBase = API.replace(/^http/i, 'ws');
-      const socket = new WebSocket(`${wsBase}/cases/${incident.id}/ws?token=${encodeURIComponent(token)}`);
+      const socket = new WebSocket(
+        `${wsBase}/cases/${incident.id}/ws?token=${encodeURIComponent(token)}&last_seq=${lastSeqRef.current}`
+      );
       ws.current = socket;
 
       socket.onopen = () => {

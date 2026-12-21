@@ -6,7 +6,7 @@ import { API } from '../config';
 import BrandMark from '../components/BrandMark';
 
 export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) {
-  const [role, setRole] = useState('Client');
+  const [role, setRole] = useState('requester');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -33,13 +33,13 @@ export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) 
         email: email.trim(),
         password,
         role,
-        specialty: role === 'Specialist' ? specialty : undefined,
-        bio: role === 'Specialist' && bio.trim() ? bio.trim() : undefined,
+        specialty: role === 'responder' ? specialty : undefined,
+        bio: role === 'responder' && bio.trim() ? bio.trim() : undefined,
       };
 
       const res = await axios.post(`${API}/auth/register`, payload);
 
-      if (role === 'Client' && res.data.token) {
+      if (role === 'requester' && res.data.token) {
         localStorage.setItem('ss_token', res.data.token);
         localStorage.setItem('ss_user', JSON.stringify(res.data.user));
         axios.defaults.headers.common['Authorization'] = `Bearer ${res.data.token}`;
@@ -73,21 +73,21 @@ export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) 
           <div className="flex bg-zinc-100 p-1 rounded-xl mb-6">
             <button
               type="button"
-              onClick={() => setRole('Client')}
+              onClick={() => setRole('requester')}
               className={`flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all cursor-pointer ${
-                role === 'Client' ? 'bg-white text-emerald-700 shadow-xs' : 'text-zinc-500 hover:text-zinc-800'
+                role === 'requester' ? 'bg-white text-emerald-700 shadow-xs' : 'text-zinc-500 hover:text-zinc-800'
               }`}
             >
-              Client / Organization
+              Requester / Organization
             </button>
             <button
               type="button"
-              onClick={() => setRole('Specialist')}
+              onClick={() => setRole('responder')}
               className={`flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all cursor-pointer ${
-                role === 'Specialist' ? 'bg-white text-emerald-700 shadow-xs' : 'text-zinc-500 hover:text-zinc-800'
+                role === 'responder' ? 'bg-white text-emerald-700 shadow-xs' : 'text-zinc-500 hover:text-zinc-800'
               }`}
             >
-              Team Specialist
+              Team Responder
             </button>
           </div>
 
@@ -138,7 +138,7 @@ export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) 
               </div>
             </div>
 
-            {role === 'Specialist' && (
+            {role === 'responder' && (
               <>
                 <div>
                   <label className="block text-xs font-semibold text-zinc-700 mb-1">Primary Specialty</label>
@@ -190,7 +190,7 @@ export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) 
               disabled={loading}
               className="w-full py-2.5 bg-zinc-950 hover:bg-zinc-800 text-white font-semibold rounded-xl transition-colors text-sm flex items-center justify-center cursor-pointer"
             >
-              {loading ? <Activity className="animate-spin h-4 w-4" /> : role === 'Client' ? 'Create Account' : 'Submit Team Application'}
+              {loading ? <Activity className="animate-spin h-4 w-4" /> : role === 'requester' ? 'Create Account' : 'Submit Team Application'}
             </button>
           </form>
 

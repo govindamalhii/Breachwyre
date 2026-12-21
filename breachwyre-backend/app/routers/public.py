@@ -3,6 +3,7 @@
 import re
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.config import APP_VERSION
@@ -24,7 +25,8 @@ def root_status():
 
 
 @router.get("/api/health")
-def api_health():
+def api_health(db: Session = Depends(get_db)):
+    db.execute(text("SELECT 1"))
     return {
         "status": "healthy",
         "database": "connected",

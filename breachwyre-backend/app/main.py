@@ -6,8 +6,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import ALLOWED_ORIGINS, APP_TITLE, APP_VERSION, UPLOAD_DIR
+from app.core.errors import register_exception_handlers
+from app.core.rate_limit import rate_limit_middleware
 from app.models.database import init_database
-from app.routers import auth, awareness, cases, chat, public, team
+from app.routers import auth, awareness, cases, chat, public, scopes, team
 
 
 @asynccontextmanager
@@ -18,6 +20,9 @@ async def lifespan(_app: FastAPI):
 
 def create_app() -> FastAPI:
     app = FastAPI(title=APP_TITLE, version=APP_VERSION, lifespan=lifespan)
+
+    register_exception_handlers(app)
+    app.middleware("http")(rate_limit_middleware)
 
     @app.middleware("http")
     async def add_security_headers(request, call_next):
@@ -38,10 +43,12 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    # Public static mount only for non-sensitive team avatars; evidence objects live in isolated EVIDENCE_STORAGE_DIR.
     app.mount("/api/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 
     app.include_router(public.router)
     app.include_router(auth.router)
+    app.include_router(scopes.router)
     app.include_router(cases.router)
     app.include_router(team.router)
     app.include_router(awareness.router)

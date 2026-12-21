@@ -49,10 +49,10 @@ export default function ExpertsPage({ setPage, user, onLogout }) {
             Our Team
           </p>
           <h1 className="text-3xl font-semibold tracking-tight text-zinc-950 mb-3">
-            Verified Security Team
+            Security Operations Team
           </h1>
           <p className="text-sm sm:text-base text-zinc-600 leading-relaxed">
-            Every team member listed below is approved by the Team Lead to handle penetration tests, incident triage, and awareness support.
+            Team accounts listed below are enabled by the platform administrator to handle scoped penetration tests, incident triage, and awareness support.
           </p>
         </div>
 
