@@ -25,8 +25,11 @@ export default function PublicHeader({ setPage, current, user }) {
           onClick={() => go('landing')}
           className="flex items-center gap-2.5 text-zinc-950 hover:opacity-80 transition-opacity cursor-pointer"
         >
-          <BrandMark className="w-7 h-7" />
-          <span className="text-base font-semibold tracking-tight">Breachwyre</span>
+          <BrandMark className="w-8 h-8" />
+          <span className="text-base font-bold tracking-tight">
+            <span className="text-[#17212B]">BREACH</span>
+            <span className="text-[#00B4E6]">WYRE</span>
+          </span>
         </button>
 
         <nav className="hidden md:flex items-center gap-7">

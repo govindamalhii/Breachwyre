@@ -13,8 +13,11 @@ export default function PublicFooter({ setPage }) {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
           <div className="col-span-2">
             <div className="flex items-center gap-2 mb-3">
-              <BrandMark className="w-6 h-6" />
-              <span className="text-sm font-semibold text-zinc-950">Breachwyre</span>
+              <BrandMark className="w-7 h-7" />
+              <span className="text-sm font-bold tracking-tight">
+                <span className="text-[#17212B]">BREACH</span>
+                <span className="text-[#00B4E6]">WYRE</span>
+              </span>
             </div>
             <p className="text-sm text-zinc-600 leading-relaxed max-w-sm">
               A web and mobile-ready cybersecurity platform for penetration testing requests, incident coordination, and practical cyber awareness.

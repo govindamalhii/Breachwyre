@@ -36,7 +36,7 @@ export default function LoginPage({ setAuthToken, setCurrentUser, setPage }) {
       <div className="w-full max-w-md">
         <div className="text-center mb-7">
           <div className="flex justify-center mb-3 cursor-pointer" onClick={() => setPage('landing')}>
-            <BrandMark className="h-11 w-11" />
+            <BrandMark variant="full" className="h-24 w-auto" />
           </div>
           <h1 className="text-2xl font-semibold text-zinc-950">Sign in to Breachwyre</h1>
           <p className="text-zinc-500 text-sm mt-1">Access your workspace or team dashboard</p>

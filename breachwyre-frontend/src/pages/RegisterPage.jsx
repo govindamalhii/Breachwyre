@@ -62,7 +62,7 @@ export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) 
     <div className="min-h-screen bg-[#f8fafc] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         <div className="flex justify-center mb-4 cursor-pointer" onClick={() => setPage('landing')}>
-          <BrandMark className="w-11 h-11" />
+          <BrandMark variant="full" className="h-24 w-auto" />
         </div>
         <h1 className="text-2xl font-semibold text-zinc-950">Create Your Account</h1>
         <p className="mt-1 text-sm text-zinc-500">Request pentesting, report an incident, or join the team</p>

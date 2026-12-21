@@ -27,8 +27,11 @@ export default function Navbar({ user, onLogout, setPage }) {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-16">
             <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => setPage('dashboard')}>
-              <BrandMark className="h-7 w-7" />
-              <span className="text-lg font-semibold tracking-tight text-zinc-950">Breachwyre</span>
+              <BrandMark className="h-8 w-8" />
+              <span className="text-lg font-bold tracking-tight">
+                <span className="text-[#17212B]">BREACH</span>
+                <span className="text-[#00B4E6]">WYRE</span>
+              </span>
             </div>
 
             <div className="hidden md:flex items-center space-x-7 ml-8 flex-1">
