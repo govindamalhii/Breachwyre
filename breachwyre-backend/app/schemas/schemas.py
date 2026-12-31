@@ -93,3 +93,8 @@ class ContactRequest(BaseModel):
     name: str = Field(..., max_length=120)
     email: str = Field(..., max_length=180)
     message: str = Field(..., max_length=2000)
+
+
+class GuideAskRequest(BaseModel):
+    question: str = Field(..., min_length=2, max_length=1000)
+    language: Optional[str] = Field(None, max_length=8)

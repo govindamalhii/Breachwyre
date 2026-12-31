@@ -9,7 +9,7 @@ from app.core.config import ALLOWED_ORIGINS, APP_TITLE, APP_VERSION, UPLOAD_DIR
 from app.core.errors import register_exception_handlers
 from app.core.rate_limit import rate_limit_middleware
 from app.models.database import init_database
-from app.routers import auth, awareness, cases, chat, public, scopes, team
+from app.routers import auth, awareness, cases, chat, guide, public, scopes, team
 
 
 @asynccontextmanager
@@ -53,6 +53,7 @@ def create_app() -> FastAPI:
     app.include_router(cases.router)
     app.include_router(team.router)
     app.include_router(awareness.router)
+    app.include_router(guide.router)
     app.include_router(chat.router)
 
     return app
