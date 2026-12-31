@@ -16,6 +16,8 @@ env/
 # Database & Object Storage
 *.sqlite3
 *.db
+*.db-shm
+*.db-wal
 secure_uploads/
 evidence_objects/
 .pytest_cache/
