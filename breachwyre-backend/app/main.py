@@ -41,6 +41,7 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["X-Threat-Feed-Status", "X-Request-ID", "Retry-After"],
     )
 
     # Public static mount only for non-sensitive team avatars; evidence objects live in isolated EVIDENCE_STORAGE_DIR.

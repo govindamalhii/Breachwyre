@@ -18,7 +18,7 @@ export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) 
   const handleRegister = async (e) => {
     e.preventDefault();
     if (!agreed) {
-      toast.error('Please accept the Privacy Policy & Terms.');
+      toast.error('Please accept the Scope, Privacy & Terms.');
       return;
     }
     if (password.length < 8) {
@@ -45,10 +45,10 @@ export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) 
         axios.defaults.headers.common['Authorization'] = `Bearer ${res.data.token}`;
         setAuthToken(res.data.token);
         setCurrentUser(res.data.user);
-        toast.success(res.data.message || 'Workspace ready!');
+        toast.success(res.data.message || 'Workspace ready.');
         setPage('dashboard');
       } else {
-        toast.success(res.data.message || 'Application submitted for Team Lead approval.');
+        toast.success(res.data.message || 'Application submitted for administrator approval.');
         setPage('login');
       }
     } catch (err) {
@@ -59,81 +59,90 @@ export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) 
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <div className="flex justify-center mb-4 cursor-pointer" onClick={() => setPage('landing')}>
-          <BrandMark variant="full" className="h-24 w-auto" />
+    <div className="min-h-screen bg-[#F6F6F4] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md">
+        <div className="mb-5 cursor-pointer w-fit" onClick={() => setPage('landing')}>
+          <BrandMark className="w-8 h-8" tone="dark" showWordmark />
         </div>
-        <h1 className="text-2xl font-semibold text-zinc-950">Create Your Account</h1>
-        <p className="mt-1 text-sm text-zinc-500">Request pentesting, report an incident, or join the team</p>
+        <p className="font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-1">ACCOUNT PROVISIONING</p>
+        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[#111315]">Create Account</h1>
+        <p className="mt-1 text-xs text-[#555B66]">
+          Self-registration issues Requester accounts immediately; Responder accounts require administrator approval.
+        </p>
       </div>
 
-      <div className="mt-7 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-7 px-6 sm:px-8 rounded-2xl border border-zinc-200">
-          <div className="flex bg-zinc-100 p-1 rounded-xl mb-6">
+      <div className="mt-6 sm:mx-auto sm:w-full sm:max-w-md">
+        <div className="bg-white py-6 px-6 sm:px-7 rounded-sm border border-[#DCDCD4]">
+          <div className="grid grid-cols-2 border border-[#DCDCD4] bg-[#F6F6F4] p-1 rounded-sm mb-6">
             <button
               type="button"
               onClick={() => setRole('requester')}
-              className={`flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all cursor-pointer ${
-                role === 'requester' ? 'bg-white text-emerald-700 shadow-xs' : 'text-zinc-500 hover:text-zinc-800'
+              className={`py-2 text-xs font-medium rounded-xs transition-all cursor-pointer ${
+                role === 'requester' ? 'bg-[#111315] text-[#F6F6F4]' : 'text-[#555B66] hover:text-[#111315]'
               }`}
             >
-              Requester / Organization
+              Requester
             </button>
             <button
               type="button"
               onClick={() => setRole('responder')}
-              className={`flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all cursor-pointer ${
-                role === 'responder' ? 'bg-white text-emerald-700 shadow-xs' : 'text-zinc-500 hover:text-zinc-800'
+              className={`py-2 text-xs font-medium rounded-xs transition-all cursor-pointer ${
+                role === 'responder' ? 'bg-[#111315] text-[#F6F6F4]' : 'text-[#555B66] hover:text-[#111315]'
               }`}
             >
-              Team Responder
+              Responder
             </button>
           </div>
 
           <form className="space-y-4" onSubmit={handleRegister}>
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1">Full Name or Organization</label>
+              <label className="block font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-1">
+                Full Name or Organization
+              </label>
               <div className="relative">
-                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#747A86]" />
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="pl-10 w-full px-3.5 py-2.5 bg-white border border-zinc-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
-                  placeholder="Your name or organization"
+                  className="pl-9 w-full px-3 py-2 bg-[#F6F6F4] border border-[#DCDCD4] rounded-sm text-sm focus:border-[#111315] focus:bg-white outline-none"
+                  placeholder="Your name or lab group"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1">Email Address</label>
+              <label className="block font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-1">
+                Email Address
+              </label>
               <div className="relative">
-                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#747A86]" />
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="pl-10 w-full px-3.5 py-2.5 bg-white border border-zinc-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
+                  className="pl-9 w-full px-3 py-2 bg-[#F6F6F4] border border-[#DCDCD4] rounded-sm text-sm focus:border-[#111315] focus:bg-white outline-none"
                   placeholder="you@example.com"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1">Password (min. 8 characters)</label>
+              <label className="block font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-1">
+                Password (min. 8 characters)
+              </label>
               <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#747A86]" />
                 <input
                   type="password"
                   required
                   minLength={8}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="pl-10 w-full px-3.5 py-2.5 bg-white border border-zinc-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
-                  placeholder="Create a strong password"
+                  className="pl-9 w-full px-3 py-2 bg-[#F6F6F4] border border-[#DCDCD4] rounded-sm text-sm focus:border-[#111315] focus:bg-white outline-none"
+                  placeholder="At least 8 characters"
                 />
               </div>
             </div>
@@ -141,13 +150,15 @@ export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) 
             {role === 'responder' && (
               <>
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">Primary Specialty</label>
+                  <label className="block font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-1">
+                    Primary Focus
+                  </label>
                   <div className="relative">
-                    <Briefcase className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                    <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#747A86]" />
                     <select
                       value={specialty}
                       onChange={(e) => setSpecialty(e.target.value)}
-                      className="pl-10 w-full px-3.5 py-2.5 bg-white border border-zinc-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
+                      className="pl-9 w-full px-3 py-2 bg-[#F6F6F4] border border-[#DCDCD4] rounded-sm text-sm focus:border-[#111315] focus:bg-white outline-none"
                     >
                       <option>Web &amp; API Penetration Testing</option>
                       <option>Incident Response &amp; Malware Triage</option>
@@ -158,28 +169,30 @@ export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) 
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">Short Bio</label>
+                  <label className="block font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-1">
+                    Background Note
+                  </label>
                   <textarea
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
-                    placeholder="Briefly describe your security experience..."
-                    className="w-full p-3 border border-zinc-300 rounded-xl text-sm h-20"
+                    placeholder="Briefly describe your security focus..."
+                    className="w-full p-3 bg-[#F6F6F4] border border-[#DCDCD4] rounded-sm text-sm h-20 focus:border-[#111315] focus:bg-white outline-none"
                   />
                 </div>
               </>
             )}
 
-            <label className="flex items-start gap-2 text-xs text-zinc-600 cursor-pointer pt-1">
+            <label className="flex items-start gap-2 text-xs text-[#555B66] cursor-pointer pt-1">
               <input
                 type="checkbox"
                 checked={agreed}
                 onChange={(e) => setAgreed(e.target.checked)}
-                className="mt-0.5 rounded border-zinc-300 text-emerald-600"
+                className="mt-0.5 rounded-xs border-[#DCDCD4] accent-[#111315]"
               />
               <span>
-                I agree to the{' '}
-                <button type="button" onClick={() => setPage('legal')} className="text-emerald-700 underline">
-                  Privacy Policy &amp; Terms
+                I acknowledge the Academic / Demo Scope and{' '}
+                <button type="button" onClick={() => setPage('legal')} className="text-[#111315] underline cursor-pointer">
+                  Scope, Privacy &amp; Terms
                 </button>
                 .
               </span>
@@ -188,15 +201,21 @@ export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) 
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 bg-zinc-950 hover:bg-zinc-800 text-white font-semibold rounded-xl transition-colors text-sm flex items-center justify-center cursor-pointer"
+              className="w-full py-2.5 bg-[#111315] hover:bg-[#272B30] text-[#F6F6F4] font-medium rounded-sm transition-colors text-xs flex items-center justify-center cursor-pointer"
             >
-              {loading ? <Activity className="animate-spin h-4 w-4" /> : role === 'requester' ? 'Create Account' : 'Submit Team Application'}
+              {loading ? (
+                <Activity className="animate-spin h-4 w-4" />
+              ) : role === 'requester' ? (
+                'Create Requester Account'
+              ) : (
+                'Submit Responder Application'
+              )}
             </button>
           </form>
 
-          <div className="mt-5 text-center text-sm text-zinc-500">
-            Already have an account?{' '}
-            <button onClick={() => setPage('login')} className="text-emerald-700 font-semibold hover:underline cursor-pointer">
+          <div className="mt-5 pt-4 border-t border-[#EFEFE9] flex items-center justify-between text-xs text-[#555B66]">
+            <span>Already registered?</span>
+            <button onClick={() => setPage('login')} className="text-[#111315] font-semibold hover:underline cursor-pointer">
               Sign in
             </button>
           </div>

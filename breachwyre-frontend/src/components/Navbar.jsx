@@ -1,15 +1,6 @@
 import React, { useState } from 'react';
 import { resolveMediaUrl } from '../config';
-import {
-  Shield,
-  LogOut,
-  Menu,
-  X,
-  LayoutDashboard,
-  Users,
-  BookOpen,
-  Briefcase,
-} from 'lucide-react';
+import { LogOut, Menu, X, LayoutDashboard, Users, BookOpen, Briefcase } from 'lucide-react';
 import BrandMark from './BrandMark';
 
 export default function Navbar({ user, onLogout, setPage }) {
@@ -17,91 +8,87 @@ export default function Navbar({ user, onLogout, setPage }) {
 
   const roleKey = String(user?.role || 'requester').toLowerCase();
   const roleColors = {
-    requester: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-    client: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-    responder: 'bg-sky-50 text-sky-700 border border-sky-200',
-    specialist: 'bg-sky-50 text-sky-700 border border-sky-200',
-    auditor: 'bg-amber-50 text-amber-800 border border-amber-200',
-    admin: 'bg-zinc-900 text-white border border-zinc-900',
+    requester: 'bg-[#F6F6F4] text-[#111315] border-[#DCDCD4]',
+    client: 'bg-[#F6F6F4] text-[#111315] border-[#DCDCD4]',
+    responder: 'bg-[#F6F6F4] text-[#111315] border-[#111315]',
+    specialist: 'bg-[#F6F6F4] text-[#111315] border-[#111315]',
+    auditor: 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]',
+    admin: 'bg-[#111315] text-[#F6F6F4] border-[#111315]',
   };
   const roleLabels = {
-    requester: 'Requester',
-    client: 'Requester',
-    responder: 'Responder',
-    specialist: 'Responder',
-    auditor: 'Auditor (Read-Only)',
-    admin: 'Admin',
+    requester: 'REQUESTER',
+    client: 'REQUESTER',
+    responder: 'RESPONDER',
+    specialist: 'RESPONDER',
+    auditor: 'AUDITOR · RO',
+    admin: 'ADMIN',
   };
 
   return (
     <>
-      <nav className="bg-white border-b border-zinc-200 sticky top-0 z-30 pt-[env(safe-area-inset-top)]">
+      <nav className="bg-white border-b border-[#DCDCD4] sticky top-0 z-30 pt-[env(safe-area-inset-top)]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16">
-            <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => setPage('dashboard')}>
-              <BrandMark className="h-8 w-8" />
-              <span className="text-lg font-bold tracking-tight">
-                <span className="text-[#17212B]">BREACH</span>
-                <span className="text-[#00B4E6]">WYRE</span>
-              </span>
+          <div className="flex justify-between h-14">
+            <div className="flex items-center cursor-pointer" onClick={() => setPage('dashboard')}>
+              <BrandMark className="h-7 w-7" tone="dark" showWordmark />
             </div>
 
             <div className="hidden md:flex items-center space-x-7 ml-8 flex-1">
               <button
                 onClick={() => setPage('dashboard')}
-                className="text-sm font-medium text-zinc-700 hover:text-emerald-700 flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="text-xs font-medium text-[#111315] flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <LayoutDashboard className="w-4 h-4 text-emerald-600" /> Workspace
+                <LayoutDashboard className="w-3.5 h-3.5" /> Workspace
               </button>
               <button
                 onClick={() => setPage('awareness')}
-                className="text-sm font-medium text-zinc-600 hover:text-emerald-700 flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="text-xs font-medium text-[#555B66] hover:text-[#111315] flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <BookOpen className="w-4 h-4" /> Awareness
+                <BookOpen className="w-3.5 h-3.5" /> Awareness
               </button>
               <button
                 onClick={() => setPage('experts')}
-                className="text-sm font-medium text-zinc-600 hover:text-emerald-700 flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="text-xs font-medium text-[#555B66] hover:text-[#111315] flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <Users className="w-4 h-4" /> Team
+                <Users className="w-3.5 h-3.5" /> Team
               </button>
               <button
                 onClick={() => setPage('guide')}
-                className="text-sm font-medium text-zinc-600 hover:text-emerald-700 flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="text-xs font-medium text-[#555B66] hover:text-[#111315] flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <Briefcase className="w-4 h-4" /> Services
+                <Briefcase className="w-3.5 h-3.5" /> Workflows
               </button>
             </div>
 
             <div className="flex items-center space-x-2.5 sm:space-x-3">
-              <span className={`text-[11px] font-medium px-2.5 py-1 rounded-full ${roleColors[roleKey] || roleColors.requester}`}>
-                {roleLabels[roleKey] || 'Requester'}
+              <span className={`font-mono text-[10px] font-medium px-2 py-0.5 rounded-xs border ${roleColors[roleKey] || roleColors.requester}`}>
+                {roleLabels[roleKey] || 'REQUESTER'}
               </span>
 
               {user?.avatar_url ? (
                 <img
                   src={resolveMediaUrl(user.avatar_url)}
                   alt={user.name}
-                  className="w-8 h-8 rounded-full object-cover border border-zinc-200"
+                  className="w-7 h-7 rounded-sm object-cover border border-[#DCDCD4]"
                 />
               ) : (
-                <div className="w-8 h-8 rounded-full bg-zinc-100 border border-zinc-200 flex items-center justify-center">
-                  <Shield className="w-4 h-4 text-zinc-700" />
+                <div className="w-7 h-7 rounded-sm bg-[#F6F6F4] border border-[#DCDCD4] flex items-center justify-center font-mono text-[11px] font-semibold text-[#111315]">
+                  {(user?.name || 'BW').slice(0, 2).toUpperCase()}
                 </div>
               )}
-              <span className="text-sm text-zinc-700 font-medium hidden lg:block">{user?.name}</span>
+              <span className="text-xs text-[#111315] font-medium hidden lg:block">{user?.name}</span>
               <button
                 onClick={onLogout}
-                className="hidden md:flex items-center px-2.5 py-1.5 text-sm font-medium text-zinc-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                className="hidden md:flex items-center px-2.5 py-1 text-xs font-medium text-[#555B66] hover:text-[#B91C1C] border border-transparent hover:border-[#FECACA] rounded-sm transition-colors cursor-pointer"
               >
-                <LogOut className="w-4 h-4 mr-1" /> Logout
+                <LogOut className="w-3.5 h-3.5 mr-1" /> Sign out
               </button>
             </div>
 
             <div className="flex items-center md:hidden ml-2">
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="text-zinc-600 hover:text-zinc-950 p-1.5"
+                className="text-[#111315] p-1.5"
                 aria-label="Menu"
               >
                 {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -111,43 +98,42 @@ export default function Navbar({ user, onLogout, setPage }) {
         </div>
 
         {isMobileMenuOpen && (
-          <div className="md:hidden bg-white border-b border-zinc-200 shadow-lg px-4 py-3 space-y-1">
-            <button onClick={() => { setPage('dashboard'); setIsMobileMenuOpen(false); }} className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-zinc-700 hover:bg-zinc-50 flex items-center gap-2">
-              <LayoutDashboard className="w-4 h-4 text-emerald-600" /> Workspace
+          <div className="md:hidden bg-white border-b border-[#DCDCD4] px-4 py-3 space-y-1">
+            <button onClick={() => { setPage('dashboard'); setIsMobileMenuOpen(false); }} className="w-full text-left px-3 py-2 rounded-sm text-xs font-medium text-[#111315] hover:bg-[#F6F6F4] flex items-center gap-2">
+              <LayoutDashboard className="w-3.5 h-3.5" /> Workspace
             </button>
-            <button onClick={() => { setPage('awareness'); setIsMobileMenuOpen(false); }} className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-zinc-700 hover:bg-zinc-50 flex items-center gap-2">
-              <BookOpen className="w-4 h-4" /> Awareness Hub
+            <button onClick={() => { setPage('awareness'); setIsMobileMenuOpen(false); }} className="w-full text-left px-3 py-2 rounded-sm text-xs font-medium text-[#555B66] hover:bg-[#F6F6F4] flex items-center gap-2">
+              <BookOpen className="w-3.5 h-3.5" /> Awareness Hub
             </button>
-            <button onClick={() => { setPage('experts'); setIsMobileMenuOpen(false); }} className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-zinc-700 hover:bg-zinc-50 flex items-center gap-2">
-              <Users className="w-4 h-4" /> Team
+            <button onClick={() => { setPage('experts'); setIsMobileMenuOpen(false); }} className="w-full text-left px-3 py-2 rounded-sm text-xs font-medium text-[#555B66] hover:bg-[#F6F6F4] flex items-center gap-2">
+              <Users className="w-3.5 h-3.5" /> Team
             </button>
-            <button onClick={() => { setPage('guide'); setIsMobileMenuOpen(false); }} className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-zinc-700 hover:bg-zinc-50 flex items-center gap-2">
-              <Briefcase className="w-4 h-4" /> Services
+            <button onClick={() => { setPage('guide'); setIsMobileMenuOpen(false); }} className="w-full text-left px-3 py-2 rounded-sm text-xs font-medium text-[#555B66] hover:bg-[#F6F6F4] flex items-center gap-2">
+              <Briefcase className="w-3.5 h-3.5" /> Workflows
             </button>
-            <button onClick={onLogout} className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-red-600 hover:bg-red-50 flex items-center gap-2">
-              <LogOut className="w-4 h-4" /> Sign out
+            <button onClick={onLogout} className="w-full text-left px-3 py-2 rounded-sm text-xs font-medium text-[#B91C1C] hover:bg-[#FEF2F2] flex items-center gap-2">
+              <LogOut className="w-3.5 h-3.5" /> Sign out
             </button>
           </div>
         )}
       </nav>
 
-      {/* Mobile App Bottom Bar */}
-      <div className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-zinc-200 px-2 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] flex items-center justify-around">
-        <button onClick={() => setPage('dashboard')} className="flex flex-col items-center gap-0.5 text-[11px] font-medium text-zinc-700 py-1 px-3">
-          <LayoutDashboard className="w-4 h-4 text-emerald-600" />
+      <div className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#DCDCD4] px-2 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] flex items-center justify-around">
+        <button onClick={() => setPage('dashboard')} className="flex flex-col items-center gap-0.5 text-[10px] font-medium text-[#111315] py-1 px-3">
+          <LayoutDashboard className="w-4 h-4" />
           <span>Workspace</span>
         </button>
-        <button onClick={() => setPage('awareness')} className="flex flex-col items-center gap-0.5 text-[11px] font-medium text-zinc-600 py-1 px-3">
+        <button onClick={() => setPage('awareness')} className="flex flex-col items-center gap-0.5 text-[10px] font-medium text-[#555B66] py-1 px-3">
           <BookOpen className="w-4 h-4" />
           <span>Awareness</span>
         </button>
-        <button onClick={() => setPage('experts')} className="flex flex-col items-center gap-0.5 text-[11px] font-medium text-zinc-600 py-1 px-3">
+        <button onClick={() => setPage('experts')} className="flex flex-col items-center gap-0.5 text-[10px] font-medium text-[#555B66] py-1 px-3">
           <Users className="w-4 h-4" />
           <span>Team</span>
         </button>
-        <button onClick={() => setPage('guide')} className="flex flex-col items-center gap-0.5 text-[11px] font-medium text-zinc-600 py-1 px-3">
+        <button onClick={() => setPage('guide')} className="flex flex-col items-center gap-0.5 text-[10px] font-medium text-[#555B66] py-1 px-3">
           <Briefcase className="w-4 h-4" />
-          <span>Services</span>
+          <span>Workflows</span>
         </button>
       </div>
     </>

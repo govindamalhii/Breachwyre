@@ -1,6 +1,8 @@
-# Breachwyre — Cybersecurity Services & Awareness Platform
+# Breachwyre — Scoped Cybersecurity Services, Triage & Awareness Platform
 
-Breachwyre is a straightforward web and mobile-ready platform for a cybersecurity team to manage penetration testing requests, incident triage, structured vulnerability findings, and interactive cyber awareness training.
+Breachwyre is an academic Final Year Project (FYP) web and mobile-ready platform for coordinating scoped penetration test requests, incident triage, structured vulnerability findings, tamper-evident audit logging, and interactive cyber awareness training.
+
+> **Academic / Demo Scope:** Breachwyre is an academic prototype built for FYP evaluation and demonstration. Live penetration tests or incident triage engagements must only target systems for which the requester holds explicit written authorization and an operator-approved **Scope Attestation** record. This project does **not** operate a commercial legal entity, manual SOC vetting pipeline, or real-money payment/escrow service.
 
 ---
 
@@ -8,40 +10,56 @@ Breachwyre is a straightforward web and mobile-ready platform for a cybersecurit
 
 ```text
 Breachwyre/
-├── breachwyre-backend/          # Modular Python FastAPI Backend
-│   ├── main.py                  # Uvicorn entrypoint
+├── ARCHITECTURE_FYP.md            # STRIDE threat model, honest limitations & out-of-scope summary
+├── breachwyre-backend/            # Modular Python FastAPI Backend
+│   ├── main.py                    # Uvicorn entrypoint
 │   ├── requirements.txt
+│   ├── tests/                     # Pytest integration suite (RBAC/IDOR, scope, audit, SHA-256, WS, KEV)
+│   ├── benchmarks/                # Reproducible WebSocket latency & DB query-count harness
 │   └── app/
-│       ├── main.py              # App factory, CORS, security headers, startup seeding
-│       ├── core/                # Config, DB engine, JWT & bcrypt utilities
-│       ├── models/              # SQLAlchemy ORM models & idempotent migrations
-│       ├── schemas/             # Pydantic request/response schemas
-│       ├── services/
-│       │   ├── triage.py        # Request classification, team matching, health score, VirusTotal check
-│       │   └── awareness.py     # Interactive awareness scenarios & CISA KEV advisories
-│       └── routers/             # auth, cases, team, awareness, chat (WebSocket), public
-└── breachwyre-frontend/         # React + Vite + Tailwind CSS v4 (Web + Mobile App Ready)
-    ├── capacitor.config.json    # Capacitor config for Android/iOS builds
-    ├── public/manifest.json     # PWA installable web manifest
+│       ├── main.py                # App factory, CORS, security headers, rate limiting, error handlers
+│       ├── core/                  # Config, DB engine, JWT/bcrypt RBAC, sliding-window rate limiter, errors
+│       ├── models/                # SQLAlchemy ORM models, append-only audit triggers & migrations
+│       ├── schemas/               # Pydantic validation schemas
+│       ├── services/              # Scope guardrails, audit hash chain, redaction, object storage, triage, CISA KEV
+│       └── routers/               # auth, scopes, cases, team, awareness, chat (WebSocket + REST), public
+└── breachwyre-frontend/           # React + Vite + Tailwind CSS v4 (Web + PWA/Capacitor Ready)
+    ├── capacitor.config.json      # Capacitor config for Android/iOS builds
+    ├── public/manifest.json       # PWA installable web manifest
     └── src/
-        ├── components/          # Navbar (with mobile bottom bar), ChatInterface, EvidenceViewer
-        └── pages/               # Landing, AwarenessPage, Client/Specialist/Admin Dashboards
+        ├── components/            # Navbar, ChatInterface (WS backfill), EvidenceViewer (SHA-256 verify)
+        ├── utils/                 # CISA KEV fallback cache helper
+        └── pages/                 # Landing, AwarenessPage, Requester/Responder/Admin-Auditor Dashboards
 ```
 
 ---
 
-## Core Features
+## Implemented Core Features
 
-1. **Team-Managed Security Services:**
-   - **Client Workspace:** Submit requests for Penetration Testing, Incident Triage, Server Hardening, or Awareness Workshops; attach logs/screenshots (hashed with SHA-256); track case progress; and mark findings as fixed.
-   - **Specialist Queue:** View assigned cases, update workflow stages (`Submitted` → `Triaged` → `In Progress` → `Verification` → `Resolved`), log findings (`Critical`–`Info`) with fix instructions, and inspect uploaded artifacts.
-   - **Team Lead (Admin) Dashboard:** Add or approve team specialists, assign/reassign cases, and review chronological audit logs.
-2. **Real-Time Case Chat:** Authenticated WebSocket messaging per case with image attachments and read receipts.
-3. **Cyber Awareness Hub (`/awareness`):** Interactive phishing and security hygiene scenarios with persisted readiness scoring, practical checklists, and live US CISA Known Exploited Vulnerabilities (KEV) advisories.
+1. **Strict RBAC & Scope Guardrails:**
+   - **4 Roles (`requester`, `responder`, `auditor`, `admin`):** Enforced across REST endpoints and WebSocket handshakes; cross-tenant/IDOR access returns `403` (REST) or `1008` (WebSocket). `auditor` is strictly read-only.
+   - **Scope Attestations (`/api/scopes`):** Requesters submit domain/IP/CIDR allowlists, ownership proof references, and expiration timestamps that require explicit `admin` approval before creating or starting an assessment.
+2. **Tamper-Evident Evidence & Append-Only Audit Logging:**
+   - **Immutable `audit_logs`:** Protected by ORM `before_flush` guards, SQLite/PostgreSQL `BEFORE UPDATE OR DELETE` triggers, and a SHA-256 hash chain (`/api/audit-logs/verify`).
+   - **Isolated Object Storage & SHA-256 Verification:** Uploaded artifacts are stored in `EVIDENCE_STORAGE_DIR` separate from SQL metadata and unauthenticated static routes, hashed server-side with SHA-256, and re-verified on demand via `/api/attachments/{id}/verify`. *(Note: server hashing proves post-upload integrity, not pre-upload authenticity, client clock trust, or legal admissibility.)*
+   - **Best-Effort Text/Log Redaction:** Redacts common secrets and PII patterns (AWS keys, JWTs, Bearer tokens, PEM private keys, `key=secret`, emails, SSNs, Luhn-valid cards) from UTF-8 text/log attachments before hashing/storage.
+3. **War Room Case Chat & Resilient CISA KEV Threat Feed:**
+   - **WebSocket + REST Fallback (`/api/cases/{id}/ws`):** JWT-authenticated handshakes, monotonic `seq` numbers per case, `last_seq` / `sync` reconnect backfill, and frame/type validation.
+   - **CISA KEV Worker:** Bounded retry/backoff, Pydantic schema validation, idempotent DB upserts, and explicit **Offline / Fallback Cache** degradation when upstream CISA or the backend API is unreachable.
+4. **Cyber Awareness Hub (`/awareness`):** Interactive phishing/hygiene scenarios with persisted readiness scoring, practical checklists, and plain-language CISA KEV advisories.
 
 ---
 
-## Running Locally
+## Out of Scope / Future Work
+- Real-money escrow, invoicing, Stripe checkout, or payout gateways.
+- Automated malware sandboxing / binary detonation containers.
+- Fine-tuned SecBERT / transformer ML threat classification (current triage uses deterministic rule/keyword matching plus optional VirusTotal hash/IP lookups).
+- Merkle-tree distributed notarization or court-admissible forensic timestamping authorities.
+- Third-party background checks or manual SOC credential vetting workflows.
+
+---
+
+## Running & Testing Locally
 
 ### 1. Start the Python Backend
 ```powershell
@@ -51,30 +69,19 @@ py main.py
 ```
 The API runs at `http://127.0.0.1:3000` (Swagger docs at `/docs`).
 
-### 2. Start the Frontend
+### 2. Run Backend Integration Tests & Benchmarks
+```powershell
+cd breachwyre-backend
+py -m pytest -v
+py benchmarks/run_benchmarks.py
+```
+
+### 3. Start & Build the Frontend
 ```powershell
 cd breachwyre-frontend
 npm install
 npm run dev
+npm run lint
+npm run build
 ```
 The web app runs at `http://localhost:5173`.
-
----
-
-## Converting & Running as a Mobile App (Android / iOS)
-
-1. **Configure Backend URL:** Create `breachwyre-frontend/.env` and set `VITE_API_URL` to your deployed backend URL (e.g., `https://your-api-domain.com/api`).
-2. **Build the Production Bundle:**
-   ```powershell
-   cd breachwyre-frontend
-   npm run build
-   ```
-3. **Wrap with Capacitor:**
-   ```powershell
-   npm install @capacitor/core @capacitor/cli @capacitor/android
-   npx cap add android
-   npx cap sync android
-   npx cap open android
-   ```
-   From Android Studio, click **Run** to launch on an Android phone/emulator or build an APK via **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
-4. **Install Directly as a PWA (No Android Studio Needed):** Open the hosted HTTPS site on Chrome (Android) or Safari (iOS) and tap **Add to Home Screen / Install App**.

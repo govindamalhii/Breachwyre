@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
-import { Send, Lock, Shield, User as UserIcon, Image as ImageIcon, Check, CheckCheck } from 'lucide-react';
+import { Send, Lock, User as UserIcon, Image as ImageIcon, Check, CheckCheck } from 'lucide-react';
 import { API } from '../config';
 
 const SAFE_IMAGE_PREFIXES = [
@@ -200,29 +200,32 @@ export default function ChatInterface({ incident, user }) {
     reader.readAsDataURL(file);
   };
 
+  const latestSeq = messages.reduce((acc, m) => (typeof m.seq === 'number' && m.seq > acc ? m.seq : acc), 0);
+
   return (
-    <div className="flex flex-col w-full max-w-full min-w-0 h-[58vh] min-h-[340px] max-h-[460px] bg-white rounded-2xl border border-zinc-200 overflow-hidden">
-      <div className="px-4 py-3 border-b border-zinc-200 bg-zinc-50 flex items-center justify-between">
+    <div className="flex flex-col w-full max-w-full min-w-0 h-[58vh] min-h-[340px] max-h-[460px] bg-white rounded-sm border border-[#DCDCD4] overflow-hidden">
+      <div className="px-4 py-3 border-b border-[#DCDCD4] bg-[#F6F6F4] flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <Shield className="w-4 h-4 text-emerald-600" />
+          <Lock className="w-3.5 h-3.5 text-[#111315]" />
           <div>
-            <h3 className="text-sm font-semibold text-zinc-900">Case Discussion</h3>
-            <p className="text-[11px] text-zinc-500 flex items-center gap-1">
-              <Lock className="w-3 h-3" /> Private channel &bull;{' '}
+            <h3 className="text-xs font-semibold text-[#111315] uppercase tracking-wider">Case Discussion</h3>
+            <p className="font-mono text-[11px] text-[#555B66] flex items-center gap-1.5">
+              <span>SEQ:{latestSeq}</span>
+              <span>·</span>
               {status === 'live' ? (
-                <span className="text-emerald-600 font-medium">Live</span>
+                <span className="text-[#111315] font-medium">WS LIVE</span>
               ) : (
-                <span className="text-amber-600 font-medium">Syncing (REST backup active)</span>
+                <span className="text-[#B45309] font-medium">SYNCING (REST BACKUP)</span>
               )}
             </p>
           </div>
         </div>
       </div>
 
-      <div className="flex-1 p-3.5 sm:p-4 overflow-y-auto bg-slate-50/60 space-y-3">
+      <div className="flex-1 p-3.5 sm:p-4 overflow-y-auto bg-[#F6F6F4] space-y-3">
         {messages.length === 0 && (
-          <p className="text-xs text-zinc-400 text-center py-8">
-            No messages yet. Start the conversation below.
+          <p className="font-mono text-xs text-[#747A86] text-center py-8">
+            NO MESSAGES LOGGED YET.
           </p>
         )}
         {messages.map((msg) => {
@@ -232,14 +235,14 @@ export default function ChatInterface({ incident, user }) {
           return (
             <div key={msg.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
               <div
-                className={`max-w-[82%] sm:max-w-[75%] rounded-2xl px-3.5 py-2.5 ${
+                className={`max-w-[82%] sm:max-w-[75%] rounded-sm px-3.5 py-2.5 border ${
                   isMe
-                    ? 'bg-zinc-950 text-white rounded-tr-sm'
-                    : 'bg-white border border-zinc-200 text-zinc-800 rounded-tl-sm'
+                    ? 'bg-[#111315] border-[#111315] text-[#F6F6F4]'
+                    : 'bg-white border-[#DCDCD4] text-[#111315]'
                 }`}
               >
                 {!isMe && (
-                  <p className="text-[10px] font-semibold mb-1 text-emerald-700 flex items-center gap-1">
+                  <p className="font-mono text-[10px] font-medium mb-1 text-[#555B66] flex items-center gap-1">
                     <UserIcon className="w-3 h-3" /> {msg.sender?.name || 'Team'}
                   </p>
                 )}
@@ -248,17 +251,18 @@ export default function ChatInterface({ incident, user }) {
                   <img
                     src={msg.content}
                     alt="Attachment"
-                    className="max-w-full max-h-60 rounded-lg mt-1 border border-zinc-200 object-contain"
+                    className="max-w-full max-h-60 rounded-xs mt-1 border border-[#DCDCD4] object-contain"
                   />
                 ) : (
                   <p className="text-sm break-words whitespace-pre-wrap">{msg.content}</p>
                 )}
 
-                <div className="flex items-center justify-end mt-1 gap-1 text-zinc-400">
+                <div className="flex items-center justify-end mt-1 gap-1.5 text-[#747A86] font-mono">
                   <p className="text-[10px]">
+                    {typeof msg.seq === 'number' ? `#${msg.seq} · ` : ''}
                     {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </p>
-                  {isMe && (msg.is_read ? <CheckCheck className="w-3 h-3 text-emerald-400" /> : <Check className="w-3 h-3" />)}
+                  {isMe && (msg.is_read ? <CheckCheck className="w-3 h-3 text-[#F6F6F4]" /> : <Check className="w-3 h-3" />)}
                 </div>
               </div>
             </div>
@@ -267,7 +271,7 @@ export default function ChatInterface({ incident, user }) {
         <div ref={messagesEndRef} />
       </div>
 
-      <form onSubmit={handleSubmit} className="p-2.5 sm:p-3 bg-white border-t border-zinc-200 flex items-center gap-2 min-w-0 w-full">
+      <form onSubmit={handleSubmit} className="p-2.5 sm:p-3 bg-white border-t border-[#DCDCD4] flex items-center gap-2 min-w-0 w-full">
         <input
           type="file"
           accept="image/png,image/jpeg,image/webp,image/gif"
@@ -279,7 +283,7 @@ export default function ChatInterface({ incident, user }) {
           type="button"
           onClick={() => fileInputRef.current.click()}
           disabled={sending}
-          className="p-2.5 text-zinc-500 hover:text-emerald-700 hover:bg-zinc-100 rounded-xl transition-colors cursor-pointer shrink-0"
+          className="p-2 text-[#555B66] hover:text-[#111315] hover:bg-[#F6F6F4] border border-[#DCDCD4] rounded-sm transition-colors cursor-pointer shrink-0"
           title="Share Screenshot (max 2MB)"
           aria-label="Share screenshot"
         >
@@ -291,12 +295,12 @@ export default function ChatInterface({ incident, user }) {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Write a message..."
-          className="flex-1 min-w-0 bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
+          className="flex-1 min-w-0 bg-[#F6F6F4] border border-[#DCDCD4] rounded-sm px-3 py-2 text-sm focus:border-[#111315] outline-none"
         />
         <button
           type="submit"
           disabled={sending || !input.trim()}
-          className="bg-zinc-950 hover:bg-zinc-800 text-white px-4 py-2.5 rounded-xl transition-colors disabled:opacity-40 flex items-center cursor-pointer shrink-0"
+          className="bg-[#111315] hover:bg-[#272B30] text-[#F6F6F4] px-4 py-2 rounded-sm transition-colors disabled:opacity-40 flex items-center cursor-pointer shrink-0"
           aria-label="Send message"
         >
           <Send className="w-4 h-4" />

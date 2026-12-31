@@ -126,6 +126,30 @@ def test_rbac_privilege_escalation_and_idor_blocked(client_env):
         json={"status": "In Progress"},
     ).status_code == 200
 
+    # Responder 1 logs a finding; Requester A can mark Fixed, but CANNOT mark Verified (403)
+    f_resp = client.post(
+        f"/api/cases/{case_id}/findings",
+        headers={"Authorization": f"Bearer {resp1_token}"},
+        json={
+            "title": "Exposed Debug Endpoint",
+            "severity": "Medium",
+            "description": "Debug route returned internal runtime metadata.",
+            "recommendation": "Disable debug routes in production builds.",
+        },
+    )
+    assert f_resp.status_code == 200
+    finding_id = f_resp.json()["finding"]["id"]
+    assert client.patch(
+        f"/api/findings/{finding_id}",
+        headers={"Authorization": f"Bearer {req_a['token']}"},
+        json={"status": "Verified"},
+    ).status_code == 403
+    assert client.patch(
+        f"/api/findings/{finding_id}",
+        headers={"Authorization": f"Bearer {req_a['token']}"},
+        json={"status": "Fixed"},
+    ).status_code == 200
+
 
 def test_rate_limiting_and_structured_errors(client_env, monkeypatch):
     client = client_env["client"]

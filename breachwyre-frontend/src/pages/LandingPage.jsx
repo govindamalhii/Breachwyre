@@ -1,170 +1,168 @@
 ﻿import React, { useEffect, useState } from 'react';
-import { ArrowRight, BookOpen, MessageSquare, SearchCheck, ShieldCheck, Wrench } from 'lucide-react';
+import { ArrowRight, BookOpen, MessageSquare, SearchCheck, Wrench } from 'lucide-react';
 import PublicHeader from '../components/PublicHeader';
 import PublicFooter from '../components/PublicFooter';
+import StateNotice from '../components/StateNotice';
 import { API } from '../config';
+import { fetchThreatIntelWithFallback } from '../utils/threatFallback';
 
 export default function LandingPage({ setPage, user }) {
   const [threatFeed, setThreatFeed] = useState([]);
   const [feedLoaded, setFeedLoaded] = useState(false);
+  const [feedIsFallback, setFeedIsFallback] = useState(false);
 
   useEffect(() => {
-    fetch(`${API}/threat-intel`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data)) {
-          setThreatFeed(data.slice(0, 4));
-        }
-        setFeedLoaded(true);
-      })
-      .catch(() => setFeedLoaded(true));
+    fetchThreatIntelWithFallback(API, 4).then(({ items, isFallback }) => {
+      setThreatFeed(items);
+      setFeedIsFallback(isFallback);
+      setFeedLoaded(true);
+    });
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-zinc-950 flex flex-col">
+    <div className="min-h-screen bg-[#F6F6F4] text-[#111315] flex flex-col">
       <PublicHeader setPage={setPage} current="landing" user={user} />
 
       <main className="flex-1">
-        {/* Simple, Clear Hero */}
-        <section className="max-w-5xl mx-auto px-4 sm:px-6 pt-12 pb-16 lg:pt-20 lg:pb-20">
-          <div className="grid lg:grid-cols-12 gap-10 items-center">
+        {/* Swiss Editorial Hero */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-16 lg:pt-20 lg:pb-20">
+          <div className="grid lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-7">
-              <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700 mb-3">
-                Security Services &amp; Awareness
+              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#555B66] mb-4">
+                ACADEMIC FYP · SCOPED SECURITY COORDINATION
               </p>
-              <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight text-zinc-950 leading-[1.15] mb-5">
-                Practical cybersecurity help and awareness in one simple platform.
+              <h1 className="text-3xl sm:text-[44px] font-semibold tracking-[-0.03em] text-[#111315] leading-[1.12] mb-5">
+                Structured incident triage and scoped penetration testing.
               </h1>
-              <p className="text-base sm:text-lg text-zinc-600 leading-relaxed max-w-xl mb-8">
-                Whether you want a penetration test for your website, need help reviewing a security incident, or want to practice spotting phishing attacks, Breachwyre connects you directly with our team.
+              <p className="text-base text-[#555B66] leading-relaxed max-w-xl mb-8">
+                BreachWyre coordinates authorized security reviews, evidence intake with post-upload SHA-256 verification, append-only audit logs, and direct responder communication inside one restrained workspace.
               </p>
 
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   onClick={() => setPage(user ? 'dashboard' : 'register')}
-                  className="px-5 py-3 bg-zinc-950 hover:bg-zinc-800 text-white text-sm font-medium rounded-xl inline-flex items-center gap-2 transition-colors cursor-pointer"
+                  className="px-5 py-2.5 bg-[#111315] hover:bg-[#272B30] text-[#F6F6F4] text-xs font-medium rounded-sm inline-flex items-center gap-2 transition-colors cursor-pointer"
                 >
-                  Request a Service
-                  <ArrowRight className="w-4 h-4" />
+                  {user ? 'Open Workspace' : 'Create Requester Account'}
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </button>
                 <button
                   onClick={() => setPage('awareness')}
-                  className="px-5 py-3 bg-white hover:bg-zinc-100 text-zinc-900 border border-zinc-300 text-sm font-medium rounded-xl transition-colors cursor-pointer"
+                  className="px-5 py-2.5 bg-white hover:bg-[#EFEFE9] text-[#111315] border border-[#DCDCD4] text-xs font-medium rounded-sm transition-colors cursor-pointer"
                 >
                   Open Awareness Hub
                 </button>
               </div>
             </div>
 
-            {/* Honest 3-Step Workflow Overview */}
-            <div className="lg:col-span-5">
-              <div className="bg-white border border-zinc-200 rounded-2xl p-6 space-y-5">
-                <div className="border-b border-zinc-100 pb-3">
-                  <h2 className="text-sm font-semibold text-zinc-950">How a service request works</h2>
-                  <p className="text-xs text-zinc-500 mt-0.5">Simple, transparent coordination from start to finish.</p>
-                </div>
+            {/* Specification Panel */}
+            <div className="lg:col-span-5 bg-white border border-[#DCDCD4] rounded-sm">
+              <div className="px-5 py-3.5 border-b border-[#DCDCD4] bg-[#F6F6F4] flex items-center justify-between">
+                <h2 className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#111315]">
+                  Workflow Protocol
+                </h2>
+                <span className="font-mono text-[11px] text-[#747A86]">3 STAGES</span>
+              </div>
 
-                <div className="space-y-4 text-sm">
-                  <div className="flex items-start gap-3">
-                    <span className="w-6 h-6 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">
-                      1
+              <div className="divide-y divide-[#EFEFE9]">
+                {[
+                  {
+                    idx: '01',
+                    title: 'Attest ownership & allowlist',
+                    body: 'Submit domain or public CIDR allowlists, expiration timestamp, and ownership proof for administrator approval.',
+                  },
+                  {
+                    idx: '02',
+                    title: 'Coordinate in the case room',
+                    body: 'Assigned responders log structured findings, inspect redacted artifacts, and message over authenticated WebSockets.',
+                  },
+                  {
+                    idx: '03',
+                    title: 'Verify integrity & close',
+                    body: 'Re-hash stored evidence against SHA-256 digests, audit hash-chained logs, and mark findings fixed.',
+                  },
+                ].map((step) => (
+                  <div key={step.idx} className="p-5 flex items-start gap-4">
+                    <span className="font-mono text-xs font-semibold text-[#111315] border border-[#DCDCD4] bg-[#F6F6F4] px-2 py-0.5 rounded-xs shrink-0">
+                      {step.idx}
                     </span>
                     <div>
-                      <p className="font-medium text-zinc-950">Describe what you need</p>
-                      <p className="text-xs text-zinc-600 mt-0.5">
-                        Pick a service (Pentest, Incident Triage, or Hardening), add your scope, and optionally attach screenshots or logs.
-                      </p>
+                      <p className="text-sm font-semibold text-[#111315]">{step.title}</p>
+                      <p className="text-xs text-[#555B66] leading-relaxed mt-1">{step.body}</p>
                     </div>
                   </div>
-
-                  <div className="flex items-start gap-3">
-                    <span className="w-6 h-6 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">
-                      2
-                    </span>
-                    <div>
-                      <p className="font-medium text-zinc-950">Work with our team</p>
-                      <p className="text-xs text-zinc-600 mt-0.5">
-                        A team specialist reviews your request, communicates through live case chat, and logs clear findings.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <span className="w-6 h-6 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">
-                      3
-                    </span>
-                    <div>
-                      <p className="font-medium text-zinc-950">Apply fixes &amp; verify</p>
-                      <p className="text-xs text-zinc-600 mt-0.5">
-                        Follow step-by-step recommendations, mark resolved items fixed, and track progress in your workspace.
-                      </p>
-                    </div>
-                  </div>
-                </div>
+                ))}
               </div>
             </div>
           </div>
         </section>
 
-        {/* Core Capabilities */}
-        <section className="border-y border-zinc-200 bg-white">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 py-14">
-            <div className="max-w-xl mb-8">
-              <h2 className="text-2xl font-semibold tracking-tight text-zinc-950 mb-2">
-                What you can do on Breachwyre
-              </h2>
-              <p className="text-sm text-zinc-600">
-                Built to keep security testing, issue handling, and user education straightforward.
+        {/* Core Modules Grid */}
+        <section className="border-y border-[#DCDCD4] bg-white">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8">
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-1.5">
+                  SYSTEM MODULES
+                </p>
+                <h2 className="text-2xl font-semibold tracking-[-0.02em] text-[#111315]">
+                  Core capabilities
+                </h2>
+              </div>
+              <p className="text-xs text-[#555B66] max-w-sm">
+                Every assessment requires an approved Scope Attestation; live financial escrow and malware sandboxes are out of scope.
               </p>
             </div>
 
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 border border-[#DCDCD4] divide-y sm:divide-y-0 sm:divide-x divide-[#DCDCD4]">
               {[
                 {
+                  idx: '01',
                   icon: SearchCheck,
-                  title: 'Penetration Testing',
-                  desc: 'Request a security review of your web app or API and track each finding until it is fixed.',
+                  title: 'Scoped Pentesting',
+                  desc: 'Coordinate web and API security reviews strictly inside approved domain/IP allowlists.',
                   action: () => setPage(user ? 'dashboard' : 'register'),
-                  cta: 'Request Pentest',
+                  cta: 'Request Review',
                 },
                 {
+                  idx: '02',
                   icon: Wrench,
                   title: 'Incident Triage',
-                  desc: 'Report phishing, suspicious logins, or malware concerns and attach evidence with SHA-256 verification.',
+                  desc: 'Upload logs or screenshots with automatic text redaction and post-upload SHA-256 verification.',
                   action: () => setPage(user ? 'dashboard' : 'register'),
-                  cta: 'Report Issue',
+                  cta: 'Open Case',
                 },
                 {
+                  idx: '03',
                   icon: BookOpen,
                   title: 'Cyber Awareness',
-                  desc: 'Practice spotting phishing emails, credential scams, and common mistakes using interactive examples.',
+                  desc: 'Practice phishing and credential-hygiene drills alongside cached CISA KEV advisories.',
                   action: () => setPage('awareness'),
-                  cta: 'Practice Now',
+                  cta: 'Open Drills',
                 },
                 {
+                  idx: '04',
                   icon: MessageSquare,
-                  title: 'Direct Team Chat',
-                  desc: 'Discuss findings and share screenshots directly inside a private case chat with your specialist.',
+                  title: 'Case War Room',
+                  desc: 'Sequence-indexed WebSocket discussion with reconnect backfill and REST fallback.',
                   action: () => setPage(user ? 'dashboard' : 'login'),
-                  cta: 'Open Workspace',
+                  cta: 'Sign In',
                 },
               ].map((card) => {
                 const Icon = card.icon;
                 return (
-                  <div
-                    key={card.title}
-                    className="p-5 rounded-2xl border border-zinc-200 bg-[#f8fafc]/60 flex flex-col justify-between"
-                  >
+                  <div key={card.title} className="p-6 flex flex-col justify-between bg-white">
                     <div>
-                      <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center mb-3.5">
-                        <Icon className="w-4 h-4 text-emerald-700" />
+                      <div className="flex items-center justify-between mb-5">
+                        <span className="font-mono text-[11px] text-[#747A86]">{card.idx}</span>
+                        <Icon className="w-4 h-4 text-[#111315]" />
                       </div>
-                      <h3 className="text-sm font-semibold text-zinc-950 mb-1.5">{card.title}</h3>
-                      <p className="text-xs text-zinc-600 leading-relaxed mb-4">{card.desc}</p>
+                      <h3 className="text-sm font-semibold text-[#111315] mb-2">{card.title}</h3>
+                      <p className="text-xs text-[#555B66] leading-relaxed mb-5">{card.desc}</p>
                     </div>
                     <button
                       onClick={card.action}
-                      className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-semibold text-[#111315] hover:underline inline-flex items-center gap-1.5 cursor-pointer w-fit"
                     >
                       {card.cta} <ArrowRight className="w-3.5 h-3.5" />
                     </button>
@@ -175,69 +173,84 @@ export default function LandingPage({ setPage, user }) {
           </div>
         </section>
 
-        {/* Live CISA KEV Feed */}
-        <section className="max-w-5xl mx-auto px-4 sm:px-6 py-14">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+        {/* CISA KEV Advisories */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
             <div>
-              <h2 className="text-base font-semibold text-zinc-950">Recent Public Vulnerability Advisories</h2>
-              <p className="text-xs text-zinc-500 mt-0.5">
-                Live feed from the US CISA Known Exploited Vulnerabilities catalog.
+              <div className="flex flex-wrap items-center gap-2.5 mb-1">
+                <h2 className="text-base font-semibold text-[#111315]">CISA Known Exploited Vulnerabilities</h2>
+                {feedLoaded && (
+                  <span
+                    className={`font-mono text-[10px] font-medium px-2 py-0.5 border rounded-xs ${
+                      feedIsFallback
+                        ? 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]'
+                        : 'bg-white text-[#111315] border-[#DCDCD4]'
+                    }`}
+                  >
+                    {feedIsFallback ? 'OFFLINE / FALLBACK CACHE' : 'LIVE CISA FEED'}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-[#555B66]">
+                {feedIsFallback
+                  ? 'Backend API or upstream CISA feed unreachable — rendering locally cached reference advisories.'
+                  : 'Recent entries synchronized from the US CISA KEV catalog.'}
               </p>
             </div>
             <button
               onClick={() => setPage('awareness')}
-              className="text-xs font-medium text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 cursor-pointer"
+              className="text-xs font-medium text-[#111315] hover:underline inline-flex items-center gap-1 cursor-pointer"
             >
-              View in Awareness Hub <ArrowRight className="w-3.5 h-3.5" />
+              All advisories <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
           {!feedLoaded ? (
-            <div className="bg-white border border-zinc-200 rounded-xl p-6 text-xs text-zinc-500">
-              Loading CISA vulnerability feed...
-            </div>
-          ) : threatFeed.length === 0 ? (
-            <div className="bg-white border border-zinc-200 rounded-xl p-6 text-xs text-zinc-500">
-              Connect the backend API to view the live CISA vulnerability feed.
-            </div>
+            <StateNotice variant="loading" title="Synchronizing CISA KEV advisories..." />
           ) : (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 border border-[#DCDCD4] bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#DCDCD4]">
               {threatFeed.map((item, idx) => (
-                <div key={idx} className="p-4 rounded-xl border border-zinc-200 bg-white">
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <span className="text-xs font-mono font-semibold text-emerald-700">{item.cve}</span>
-                    {item.date && <span className="text-[11px] font-mono text-zinc-400">{item.date}</span>}
+                <div key={idx} className="p-4 flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="font-mono text-xs font-semibold text-[#111315]">{item.cve}</span>
+                      {item.date && <span className="font-mono text-[11px] text-[#747A86]">{item.date}</span>}
+                    </div>
+                    <p className="text-xs font-semibold text-[#111315] mb-1.5 line-clamp-2">{item.name}</p>
+                    <p className="text-xs text-[#555B66] leading-relaxed line-clamp-3">{item.plain_advice}</p>
                   </div>
-                  <p className="text-xs font-semibold text-zinc-900 mb-1 line-clamp-2">{item.name}</p>
-                  <p className="text-xs text-zinc-600 leading-relaxed line-clamp-3">{item.plain_advice}</p>
                 </div>
               ))}
             </div>
           )}
         </section>
 
-        {/* Simple CTA */}
-        <section className="max-w-5xl mx-auto px-4 sm:px-6 pb-14">
-          <div className="bg-zinc-950 text-white rounded-2xl p-7 sm:p-9 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+        {/* Restrained Ink Footer Band */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-14">
+          <div className="bg-[#111315] text-[#F6F6F4] border border-[#111315] rounded-sm p-7 sm:p-9 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div>
-              <h2 className="text-xl font-semibold mb-1.5">Ready to check your security posture?</h2>
-              <p className="text-sm text-zinc-400 max-w-lg">
-                Create a client account to submit a request or explore our free awareness scenarios right away.
+              <p className="font-mono text-[11px] uppercase tracking-wider text-[#9DA3AE] mb-2">
+                ACADEMIC / DEMO SCOPE
+              </p>
+              <h2 className="text-xl font-semibold tracking-[-0.02em] mb-1.5">
+                Inspect the workflow or run awareness drills
+              </h2>
+              <p className="text-xs sm:text-sm text-[#C4C8D0] max-w-lg">
+                Create a requester account to submit an authorized Scope Attestation, or open the public Awareness Hub without signing in.
               </p>
             </div>
             <div className="flex flex-wrap gap-3 shrink-0">
               <button
                 onClick={() => setPage('experts')}
-                className="px-4 py-2.5 bg-white text-zinc-950 hover:bg-zinc-100 rounded-xl text-sm font-medium transition-colors cursor-pointer"
+                className="px-4 py-2 bg-transparent border border-[#3E434B] text-[#F6F6F4] hover:border-[#F6F6F4] rounded-sm text-xs font-medium transition-colors cursor-pointer"
               >
-                Meet the Team
+                Team Directory
               </button>
               <button
                 onClick={() => setPage(user ? 'dashboard' : 'register')}
-                className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-4 py-2 bg-[#F6F6F4] text-[#111315] hover:bg-white rounded-sm text-xs font-semibold transition-colors cursor-pointer"
               >
-                <ShieldCheck className="w-4 h-4" />
-                Get Started
+                {user ? 'Open Workspace' : 'Create Account'}
               </button>
             </div>
           </div>

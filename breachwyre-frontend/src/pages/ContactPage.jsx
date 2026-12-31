@@ -17,7 +17,7 @@ export default function ContactPage({ setPage }) {
     try {
       await axios.post(`${API}/contact`, formData);
       setSubmitted(true);
-      toast.success('Message sent successfully.');
+      toast.success('Message sent.');
     } catch (err) {
       toast.error(err.response?.data?.detail || 'Failed to send message.');
     } finally {
@@ -26,72 +26,78 @@ export default function ContactPage({ setPage }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#fafafa] text-zinc-950 flex flex-col">
+    <div className="min-h-screen bg-[#F6F6F4] text-[#111315] flex flex-col">
       <PublicHeader setPage={setPage} current="contact" />
 
-      <main className="flex-1 max-w-2xl w-full mx-auto px-4 sm:px-6 py-14 lg:py-20">
-        <div className="mb-10">
-          <p className="text-xs font-medium uppercase tracking-wide text-emerald-700 mb-2">
-            Contact
+      <main className="flex-1 max-w-2xl w-full mx-auto px-4 sm:px-6 py-12 lg:py-16">
+        <div className="mb-8">
+          <p className="font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-2">
+            INQUIRIES &amp; DEMO SUPPORT
           </p>
-          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-950 mb-3">
-            Get in touch with Breachwyre
+          <h1 className="text-3xl font-semibold tracking-[-0.02em] text-[#111315] mb-3">
+            Contact BreachWyre
           </h1>
-          <p className="text-sm sm:text-base text-zinc-600 leading-relaxed">
-            Questions about onboarding, specialist verification, or platform deployment? Send us a note or email <span className="font-mono text-zinc-900">contact@breachwyre.com</span>.
+          <p className="text-sm text-[#555B66] leading-relaxed">
+            Academic / Demo Scope: Questions about onboarding, responder account approval, or local deployment? Send a note using the form below.
           </p>
         </div>
 
-        <div className="bg-white border border-zinc-200 rounded-xl p-6 sm:p-8">
+        <div className="bg-white border border-[#DCDCD4] rounded-sm p-6 sm:p-8">
           {submitted ? (
             <div className="text-center py-8">
-              <CheckCircle2 className="w-10 h-10 text-emerald-700 mx-auto mb-3" />
-              <h2 className="text-xl font-semibold text-zinc-950 mb-2">Message received</h2>
-              <p className="text-sm text-zinc-600 mb-6">
-                We will follow up at {formData.email} shortly.
+              <CheckCircle2 className="w-8 h-8 text-[#111315] mx-auto mb-3" />
+              <h2 className="text-lg font-semibold text-[#111315] mb-2">Message recorded</h2>
+              <p className="text-xs text-[#555B66] mb-6">
+                Submitted for <span className="font-mono">{formData.email}</span>.
               </p>
               <button
                 onClick={() => setPage('landing')}
-                className="px-5 py-2.5 bg-zinc-950 hover:bg-zinc-800 text-white rounded-lg text-sm font-medium transition-colors cursor-pointer"
+                className="px-5 py-2 bg-[#111315] hover:bg-[#272B30] text-[#F6F6F4] rounded-sm text-xs font-medium transition-colors cursor-pointer"
               >
                 Return home
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1.5">Full name</label>
+                  <label className="block font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-1.5">
+                    Full name
+                  </label>
                   <input
                     required
                     type="text"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-white border border-zinc-300 rounded-lg text-sm focus:outline-none focus:border-zinc-900"
+                    className="w-full px-3 py-2 bg-[#F6F6F4] border border-[#DCDCD4] rounded-sm text-sm focus:outline-none focus:border-[#111315] focus:bg-white"
                     placeholder="Your name"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1.5">Work email</label>
+                  <label className="block font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-1.5">
+                    Email
+                  </label>
                   <input
                     required
                     type="email"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-white border border-zinc-300 rounded-lg text-sm focus:outline-none focus:border-zinc-900"
-                    placeholder="you@company.com"
+                    className="w-full px-3 py-2 bg-[#F6F6F4] border border-[#DCDCD4] rounded-sm text-sm focus:outline-none focus:border-[#111315] focus:bg-white"
+                    placeholder="you@example.com"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1.5">Message</label>
+                <label className="block font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-1.5">
+                  Message
+                </label>
                 <textarea
                   required
                   rows="5"
                   value={formData.message}
                   onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-white border border-zinc-300 rounded-lg text-sm focus:outline-none focus:border-zinc-900"
+                  className="w-full px-3 py-2 bg-[#F6F6F4] border border-[#DCDCD4] rounded-sm text-sm focus:outline-none focus:border-[#111315] focus:bg-white"
                   placeholder="How can we help?"
                 />
               </div>
@@ -99,24 +105,24 @@ export default function ContactPage({ setPage }) {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 px-4 bg-zinc-950 hover:bg-zinc-800 text-white rounded-lg text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
+                className="w-full py-2.5 px-4 bg-[#111315] hover:bg-[#272B30] text-[#F6F6F4] rounded-sm text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
               >
                 {loading ? 'Sending...' : 'Send message'}
-                <Send className="w-4 h-4" />
+                <Send className="w-3.5 h-3.5" />
               </button>
             </form>
           )}
         </div>
 
-        <p className="text-xs text-zinc-500 mt-6">
-          Handling an active security breach?{' '}
+        <p className="text-xs text-[#555B66] mt-6">
+          Testing an incident workflow?{' '}
           <button
             onClick={() => setPage('register')}
-            className="text-zinc-950 font-medium underline hover:text-emerald-700 cursor-pointer"
+            className="text-[#111315] font-medium underline cursor-pointer"
           >
-            Report an incident directly
+            Create a requester account
           </button>{' '}
-          for immediate war room routing.
+          and submit an approved Scope Attestation before opening a case.
         </p>
       </main>
 

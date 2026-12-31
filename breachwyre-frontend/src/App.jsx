@@ -126,9 +126,9 @@ function App() {
     if (!authToken || !currentUser) return <Navigate to="/login" replace />;
     const canonicalRole = normalizeRole(currentUser.role);
     return (
-      <div className="min-h-screen bg-[#f8fafc] font-sans text-zinc-900 flex flex-col">
+      <div className="min-h-screen bg-[#F6F6F4] font-sans text-[#111315] flex flex-col">
         <Navbar user={currentUser} onLogout={handleLogout} setPage={setPage} />
-        <main className="flex-1 min-w-0 max-w-6xl mx-auto w-full py-6 px-4 sm:px-6 lg:px-8">
+        <main className="flex-1 min-w-0 max-w-6xl mx-auto w-full py-7 px-4 sm:px-6 lg:px-8">
           {canonicalRole === 'requester' && <VictimDashboard user={currentUser} setPage={setPage} />}
           {canonicalRole === 'responder' && <ExpertDashboard user={currentUser} />}
           {(canonicalRole === 'admin' || canonicalRole === 'auditor') && (
@@ -141,7 +141,20 @@ function App() {
 
   return (
     <>
-      <Toaster position="top-right" toastOptions={{ style: { fontFamily: 'Inter, sans-serif' } }} />
+      <Toaster
+        position="top-right"
+        toastOptions={{
+          style: {
+            fontFamily: 'IBM Plex Sans, sans-serif',
+            fontSize: '12px',
+            borderRadius: '2px',
+            border: '1px solid #DCDCD4',
+            background: '#FFFFFF',
+            color: '#111315',
+            boxShadow: 'none',
+          },
+        }}
+      />
       <Routes>
         <Route path="/" element={<LandingPage setPage={setPage} user={currentUser} />} />
         <Route path="/awareness" element={<AwarenessPage setPage={setPage} user={currentUser} onLogout={handleLogout} />} />

@@ -1,28 +1,47 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
-html, body {
+:root {
+  --bw-paper: #f6f6f4;
+  --bw-surface: #ffffff;
+  --bw-well: #efefe9;
+  --bw-border: #dcdcd4;
+  --bw-ink: #111315;
+  --bw-muted: #555b66;
+  --bw-subtle: #747a86;
+  --bw-amber: #b45309;
+  --bw-crimson: #b91c1c;
+}
+
+html,
+body {
   overflow-x: hidden;
+  background-color: var(--bw-paper);
+  color: var(--bw-ink);
 }
 
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background-color: #f8fafc;
-  color: #09090b;
+  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
 }
 
-code, pre, .font-mono {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+code,
+pre,
+.font-mono {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
-input, textarea, select {
-  color: #09090b;
+input,
+textarea,
+select {
+  color: var(--bw-ink);
 }
 
-input::placeholder, textarea::placeholder {
-  color: #71717a !important;
+input::placeholder,
+textarea::placeholder {
+  color: var(--bw-subtle) !important;
   opacity: 1 !important;
 }

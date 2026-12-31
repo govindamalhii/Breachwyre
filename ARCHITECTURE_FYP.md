@@ -1,11 +1,13 @@
 # BreachWyre — FYP Security Architecture, STRIDE Analysis & Limitations
 
-## 1. System Overview
-BreachWyre is a cybersecurity assessment and incident triage coordination platform consisting of:
+## 1. System Overview & Academic / Demo Scope
+BreachWyre is an academic Final Year Project (FYP) prototype for scoped cybersecurity assessment and incident triage coordination consisting of:
 - **Frontend:** React + Vite + Tailwind CSS (`breachwyre-frontend/`)
 - **Backend API & War Room:** Python FastAPI + SQLAlchemy (`breachwyre-backend/`), supporting PostgreSQL (`psycopg2`) in production and SQLite in local/test runs
 - **Evidence Object Store:** Isolated server-side directory (`EVIDENCE_STORAGE_DIR`) separated from SQL metadata and unauthenticated static mounts
-- **Threat Intelligence:** Hardened US CISA Known Exploited Vulnerabilities (KEV) ingestion worker with DB persistence and stale-cache fallback
+- **Threat Intelligence:** Hardened US CISA Known Exploited Vulnerabilities (KEV) ingestion worker with DB persistence and an explicit **Offline / Fallback Cache** UI state
+
+> **Academic / Demo Scope:** BreachWyre is not an incorporated legal services entity or commercial managed SOC. Live assessments or incident triage engagements must only target systems for which the requester holds explicit written authorization and an operator-approved **Scope Attestation** record.
 
 ---
 
@@ -41,7 +43,7 @@ Before creating a case (`POST /api/cases`) or starting/advancing an active asses
 ---
 
 ## 4. Honest Limitations & Assumptions (For FYP Defense)
-1. **Post-Upload Integrity vs. Pre-Upload Authenticity:** Server-side SHA-256 digests prove that an artifact has **not** changed after server ingestion. They do **not** prove pre-upload authenticity (whether a compromised endpoint altered a log before uploading).
+1. **Post-Upload Integrity vs. Pre-Upload Authenticity & Legal Admissibility:** Server-side SHA-256 digests provide **tamper-evident post-upload integrity** (confirming an artifact has not changed after server ingestion). They do **not** prove pre-upload authenticity (whether a client endpoint altered a log before upload), device/endpoint clock trust, or legal/court admissibility.
 2. **Server Clock & Hash-Chain Trust Model:** Audit timestamps rely on the host server's UTC clock (assumed NTP-synced) rather than an external RFC 3161 TSA. Database triggers and the `audit_logs` hash chain detect row-level tampering by application bugs or standard SQL accounts, but cannot prevent a host-root / DBA superuser from dropping triggers and rewriting the entire chain offline.
 3. **Regex-Based PII/Secret Redaction:** `redact_artifact_bytes` performs deterministic pattern + Luhn matching on UTF-8 text/log files only. It does **not** redact text inside images/PDFs/archives and does not claim 100% DLP recall on bespoke tokens.
 4. **Syntactic Scope Verification Only:** Scope checks verify ownership attestation, admin approval, expiry, and allowlist membership (`domain`/CIDR), not live DNS TXT challenge-response or BGP/AS ownership verification.
@@ -50,11 +52,12 @@ Before creating a case (`POST /api/cases`) or starting/advancing an active asses
 
 ---
 
-## 5. Out-of-Scope Items
-- Real-money escrow, invoicing, or payment gateway integrations.
-- Unverified marketing claims (e.g., "certified/vetted specialist" guarantees or SLAs).
-- Automated active exploitation / scanning engines executed directly from the web tier (BreachWyre coordinates authorized workflows and evidence; active scanning remains operator-managed outside the web process).
-- Multi-region HA clustering and hardware HSM / external RFC 3161 timestamping.
+## 5. Out-of-Scope / Future Work
+- Real-money escrow, invoicing, Stripe checkout, or payment gateway integrations.
+- Unverified marketing claims (e.g., "certified/vetted specialist" guarantees, SLAs, or manual SOC credential vetting pipelines).
+- Fine-tuned SecBERT / transformer ML triage (current triage is deterministic keyword/rule classification).
+- Automated Docker malware sandboxing / binary detonation containers (`Cuckoo`, `tshark`, `YARA`, `Sigma`).
+- Merkle-tree distributed notarization, blind `xterm.js` terminal proxies, multi-region HA clustering, and hardware HSM / external RFC 3161 timestamping.
 
 ---
 

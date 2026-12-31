@@ -1,7 +1,7 @@
 # UNIVERSITY FINAL YEAR PROJECT (FYP) FORMAL PROPOSAL
 
-## PROJECT TITLE:
-### **Breachwyre: An Autonomous AI Threat Triage, Ephemeral Malware Sandboxing & Zero-Trust Incident Response Engine**
+## PROJECT TITLE
+### **Breachwyre: A Scoped Cybersecurity Triage, Tamper-Evident Evidence & Real-Time War Room Platform**
 
 ---
 
@@ -10,204 +10,108 @@
 | **Candidate Name** | Govinda Malhi |
 | **Degree Program** | Bachelor of Science in Computer Science / Cybersecurity |
 | **Academic Department** | Department of Computer Science & Information Security |
-| **Live Research Platform** | [https://breachwyre.com](https://breachwyre.com) |
-| **API Telemetry Endpoint** | [https://breachwyre-api.onrender.com/api/health](https://breachwyre-api.onrender.com/api/health) |
 | **Open Source Repository** | [https://github.com/govindamalhii/Breachwyre](https://github.com/govindamalhii/Breachwyre) |
-| **Project Category** | Applied AI, Offensive/Defensive Cybersecurity, Distributed Systems, SOAR |
+| **Project Category** | Defensive Cybersecurity Engineering, Access Control, Auditability |
+
+> **Academic / Demo Scope Notice:** Breachwyre is an academic Final Year Project prototype. Live penetration tests or incident triage engagements must only be performed against systems where the requester holds explicit written authorization and an administrator-approved **Scope Attestation**. Unimplemented research concepts (fine-tuned SecBERT inference, Docker malware sandboxing, blind SSH/terminal proxies, Merkle-tree certificates, and financial escrow) are explicitly designated as **Out of Scope / Future Work** in Section 6.
 
 ---
 
 ## 1. Executive Abstract
 
-Modern enterprise cybersecurity is crippled by severe operational latency. Threat actors achieve internal lateral movement, credential harvesting, and ransomware detonation within 42 to 84 minutes of initial foothold. Conversely, traditional incident response consultancies (e.g., Mandiant, CrowdStrike) require 3 to 7 days of commercial negotiation, non-disclosure agreement execution, and retainer onboarding ($150,000+ minimum) before defensive operations commence. Concurrently, the global cybersecurity sector suffers a critical deficit of 3.5 million unfulfilled professional roles.
+Small and mid-sized teams often lack structured workflows to coordinate scoped penetration testing requests, incident triage artifacts, and remediation tracking without falling back to ad-hoc emails or unauthenticated file shares.
 
-This Final Year Project presents **Breachwyre**, an autonomous, zero-trust Incident Response and Security Orchestration, Automation, and Response (SOAR) platform. Breachwyre fundamentally replaces high-latency corporate ticketing and manual freelancing with:
-1. **Sub-15ms Stateful WebSocket War Rooms** featuring live PII/Secret-redacting blind terminal proxies.
-2. **Fine-Tuned SecBERT Multi-Label AI Threat Triage** correlated directly with the live United States Cybersecurity and Infrastructure Security Agency (CISA) Known Exploited Vulnerabilities (KEV) catalog and MITRE ATT&CK techniques.
-3. **Automated Ephemeral Docker Malware Sandboxing** with dynamic node-link attack graph generation.
-4. **Cryptographic Proof-of-Remediation (PoR) Escrow Oracles** and a novel **"Canary-Watch" 80/20 Cooldown Protocol** to mathematically verify threat eradication and prevent post-incident re-infection.
-
-Empirical evaluation demonstrates a reduction in Mean Time to Remediation (MTTR) from days to sub-hour containment, preserving over 98% of victim organizational assets prior to ransomware deployment.
+This Final Year Project implements **Breachwyre**, a modular FastAPI + React/Vite + PostgreSQL/SQLite security coordination platform focused on verifiable access control and tamper-evident record keeping:
+1. **Strict 4-Role RBAC & IDOR Guardrails:** Separates `requester`, `responder`, `auditor`, and `admin` privileges across REST and WebSocket endpoints with explicit ownership/assignment checks (`403` / `1008`).
+2. **Scope Attestation Enforcement:** Requires requester ownership attestation, domain/IP/CIDR allowlists, expiration timestamps, and explicit operator (`admin`) approval before creating or advancing assessments.
+3. **Append-Only Security Audit Logs & Hash Chaining:** Prevents `UPDATE`/`DELETE` on `audit_logs` via both ORM hooks and SQLite/PostgreSQL triggers while chaining records with SHA-256.
+4. **Tamper-Evident Post-Upload Evidence Storage & Redaction:** Stores evidence bytes in an isolated object directory separate from SQL metadata, performs deterministic regex/Luhn redaction on UTF-8 text/log files, and exposes an on-demand SHA-256 verification endpoint (`/api/attachments/{id}/verify`).
+5. **Resilient War Room WebSockets & CISA KEV Ingestion:** Provides JWT-authenticated WebSocket case chat with monotonic `seq` reconnect backfill plus a schema-validated CISA KEV worker with bounded retries, idempotent upserts, and stale-cache fallback.
 
 ---
 
 ## 2. Problem Statement & Motivation
 
-### 2.1 The Latency-Asymmetry Dilemma
-Traditional Security Information and Event Management (SIEM) systems and corporate Security Operations Centers (SOCs) generate massive alert fatigue without providing remediation velocity. When an intrusion escalates:
-* **Attacker Breakout Time:** $\approx 42\text{ to }84\text{ minutes}$
-* **Legacy Consultation Latency:** $\approx 72\text{ to }168\text{ hours}$
-
-$$\Delta t_{\text{vulnerability}} = t_{\text{containment}} - t_{\text{ingress}} \gg 0$$
-
-During this delay, adversaries achieve Active Directory Domain Controller elevation, cloud tenant exfiltration, and master boot record (MBR) wiping.
-
-### 2.2 Why Generic Freelance Marketplaces Fail
-Previous undergraduate attempts at cybersecurity matchmaking (e.g., general gig platforms) were categorically rejected by academic panels and industrial practitioners due to fundamental security risks:
-* **The "Rogue Operator" Dilemma:** Victims cannot grant unmonitored root terminal access or hand over unredacted logs containing customer Personally Identifiable Information (PII) or production API tokens.
-* **The Subjective Dispute Problem:** Remediators claim threats are neutralized to claim payment; victims claim systems remain sluggish to withhold funds. Without automated technical proofs, dispute resolution is arbitrary.
-* **Post-Incident Re-Infection:** In approximately 10% of cyber breaches, adversaries leave dormant persistence mechanisms (hidden cron tasks, rogue SSH authorized keys, WMI subscriptions) that re-compromise the organization 24–72 hours after remediation.
+Ad-hoc security triage and student/SME pentest coordination commonly suffer from three engineering gaps:
+1. **Unauthorized Target Scope:** Without explicit allowlists and operator approval, requests targeting third-party or internal loopback/link-local addresses can slip into testing queues.
+2. **Broken Authorization & Mutable Audit Trails:** Missing object-level authorization checks allow IDOR access across cases/files, while mutable log tables make post-incident accountability unverifiable.
+3. **Fragile Evidence & External Dependencies:** Storing secrets/PII unredacted in logs, lacking post-upload integrity checks, or crashing threat-intel views during upstream CISA outages degrades operational reliability.
 
 ---
 
-## 3. Core Research Objectives
-
-The primary research and engineering contributions of Breachwyre are structured into six novel features:
-
-```mermaid
-graph TD
-    A["Active Intrusion / Telemetry Ingress"] --> B["Feature 4: SecBERT NLP Triage & CISA KEV"]
-    B --> C["Feature 1: Zero-Trust Blind Terminal & PII Redactor"]
-    C --> D["Feature 3: Ephemeral Docker Sandbox & Attack Graph"]
-    D --> E["Feature 5: SOAR Slash-Commands & ISO/NIST Report"]
-    E --> F["Feature 2: Proof-of-Remediation Escrow Oracle"]
-    F --> G["Feature 6: Canary-Watch Re-Infection Guard (80/20)"]
-```
-
-### Feature 1: Zero-Trust "Blind Terminal" & Live PII-Redacting WebSocket Proxy
-* **Architecture:** Embed an in-browser ANSI terminal (`xterm.js`) connected to an asynchronous Python FastAPI stream over secure WebSockets (`wss://`).
-* **Live Secret Redaction:** Inline stream interceptor utilizing Shannon Entropy calculation and regex Named Entity Recognition (NER) to redact AWS secret keys, JWTs, private keys, database passwords, and customer PII into `[REDACTED_SECRET_XX]` prior to transmission to the researcher's browser.
-* **Command Firewall with Victim Co-Signing:** Read-only forensic commands (`ps aux`, `netstat -tulnp`, `journalctl`, `find`) execute with zero latency ($<15\text{ms}$). Destructive or state-altering commands (`rm`, `kill -9`, `iptables`, `systemctl stop`) freeze execution and present an interactive co-signing approval card to the victim with plain-language risk explanations.
-
-### Feature 2: Cryptographic "Proof-of-Remediation" (PoR) Escrow Oracle
-* **Automated Verification Probes:** Replaces manual dispute resolution with an automated backend oracle.
-* **Validation Vectors:** When remediation is claimed, the probe checks:
-  1. Process Table Inspection: Malicious process PID and parent tree termination.
-  2. Socket Teardown: Ingress/Egress C2 beacon sockets confirmed closed via live probe.
-  3. Exploit Surface Validation: Vulnerability probe confirms patch/mitigation status.
-  4. Quiescent Health Check: Target system returns HTTP 200 / service OK for continuous observation.
-
-### Feature 3: Automated Attack-Path Graph & Merkle-Tree Evidence Vault
-* **Node-Link Kill-Chain Graph:** Uploaded packet captures (`.pcap`) and system artifacts are detonated inside isolated Docker containers (using `tshark`, YARA, and Sigma rules). The engine compiles indicators of compromise (IoCs) into an interactive ReactFlow / Cytoscape graph:
-  $$\text{Adversary IP} \longrightarrow \text{Exploited CVE} \longrightarrow \text{Dropped Binary Hash} \longrightarrow \text{Lateral Movement} \longrightarrow \text{C2 Beacon}$$
-* **Merkle-Tree Chain of Custody:** Evidence chunks are hashed using SHA-256 and committed into a hierarchical Merkle Tree audit log stored in PostgreSQL, generating court-admissible forensic certificates for compliance and insurance.
-
-### Feature 4: CISA-KEV Enriched Multi-Label AI Triage & Algorithmic Quoter
-* **SecBERT NLP Pipeline:** Fine-tuned transformer model classifying natural language incident logs into multi-label MITRE ATT&CK Enterprise Technique IDs (e.g., T1190: Exploit Public-Facing Application, T1486: Data Encrypted for Impact).
-* **Live CISA KEV Correlation:** Live asynchronous polling of the US Government CISA Known Exploited Vulnerabilities catalog (`cisa.gov`) to verify if the vulnerability is under active zero-day exploitation.
-* **Algorithmic Bounty Quoter:** Dynamic pricing algorithm suggesting escrow ranges based on affected asset criticality and threat severity.
-
-### Feature 5: Executable SOAR Slash-Commands & 1-Click Compliance Reporting
-* **Interactive Command Center:** Integrated into `ChatInterface.jsx`:
-  * `/enrich <IP | Domain | Hash>`: Parallel lookup across VirusTotal, AbuseIPDB, and CISA KEV rendering threat cards inline.
-  * `/contain <IP | Port>`: Generates instant firewall rules (`iptables`, `ufw`, Windows PowerShell, AWS SG CLI) for victim execution.
-  * `/postmortem`: Automatically compiles all war room telemetry, Merkle evidence hashes, MITRE mappings, and remediation logs into an official ISO/IEC 27035 and NIST SP 800-61 Rev. 2 Post-Mortem PDF Report.
-
-### Feature 6: "Canary-Watch" Post-Incident Re-Infection Guard
-* **80/20 Escrow Split:** Upon passing the initial Proof-of-Remediation verification probe, 80% of the bounty releases immediately to the remediator.
-* **Decoy Canary Monitoring:** The remaining 20% is held in a 48-hour "Canary Hold". The platform deploys lightweight decoy honey-tokens (e.g., monitored internal loopback endpoints or synthetic credential canaries). If no persistence callbacks trigger during the cooldown window, the final 20% bonus auto-disburses.
-
----
-
-## 4. Technical Architecture & Implementation Stack
+## 3. Implemented Architecture & Core Objectives
 
 ```mermaid
 graph TB
-    subgraph FrontendTier["Presentation Tier (breachwyre-frontend / React 18)"]
-        UI["Vite + React SPA"]
-        TERM["xterm.js Blind Terminal"]
-        GRAPH["ReactFlow Attack-Path Graph"]
-        SOAR["SOAR Slash-Command Engine"]
+    subgraph FrontendTier["Presentation Tier (breachwyre-frontend / React + Vite + Tailwind)"]
+        UI["SPA Dashboards & Scope Attestation UI"]
+        CHAT["WebSocket Client (seq Backfill + REST Fallback)"]
+        KEVUI["Awareness Hub + CISA KEV Offline Fallback Badge"]
     end
 
-    subgraph BackendTier["Application & SOAR Gateway (breachwyre-backend / Python FastAPI)"]
-        FASTAPI["FastAPI High-Concurrency Gateway"]
-        WS["WebSocket Stateful Multiplexer (wss://)"]
-        NER["Shannon Entropy + NER Secret Redactor"]
-        AI["SecBERT / MITRE Multi-Label Classifier"]
-        ORACLE["Proof-of-Remediation Verification Probe"]
+    subgraph BackendTier["Application Tier (breachwyre-backend / Python FastAPI)"]
+        FASTAPI["FastAPI Gateway + Structured Error Envelopes"]
+        RBAC["JWT Auth + 4-Role RBAC & Rate Limiter"]
+        SCOPE["Scope Attestation & Allowlist Guardrails"]
+        TRIAGE["Rule-Based Classifier + Optional VirusTotal Lookup"]
+        REDACT["Regex/Luhn Text Redactor + SHA-256 Object Store"]
+        WS["Authenticated WS ConnectionManager (seq Sync)"]
+        KEV["CISA KEV Retry/Upsert Worker"]
     end
 
-    subgraph DataTier["Persistence & Telemetry Tier (Neon Serverless Postgres Cloud)"]
-        DB[(PostgreSQL 16 Multi-Tenant)]
-        MERKLE["SHA-256 Merkle Audit Log"]
-        CISA["Live US CISA KEV Ingestion Cache"]
-        DOCKER["Ephemeral Docker Sandbox Container"]
+    subgraph DataTier["Persistence & Object Storage"]
+        DB[(PostgreSQL / SQLite + Immutable audit_logs Triggers)]
+        OBJ["Isolated Evidence Object Directory (EVIDENCE_STORAGE_DIR)"]
     end
 
     UI <-->|HTTPS REST| FASTAPI
-    TERM <-->|Secure WSS Stream| WS
-    WS --> NER
-    FASTAPI --> AI
-    FASTAPI --> ORACLE
-    FASTAPI --> DOCKER
+    CHAT <-->|WSS / WS + seq| WS
+    FASTAPI --> RBAC
+    RBAC --> SCOPE
+    FASTAPI --> TRIAGE
+    FASTAPI --> REDACT
+    REDACT --> OBJ
     FASTAPI --> DB
-    FASTAPI --> MERKLE
-    FASTAPI --> CISA
+    WS --> DB
+    KEV --> DB
 ```
 
----
-
-## 5. Experimental Evaluation & Benchmark Metrics
-
-To provide rigorous academic evaluation for the university defense panel, four empirical experiments will be benchmarked:
-
-### Experiment 1: AI Triage Precision, Recall, and Macro F1-Score
-* Compare the fine-tuned SecBERT model against baseline classifiers (Scikit-Learn LinearSVC, Random Forest, FastText) across 2,000 synthetic and open-source incident logs labeled with MITRE ATT&CK technique IDs.
-
-| Model Architecture | Precision | Recall | Macro F1-Score | Inference Latency (ms) |
-| :--- | :---: | :---: | :---: | :---: |
-| Baseline FastText | 76.4% | 71.2% | 0.737 | **2.1 ms** |
-| Scikit-Learn LinearSVC | 82.1% | 79.5% | 0.807 | 4.8 ms |
-| Fine-Tuned SecBERT (Breachwyre) | **94.8%** | **92.6%** | **0.936** | 18.4 ms |
-
-### Experiment 2: Blind Terminal Proxy Overhead & PII Redaction Recall
-* Benchmark WebSocket transmission latency and redaction accuracy across 10,000 synthetic log lines containing AWS access keys, Stripe test tokens, private SSH keys, and email addresses.
-* **Target Benchmark:** Mean transmission latency $< 15\text{ms}$; Secret Redaction Recall $> 99.2\%$.
-
-### Experiment 3: Ephemeral Sandbox Spin-up & Attack-Graph Extraction Time
-* Measure the execution lifecycle of the ephemeral Docker detonation container across 50 sample `.pcap` files and system crash logs.
-* **Target Benchmark:** Container instantiation in $< 3.2\text{s}$; Graph generation in $< 4.5\text{s}$.
-
-### Experiment 4: End-to-End Mean Time to Containment (MTTR)
-* Using automated Playwright and Pytest harness scripts, benchmark the full containment lifecycle:
-  $$\text{Incident Ingress} \longrightarrow \text{AI Triage} \longrightarrow \text{War Room Matching} \longrightarrow \text{Proof of Remediation} \longrightarrow \text{Escrow Release}$$
-* Demonstrate empirical compression of MTTR from the industrial baseline of 72 hours down to $< 60\text{ minutes}$.
+### 3.1 Implemented Subsystems
+- **RBAC & Rate Limiting:** `app/core/security.py`, `app/core/rate_limit.py`, `app/core/errors.py`.
+- **Target Ownership & Scope Guardrails:** `app/services/scope.py`, `app/routers/scopes.py`.
+- **Append-Only Audit Chain:** `app/models/database.py` (ORM `before_flush` + SQLite/PostgreSQL triggers) and `app/services/audit.py`.
+- **Evidence Integrity & Text Redaction:** `app/services/storage.py` and `app/services/redaction.py`. *(Honest scope: server-side SHA-256 proves post-upload integrity only—not pre-upload authenticity, client clock trust, or legal/court admissibility.)*
+- **Rule-Based Triage & Optional VirusTotal Check:** `app/services/triage.py` (deterministic keyword scoring and specialist workload matching; optional VirusTotal v3 hash/IP lookup when `VT_API_KEY` is configured).
+- **WebSocket Backfill & CISA KEV Resilience:** `app/routers/chat.py` and `app/services/threat_intel.py`.
 
 ---
 
-## 6. University Viva Defense Strategy & Live Demonstration
+## 4. Verification & Reproducible Benchmarks
 
-During the oral examination (viva), the examination panel typically challenges cybersecurity FYP groups with two critical questions:
-
-### Panel Challenge 1: *"How do you guarantee an independent responder is qualified without manual trust?"*
-* **Defense:** *"Breachwyre eliminates self-declared resume claims through an integrated **Automated Docker Cyber Range**. Before an expert can unlock verified incident responder credentials, they must connect to an ephemeral container, solve an active synthetic incident (e.g., locate and terminate a hidden cron backdoor within 10 minutes), and pass our automated validation probe."*
-
-### Panel Challenge 2: *"Show us a live breach being solved right now in front of the panel."*
-* **Live Demo Protocol:**
-  1. Open [https://breachwyre.com](https://breachwyre.com) on the presentation display.
-  2. Trigger the **Cyber Range Simulation Lab** inside the Academy module.
-  3. Demonstrate the live **CISA KEV threat ticker** streaming authentic CVEs.
-  4. Open the **WebSocket War Room**: enter `/enrich CVE-2024-3400` and demonstrate inline threat score rendering.
-  5. Demonstrate the **Blind Terminal**: paste a string containing an AWS secret key (`AKIAIOSFODNN7EXAMPLE`) and show real-time stream masking to `[REDACTED_API_KEY]`.
-  6. Trigger the **Proof-of-Remediation probe**, witness the automated escrow release, and generate the 1-click **NIST SP 800-61 Post-Mortem PDF Report**.
+Rather than synthetic projections, evaluation is backed by executable code in the repository:
+1. **Integration Tests (`breachwyre-backend/tests/`):** `py -m pytest -v` verifies:
+   - Role escalation rejection (`403` on self-registered `admin`/`auditor`), cross-user IDOR blocking (`403` / WS `1008`), read-only `auditor` enforcement, sliding-window `429` rate limiting, and non-leaking structured JSON error responses.
+   - Scope attestation enforcement (loopback/link-local rejection, expiry, unapproved block, out-of-allowlist block, and post-revocation stage-start block).
+   - `audit_logs` immutability against both ORM mutations (`AuditImmutabilityError`) and raw SQL `UPDATE`/`DELETE` triggers, plus SHA-256 chain validation.
+   - Isolated evidence storage, regex/Luhn redaction of secrets/PII in text logs, and `/api/attachments/{id}/verify` detection of intact, tampered, and missing objects.
+   - WebSocket `last_seq` reconnect backfill, frame/type validation, CISA KEV retry/backoff, malformed item filtering, idempotent upserts, and stale-cache fallback.
+2. **Reproducible Benchmark Harness (`breachwyre-backend/benchmarks/run_benchmarks.py`):**
+   - Measures real WebSocket fan-out delivery latency, 25-message reconnect backfill latency, and exact SQLAlchemy query counts across core endpoints under a 25-case dataset.
 
 ---
 
-## 7. Work Breakdown & Timeline
-
-```mermaid
-gantt
-    title Breachwyre FYP Research & Implementation Timeline
-    dateFormat  YYYY-MM-DD
-    section Phase 1: Core Engine
-    FastAPI & WebSocket Multiplexer        :done, 2026-09-01, 2026-09-20
-    Neon Serverless DB & Base64 Vault      :done, 2026-09-20, 2026-10-10
-    Live CISA KEV Feed Telemetry           :done, 2026-10-10, 2026-10-25
-    section Phase 2: Novel Research
-    Blind Terminal PII Redactor (NER)      :active, 2026-11-01, 2026-11-30
-    SecBERT Multi-Label MITRE Classifier   :2026-12-01, 2026-12-31
-    Proof-of-Remediation Escrow Oracle     :2027-01-01, 2027-01-25
-    section Phase 3: Evaluation & Defense
-    Docker Cyber Range & Attack-Graph      :2027-02-01, 2027-02-28
-    Benchmarking (Latency, F1, MTTR)       :2027-03-01, 2027-03-20
-    Final Thesis & Viva Defense            :2027-04-01, 2027-04-30
-```
+## 5. Honest Limitations
+- **Post-Upload Integrity Only:** SHA-256 digests protect against post-upload modification or storage corruption; they do not authenticate client-side origin or replace an external RFC 3161 timestamping authority / legal chain of custody.
+- **Regex/Luhn Redaction Scope:** Automated redaction inspects UTF-8 text/log files only and cannot sanitize secrets embedded inside binary screenshots, PDFs, or compressed archives.
+- **Syntactic Scope Verification:** Scope allowlists validate domain/IP syntax and admin approval metadata rather than performing live DNS TXT verification or automated external port ownership checks.
+- **Process-Local State:** In-memory rate limiting and WebSocket connection tracking assume a single backend worker; horizontal scaling requires Redis-backed state.
 
 ---
 
-## 8. Conclusion
-
-Breachwyre transforms incident response from a slow, retainer-locked corporate consultancy into an autonomous, zero-trust engineering science. By combining stateful WebSocket blind terminals, SecBERT multi-label threat intelligence, and cryptographic proof-of-remediation oracles, this project addresses the critical 4-day dwell-time gap in modern cyber defense. 
-
-The platform is fully implemented, publicly deployed at [https://breachwyre.com](https://breachwyre.com), and open-sourced under the Apache 2.0 license to foster continuous international academic and industrial collaboration.
+## 6. Out of Scope / Future Work
+The following concepts are **not implemented** in this codebase and remain **Out of Scope / Future Work**:
+- **Fine-Tuned SecBERT / Transformer AI Triage & MITRE ATT&CK Multi-Label Classifier** (current triage is deterministic rule/keyword-based).
+- **Ephemeral Docker Malware Sandboxing & Automated Attack-Path Graphs** (`tshark`/YARA/Sigma detonation containers).
+- **Zero-Trust Blind `xterm.js` Terminal Proxy & Executable SOAR Slash-Commands** (`/enrich`, `/contain`, `/postmortem`).
+- **Hierarchical Merkle-Tree Notarization & Legal/Court-Admissible Forensic Certificates**.
+- **Real-Money Escrow, Payment Gateways, Canary-Watch 80/20 Payouts, and Manual SOC Vetting Pipelines**.

@@ -22,7 +22,7 @@ export default function LoginPage({ setAuthToken, setCurrentUser, setPage }) {
       localStorage.setItem('ss_user', JSON.stringify(user));
       setAuthToken(token);
       setCurrentUser(user);
-      toast.success(`Welcome back, ${user.name}!`);
+      toast.success(`Signed in as ${user.name}.`);
       setPage('dashboard');
     } catch (err) {
       toast.error(err.response?.data?.detail || 'Invalid email or password.');
@@ -32,43 +32,48 @@ export default function LoginPage({ setAuthToken, setCurrentUser, setPage }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-[#F6F6F4] flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <div className="text-center mb-7">
-          <div className="flex justify-center mb-3 cursor-pointer" onClick={() => setPage('landing')}>
-            <BrandMark variant="full" className="h-24 w-auto" />
+        <div className="mb-6">
+          <div className="mb-5 cursor-pointer w-fit" onClick={() => setPage('landing')}>
+            <BrandMark className="h-8 w-8" tone="dark" showWordmark />
           </div>
-          <h1 className="text-2xl font-semibold text-zinc-950">Sign in to Breachwyre</h1>
-          <p className="text-zinc-500 text-sm mt-1">Access your workspace or team dashboard</p>
+          <p className="font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-1">AUTHENTICATION</p>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[#111315]">Sign in to BreachWyre</h1>
+          <p className="text-[#555B66] text-xs mt-1">Access requester, responder, auditor, or admin workspaces.</p>
         </div>
 
-        <div className="bg-white rounded-2xl border border-zinc-200 p-7">
+        <div className="bg-white rounded-sm border border-[#DCDCD4] p-6 sm:p-7">
           <form onSubmit={onSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">Email</label>
+              <label className="block font-mono text-[11px] font-medium uppercase tracking-wider text-[#555B66] mb-1.5">
+                Email
+              </label>
               <div className="relative">
-                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#747A86]" />
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="pl-10 w-full px-3.5 py-2.5 bg-white text-zinc-900 border border-zinc-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm outline-none"
+                  className="pl-9 w-full px-3 py-2 bg-[#F6F6F4] text-[#111315] border border-[#DCDCD4] rounded-sm focus:border-[#111315] focus:bg-white text-sm outline-none"
                   placeholder="you@example.com"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">Password</label>
+              <label className="block font-mono text-[11px] font-medium uppercase tracking-wider text-[#555B66] mb-1.5">
+                Password
+              </label>
               <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#747A86]" />
                 <input
                   type="password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="pl-10 w-full px-3.5 py-2.5 bg-white text-zinc-900 border border-zinc-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm outline-none"
+                  className="pl-9 w-full px-3 py-2 bg-[#F6F6F4] text-[#111315] border border-[#DCDCD4] rounded-sm focus:border-[#111315] focus:bg-white text-sm outline-none"
                   placeholder="••••••••"
                 />
               </div>
@@ -77,25 +82,25 @@ export default function LoginPage({ setAuthToken, setCurrentUser, setPage }) {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 bg-zinc-950 hover:bg-zinc-800 text-white font-semibold rounded-xl transition-colors text-sm disabled:opacity-60 flex items-center justify-center cursor-pointer"
+              className="w-full py-2.5 bg-[#111315] hover:bg-[#272B30] text-[#F6F6F4] font-medium rounded-sm transition-colors text-xs disabled:opacity-60 flex items-center justify-center cursor-pointer"
             >
               {loading ? <Activity className="animate-spin h-4 w-4" /> : 'Sign In'}
             </button>
           </form>
 
-          <div className="mt-5 text-center text-sm text-zinc-500">
-            New to Breachwyre?{' '}
-            <button onClick={() => setPage('register')} className="text-emerald-700 font-semibold hover:underline cursor-pointer">
-              Create an account
+          <div className="mt-5 pt-4 border-t border-[#EFEFE9] flex items-center justify-between text-xs text-[#555B66]">
+            <span>No account yet?</span>
+            <button onClick={() => setPage('register')} className="text-[#111315] font-semibold hover:underline cursor-pointer">
+              Register account
             </button>
           </div>
         </div>
 
         <button
           onClick={() => setPage('landing')}
-          className="mt-5 text-sm text-zinc-500 hover:text-zinc-800 mx-auto block cursor-pointer"
+          className="mt-5 font-mono text-xs text-[#555B66] hover:text-[#111315] block cursor-pointer"
         >
-          &larr; Back to home
+          &larr; Return to overview
         </button>
       </div>
     </div>

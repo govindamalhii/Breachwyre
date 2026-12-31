@@ -1,33 +1,21 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
-import {
-  ShieldAlert,
-  CheckCircle,
-  Users,
-  RefreshCw,
-  Key,
-  Activity,
-  UserCheck,
-  Plus,
-  Edit2,
-  Trash2,
-  Shield,
-  X,
-} from 'lucide-react';
+import { RefreshCw, Plus, Edit2, Trash2, X } from 'lucide-react';
 import { API, resolveMediaUrl } from '../config';
 import SeverityBadge from '../components/SeverityBadge';
+import StateNotice from '../components/StateNotice';
 
 export default function AdminDashboard({ readOnlyAuditor = false }) {
   const [stats, setStats] = useState(null);
   const [cases, setCases] = useState([]);
-  const [activityLogs, setActivityLogs] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
   const [auditChainValid, setAuditChainValid] = useState(null);
   const [scopes, setScopes] = useState([]);
   const [teamMembers, setTeamMembers] = useState([]);
   const [activeView, setActiveView] = useState('cases');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [accessError, setAccessError] = useState('');
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingMember, setEditingMember] = useState(null);
@@ -35,20 +23,21 @@ export default function AdminDashboard({ readOnlyAuditor = false }) {
     name: '',
     email: '',
     password: '',
-    title: 'Security Specialist',
+    role: 'responder',
+    title: 'Security Responder',
     specialty: 'Web & API Penetration Testing',
-    bio: 'Breachwyre Team Specialist',
+    bio: 'BreachWyre Security Team',
     is_approved: true,
   });
   const [selectedPhoto, setSelectedPhoto] = useState(null);
 
   const fetchAll = useCallback(async () => {
     setLoading(true);
+    setAccessError('');
     try {
-      const [s, c, logs, tm, sc, aud, audVerify] = await Promise.all([
+      const [s, c, tm, sc, aud, audVerify] = await Promise.all([
         axios.get(`${API}/admin/stats`),
         axios.get(`${API}/admin/cases`),
-        axios.get(`${API}/admin/activity`),
         axios.get(`${API}/admin/team`),
         axios.get(`${API}/scopes`),
         axios.get(`${API}/audit-logs`),
@@ -56,13 +45,16 @@ export default function AdminDashboard({ readOnlyAuditor = false }) {
       ]);
       setStats(s.data);
       setCases(c.data || []);
-      setActivityLogs(logs.data || []);
       setTeamMembers(tm.data || []);
       setScopes(sc.data || []);
       setAuditLogs(aud.data || []);
       setAuditChainValid(audVerify.data);
     } catch (e) {
-      console.error('Admin sync error:', e);
+      if (e.response?.status === 403) {
+        setAccessError(e.response?.data?.detail || 'Admin or Auditor privileges are required to view this console.');
+      } else {
+        console.error('Admin sync error:', e);
+      }
     } finally {
       setLoading(false);
     }
@@ -75,10 +67,10 @@ export default function AdminDashboard({ readOnlyAuditor = false }) {
   const pendingApprovals = teamMembers.filter((m) => !m.is_approved);
 
   const assignCase = async (caseId, specialistId) => {
-    if (!specialistId) return;
+    if (!specialistId || readOnlyAuditor) return;
     try {
       await axios.post(`${API}/cases/${caseId}/assign`, { specialist_id: Number(specialistId) });
-      toast.success('Case assigned to specialist.');
+      toast.success('Case assigned.');
       fetchAll();
     } catch (e) {
       toast.error(e.response?.data?.detail || 'Failed to assign case.');
@@ -86,9 +78,10 @@ export default function AdminDashboard({ readOnlyAuditor = false }) {
   };
 
   const approveScope = async (scopeId) => {
+    if (readOnlyAuditor) return;
     try {
       await axios.post(`${API}/scopes/${scopeId}/approve`);
-      toast.success('Scope attestation approved!');
+      toast.success('Scope attestation approved.');
       fetchAll();
     } catch (err) {
       toast.error(err.response?.data?.detail || 'Failed to approve scope.');
@@ -96,12 +89,13 @@ export default function AdminDashboard({ readOnlyAuditor = false }) {
   };
 
   const approveMember = async (memberId) => {
+    if (readOnlyAuditor) return;
     try {
       await axios.post(`${API}/admin/team/${memberId}/approve`);
-      toast.success('Team specialist approved!');
+      toast.success('Responder approved.');
       fetchAll();
-    } catch {
-      toast.error('Failed to approve specialist.');
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Failed to approve responder.');
     }
   };
 
@@ -129,6 +123,7 @@ export default function AdminDashboard({ readOnlyAuditor = false }) {
           name: memberForm.name,
           email: memberForm.email,
           password: memberForm.password || 'TeamMember#2026!',
+          role: memberForm.role,
           title: memberForm.title,
           specialty: memberForm.specialty,
           bio: memberForm.bio,
@@ -142,14 +137,14 @@ export default function AdminDashboard({ readOnlyAuditor = false }) {
             headers: { 'Content-Type': 'multipart/form-data' },
           });
         }
-        toast.success(`${memberForm.name} added to the team!`);
+        toast.success(`${memberForm.name} added.`);
       }
       setShowAddModal(false);
       setEditingMember(null);
       setSelectedPhoto(null);
       fetchAll();
     } catch (err) {
-      toast.error(err.response?.data?.detail || 'Failed to save team member.');
+      toast.error(err.response?.data?.detail || 'Failed to save member.');
     }
   };
 
@@ -159,8 +154,8 @@ export default function AdminDashboard({ readOnlyAuditor = false }) {
       await axios.delete(`${API}/admin/team/${memberId}`);
       toast.success(`${memberName} removed.`);
       fetchAll();
-    } catch {
-      toast.error('Failed to remove team member.');
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Failed to remove member.');
     }
   };
 
@@ -170,7 +165,8 @@ export default function AdminDashboard({ readOnlyAuditor = false }) {
       name: m.name,
       email: m.email,
       password: '',
-      title: m.title || 'Security Specialist',
+      role: m.role || 'responder',
+      title: m.title || 'Security Responder',
       specialty: m.specialty,
       bio: m.bio,
       is_approved: m.is_approved,
@@ -188,58 +184,78 @@ export default function AdminDashboard({ readOnlyAuditor = false }) {
     'Digital Forensics & Log Analysis',
   ];
 
+  if (accessError) {
+    return (
+      <div className="py-6">
+        <StateNotice variant="forbidden" title="Governance console access denied" description={accessError} />
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-8 pb-20 md:pb-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="space-y-6 pb-20 md:pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#DCDCD4] pb-5">
         <div>
-          <h1 className="text-2xl font-semibold text-zinc-950">Team Lead Control Center</h1>
-          <p className="text-zinc-500 text-sm mt-1">
-            Manage your team roster, route client requests, and monitor case activity.
+          <p className="font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-1">
+            {readOnlyAuditor ? 'AUDITOR CONSOLE · READ ONLY' : 'ADMINISTRATION & GOVERNANCE'}
+          </p>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[#111315]">
+            {readOnlyAuditor ? 'Audit & Oversight Console' : 'Operations Control'}
+          </h1>
+          <p className="text-[#555B66] text-xs mt-1">
+            {readOnlyAuditor
+              ? 'Read-only inspection of cases, scope attestations, and hash-chained security audit logs.'
+              : 'Approve scope attestations, manage responder accounts, route cases, and inspect audit trails.'}
           </p>
         </div>
         <button
           onClick={fetchAll}
           disabled={loading}
-          className="flex items-center gap-1.5 px-4 py-2 bg-zinc-950 text-white rounded-xl text-sm font-medium hover:bg-zinc-800 disabled:opacity-50 w-fit cursor-pointer"
+          className="flex items-center gap-1.5 px-3.5 py-2 bg-[#111315] text-[#F6F6F4] rounded-sm text-xs font-medium hover:bg-[#272B30] disabled:opacity-50 w-fit cursor-pointer"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Sync All
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
         </button>
       </div>
 
-      {stats && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            { label: 'Total Cases', value: stats.totalRequests, icon: ShieldAlert, color: 'text-emerald-700', bg: 'bg-emerald-50' },
-            { label: 'Active Specialists', value: stats.activeSpecialists, icon: Shield, color: 'text-sky-700', bg: 'bg-sky-50' },
-            { label: 'Pending Approvals', value: stats.pendingApprovals, icon: UserCheck, color: 'text-amber-700', bg: 'bg-amber-50' },
-            { label: 'Total Accounts', value: stats.totalUsers, icon: Users, color: 'text-zinc-700', bg: 'bg-zinc-100' },
-          ].map((s, i) => (
-            <div key={i} className="bg-white rounded-2xl border border-zinc-200 p-5">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-medium text-zinc-500">{s.label}</span>
-                <div className={`w-8 h-8 rounded-lg ${s.bg} flex items-center justify-center`}>
-                  <s.icon className={`w-4 h-4 ${s.color}`} />
-                </div>
-              </div>
-              <p className="text-3xl font-semibold text-zinc-950">{s.value}</p>
-            </div>
-          ))}
+      {readOnlyAuditor && (
+        <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-sm px-4 py-2.5 text-xs text-[#B45309] font-mono">
+          RBAC ENFORCED: Auditor role is read-only. Case mutations, scope approvals, and team edits return HTTP 403.
         </div>
       )}
 
-      <div className="flex flex-wrap bg-zinc-100 rounded-xl p-1 w-fit border border-zinc-200 gap-1">
+      {loading && !stats ? (
+        <StateNotice variant="loading" title="Loading operations telemetry..." />
+      ) : (
+        stats && (
+          <div className="grid grid-cols-2 md:grid-cols-4 border border-[#DCDCD4] bg-white divide-y md:divide-y-0 md:divide-x divide-[#DCDCD4]">
+            {[
+              { label: 'TOTAL CASES', value: stats.totalRequests },
+              { label: 'ACTIVE RESPONDERS', value: stats.activeSpecialists },
+              { label: 'PENDING APPROVALS', value: stats.pendingApprovals },
+              { label: 'TOTAL ACCOUNTS', value: stats.totalUsers },
+            ].map((s, i) => (
+              <div key={i} className="p-5">
+                <p className="font-mono text-[10px] uppercase tracking-wider text-[#747A86] mb-2">{s.label}</p>
+                <p className="font-mono text-3xl font-semibold text-[#111315]">{s.value}</p>
+              </div>
+            ))}
+          </div>
+        )
+      )}
+
+      <div className="flex flex-wrap border border-[#DCDCD4] bg-white rounded-sm p-1 w-fit gap-1">
         {[
-          { id: 'cases', label: `All Cases (${cases.length})` },
-          { id: 'scopes', label: `Scope Attestations (${scopes.length})` },
-          { id: 'team', label: `Team Roster (${teamMembers.length})` },
+          { id: 'cases', label: `Cases (${cases.length})` },
+          { id: 'scopes', label: `Scopes (${scopes.length})` },
+          { id: 'team', label: `Team (${teamMembers.length})` },
           { id: 'approvals', label: `Approvals (${pendingApprovals.length})` },
           { id: 'activity', label: `Audit Logs (${auditLogs.length})` },
         ].map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveView(tab.id)}
-            className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all cursor-pointer ${
-              activeView === tab.id ? 'bg-white shadow-xs text-zinc-950 font-semibold' : 'text-zinc-600 hover:text-zinc-950'
+            className={`px-3.5 py-1.5 font-mono text-xs rounded-xs transition-colors cursor-pointer ${
+              activeView === tab.id ? 'bg-[#111315] text-[#F6F6F4] font-medium' : 'text-[#555B66] hover:text-[#111315]'
             }`}
           >
             {tab.label}
@@ -248,322 +264,376 @@ export default function AdminDashboard({ readOnlyAuditor = false }) {
       </div>
 
       {activeView === 'cases' && (
-        <div className="bg-white rounded-2xl border border-zinc-200 overflow-hidden">
-          <div className="px-6 py-4 border-b border-zinc-200 bg-slate-50 flex items-center justify-between">
-            <h2 className="font-semibold text-zinc-900 flex items-center gap-2">
-              <Key className="w-4 h-4 text-emerald-600" /> Client Requests &amp; Assignments
+        <div className="bg-white rounded-sm border border-[#DCDCD4] overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-[#DCDCD4] bg-[#F6F6F4] flex items-center justify-between">
+            <h2 className="font-mono text-xs font-semibold uppercase tracking-wider text-[#111315]">
+              Requests &amp; Assignments
             </h2>
-            <span className="text-xs text-zinc-500">{cases.length} total</span>
+            <span className="font-mono text-[11px] text-[#747A86]">{cases.length} TOTAL</span>
           </div>
-          <div className="divide-y divide-zinc-100">
-            {cases.map((c) => (
-              <div key={c.id} className="p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-50/50">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2 mb-1">
-                    <span className="text-xs font-mono font-semibold text-zinc-500">#{c.id}</span>
-                    <span className="px-2 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
-                      {c.service_type || c.category}
-                    </span>
-                    <SeverityBadge severity={c.severity} />
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-zinc-100 text-zinc-700">
-                      {c.status}
-                    </span>
-                  </div>
-                  <p className="text-sm font-semibold text-zinc-950">{c.title}</p>
-                  <p className="text-xs text-zinc-500 mt-1">
-                    Client: <strong>{c.client?.name || 'Client'}</strong> &bull;{' '}
-                    {new Date(c.createdAt).toLocaleString()}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <label className="text-xs text-zinc-500">Assigned:</label>
-                  <select
-                    disabled={readOnlyAuditor}
-                    value={c.specialist?.id || ''}
-                    onChange={(e) => assignCase(c.id, e.target.value)}
-                    className="text-xs font-medium px-3 py-2 border border-zinc-300 rounded-xl bg-white text-zinc-900 disabled:opacity-60"
-                  >
-                    <option value="">Unassigned</option>
-                    {teamMembers
-                      .filter((m) => m.is_approved)
-                      .map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.name} ({m.specialty})
-                        </option>
-                      ))}
-                  </select>
-                </div>
-              </div>
-            ))}
-            {cases.length === 0 && (
-              <div className="px-6 py-12 text-center text-sm text-zinc-400">No service requests submitted yet.</div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {activeView === 'team' && (
-        <div className="bg-white rounded-2xl border border-zinc-200 overflow-hidden">
-          <div className="px-6 py-4 border-b border-zinc-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="font-semibold text-zinc-900 flex items-center gap-2">
-                <Shield className="w-4 h-4 text-emerald-600" /> Team Roster
-              </h2>
-              <p className="text-xs text-zinc-500 mt-0.5">Add and manage your cybersecurity team members.</p>
+          {cases.length === 0 ? (
+            <div className="p-6">
+              <StateNotice variant="empty" code="CASES · 0" title="No cases submitted yet" />
             </div>
-            <button
-              onClick={() => {
-                setEditingMember(null);
-                setMemberForm({
-                  name: '',
-                  email: '',
-                  password: '',
-                  title: 'Security Specialist',
-                  specialty: specialtyOptions[0],
-                  bio: 'Breachwyre Team Specialist',
-                  is_approved: true,
-                });
-                setSelectedPhoto(null);
-                setShowAddModal(true);
-              }}
-              className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold w-fit cursor-pointer"
-            >
-              <Plus className="w-4 h-4" /> Add Team Member
-            </button>
-          </div>
-
-          <div className="divide-y divide-zinc-100">
-            {teamMembers.map((m) => (
-              <div key={m.id} className="p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  {m.avatar_url ? (
-                    <img src={resolveMediaUrl(m.avatar_url)} alt={m.name} className="w-12 h-12 rounded-full object-cover border border-zinc-200" />
-                  ) : (
-                    <div className="w-12 h-12 rounded-full bg-zinc-900 text-emerald-400 font-semibold flex items-center justify-center text-sm">
-                      {m.name.slice(0, 2).toUpperCase()}
-                    </div>
-                  )}
+          ) : (
+            <div className="divide-y divide-[#EFEFE9]">
+              {cases.map((c) => (
+                <div key={c.id} className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-semibold text-zinc-950">{m.name}</h3>
-                      {m.is_approved && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <CheckCircle className="w-3 h-3" /> Active
-                        </span>
-                      )}
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
+                      <span className="font-mono text-xs font-semibold text-[#111315]">#{c.id}</span>
+                      <span className="font-mono text-[11px] px-2 py-0.5 rounded-xs bg-[#F6F6F4] text-[#555B66] border border-[#DCDCD4]">
+                        {c.service_type || c.category}
+                      </span>
+                      <SeverityBadge severity={c.severity} />
+                      <span className="font-mono text-[11px] px-2 py-0.5 rounded-xs bg-[#F6F6F4] text-[#111315] border border-[#DCDCD4]">
+                        {c.status}
+                      </span>
                     </div>
-                    <p className="text-xs text-emerald-700 font-medium">
-                      {m.title} &bull; {m.specialty}
-                    </p>
-                    <p className="text-xs text-zinc-500 mt-0.5">
-                      {m.email} &bull; {m.active_count || 0} active / {m.resolved_count || 0} resolved
+                    <p className="text-sm font-semibold text-[#111315]">{c.title}</p>
+                    <p className="font-mono text-[11px] text-[#555B66] mt-1">
+                      Requester: {c.client?.name || 'Requester'} &bull; {new Date(c.createdAt).toLocaleString()}
                     </p>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => openEditModal(m)}
-                    className="px-3 py-1.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 rounded-lg text-xs font-medium flex items-center gap-1 cursor-pointer"
-                  >
-                    <Edit2 className="w-3.5 h-3.5" /> Edit
-                  </button>
-                  <button
-                    onClick={() => handleDeleteMember(m.id, m.name)}
-                    className="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg text-xs font-medium flex items-center gap-1 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" /> Remove
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <label className="font-mono text-[11px] text-[#747A86]">ASSIGNED:</label>
+                    <select
+                      disabled={readOnlyAuditor}
+                      value={c.specialist?.id || ''}
+                      onChange={(e) => assignCase(c.id, e.target.value)}
+                      className="font-mono text-xs px-3 py-1.5 border border-[#DCDCD4] rounded-sm bg-[#F6F6F4] text-[#111315] disabled:opacity-60"
+                    >
+                      <option value="">Unassigned</option>
+                      {teamMembers
+                        .filter((m) => m.is_approved)
+                        .map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.name} ({m.specialty})
+                          </option>
+                        ))}
+                    </select>
+                  </div>
                 </div>
-              </div>
-            ))}
-            {teamMembers.length === 0 && (
-              <div className="px-6 py-12 text-center text-sm text-zinc-400">
-                No team specialists added yet. Click &ldquo;Add Team Member&rdquo; to add your team.
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {activeView === 'approvals' && (
-        <div className="bg-white rounded-2xl border border-zinc-200 overflow-hidden">
-          <div className="px-6 py-4 border-b border-zinc-200 bg-slate-50">
-            <h2 className="font-semibold text-zinc-900">Pending Specialist Approvals</h2>
-          </div>
-          <div className="divide-y divide-zinc-100">
-            {pendingApprovals.map((m) => (
-              <div key={m.id} className="p-6 flex items-center justify-between gap-4">
-                <div>
-                  <h3 className="text-sm font-semibold text-zinc-950">{m.name}</h3>
-                  <p className="text-xs text-zinc-500">{m.email} &bull; {m.specialty}</p>
-                </div>
-                <button
-                  onClick={() => approveMember(m.id)}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl cursor-pointer"
-                >
-                  Approve Member
-                </button>
-              </div>
-            ))}
-            {pendingApprovals.length === 0 && (
-              <div className="px-6 py-12 text-center text-sm text-zinc-400">No pending specialist applications.</div>
-            )}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
       {activeView === 'scopes' && (
-        <div className="bg-white rounded-2xl border border-zinc-200 overflow-hidden">
-          <div className="px-6 py-4 border-b border-zinc-200 bg-slate-50 flex items-center justify-between">
-            <h2 className="font-semibold text-zinc-900">Target Ownership &amp; Scope Attestations</h2>
-            <span className="text-xs text-zinc-500">{scopes.length} total</span>
+        <div className="bg-white rounded-sm border border-[#DCDCD4] overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-[#DCDCD4] bg-[#F6F6F4] flex items-center justify-between">
+            <h2 className="font-mono text-xs font-semibold uppercase tracking-wider text-[#111315]">
+              Target Ownership &amp; Scope Attestations
+            </h2>
+            <span className="font-mono text-[11px] text-[#747A86]">{scopes.length} TOTAL</span>
           </div>
-          <div className="divide-y divide-zinc-100">
-            {scopes.map((sc) => (
-              <div key={sc.id} className="p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2 mb-1">
-                    <span className="text-xs font-mono font-semibold text-zinc-500">SCOPE #{sc.id}</span>
-                    <span
-                      className={`px-2 py-0.5 rounded text-xs font-medium border ${
-                        sc.revoked
-                          ? 'bg-red-50 text-red-700 border-red-200'
-                          : sc.operator_approved
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            : 'bg-amber-50 text-amber-800 border-amber-200'
-                      }`}
-                    >
-                      {sc.revoked ? 'Revoked' : sc.operator_approved ? 'Operator Approved' : 'Pending Approval'}
-                    </span>
+          {scopes.length === 0 ? (
+            <div className="p-6">
+              <StateNotice variant="empty" code="SCOPES · 0" title="No scope attestations submitted yet" />
+            </div>
+          ) : (
+            <div className="divide-y divide-[#EFEFE9]">
+              {scopes.map((sc) => (
+                <div key={sc.id} className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
+                      <span className="font-mono text-xs font-semibold text-[#111315]">SCOPE #{sc.id}</span>
+                      <span
+                        className={`font-mono text-[11px] px-2 py-0.5 rounded-xs border ${
+                          sc.revoked
+                            ? 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]'
+                            : sc.operator_approved
+                              ? 'bg-[#F6F6F4] text-[#111315] border-[#111315]'
+                              : 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]'
+                        }`}
+                      >
+                        {sc.revoked ? 'REVOKED' : sc.operator_approved ? 'OPERATOR APPROVED' : 'PENDING APPROVAL'}
+                      </span>
+                    </div>
+                    <p className="font-mono text-sm font-semibold text-[#111315]">{sc.target_identifier}</p>
+                    <p className="font-mono text-[11px] text-[#555B66] mt-0.5">
+                      DOMAINS: {(sc.allowed_domains || []).join(', ') || 'None'} · IPS:{' '}
+                      {(sc.allowed_ips || []).join(', ') || 'None'}
+                    </p>
+                    <p className="font-mono text-[11px] text-[#747A86] mt-0.5">
+                      EXP: {new Date(sc.expires_at).toLocaleString()} · PROOF: {sc.ownership_proof_note}
+                    </p>
                   </div>
-                  <p className="text-sm font-semibold text-zinc-950">{sc.target_identifier}</p>
-                  <p className="text-xs text-zinc-500 mt-0.5">
-                    Domains: {(sc.allowed_domains || []).join(', ') || 'None'} &bull; IPs:{' '}
-                    {(sc.allowed_ips || []).join(', ') || 'None'}
-                  </p>
-                  <p className="text-xs text-zinc-500 mt-0.5">
-                    Expires: {new Date(sc.expires_at).toLocaleString()} &bull; Proof: {sc.ownership_proof_note}
-                  </p>
+                  {!readOnlyAuditor && !sc.operator_approved && !sc.revoked && (
+                    <button
+                      onClick={() => approveScope(sc.id)}
+                      className="px-4 py-2 bg-[#111315] hover:bg-[#272B30] text-[#F6F6F4] text-xs font-medium rounded-sm cursor-pointer shrink-0"
+                    >
+                      Approve Scope
+                    </button>
+                  )}
                 </div>
-                {!readOnlyAuditor && !sc.operator_approved && !sc.revoked && (
-                  <button
-                    onClick={() => approveScope(sc.id)}
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl cursor-pointer shrink-0"
-                  >
-                    Approve Scope
-                  </button>
-                )}
-              </div>
-            ))}
-            {scopes.length === 0 && (
-              <div className="px-6 py-12 text-center text-sm text-zinc-400">No scope attestations submitted yet.</div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {activeView === 'team' && (
+        <div className="bg-white rounded-sm border border-[#DCDCD4] overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#DCDCD4] bg-[#F6F6F4] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="font-mono text-xs font-semibold uppercase tracking-wider text-[#111315]">
+                Team Roster
+              </h2>
+              <p className="text-xs text-[#555B66] mt-0.5">Provision responder and read-only auditor accounts.</p>
+            </div>
+            {!readOnlyAuditor && (
+              <button
+                onClick={() => {
+                  setEditingMember(null);
+                  setMemberForm({
+                    name: '',
+                    email: '',
+                    password: '',
+                    role: 'responder',
+                    title: 'Security Responder',
+                    specialty: specialtyOptions[0],
+                    bio: 'BreachWyre Security Team',
+                    is_approved: true,
+                  });
+                  setSelectedPhoto(null);
+                  setShowAddModal(true);
+                }}
+                className="flex items-center gap-1.5 px-3.5 py-2 bg-[#111315] hover:bg-[#272B30] text-[#F6F6F4] rounded-sm text-xs font-medium w-fit cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Team Account
+              </button>
             )}
           </div>
+
+          {teamMembers.length === 0 ? (
+            <div className="p-6">
+              <StateNotice variant="empty" code="TEAM · 0" title="No responder accounts provisioned" />
+            </div>
+          ) : (
+            <div className="divide-y divide-[#EFEFE9]">
+              {teamMembers.map((m) => (
+                <div key={m.id} className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    {m.avatar_url ? (
+                      <img src={resolveMediaUrl(m.avatar_url)} alt={m.name} className="w-10 h-10 rounded-sm object-cover border border-[#DCDCD4]" />
+                    ) : (
+                      <div className="w-10 h-10 rounded-sm bg-[#111315] text-[#F6F6F4] font-mono font-semibold flex items-center justify-center text-xs">
+                        {m.name.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-sm font-semibold text-[#111315]">{m.name}</h3>
+                        <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-xs border border-[#DCDCD4] bg-[#F6F6F4] text-[#111315]">
+                          {m.is_approved ? 'ENABLED' : 'PENDING'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#555B66]">
+                        {m.title} &bull; {m.specialty}
+                      </p>
+                      <p className="font-mono text-[11px] text-[#747A86] mt-0.5">
+                        {m.email} &bull; {m.active_count || 0} active / {m.resolved_count || 0} resolved
+                      </p>
+                    </div>
+                  </div>
+
+                  {!readOnlyAuditor && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => openEditModal(m)}
+                        className="px-3 py-1.5 bg-[#F6F6F4] border border-[#DCDCD4] hover:border-[#111315] text-[#111315] rounded-sm text-xs font-medium flex items-center gap-1 cursor-pointer"
+                      >
+                        <Edit2 className="w-3 h-3" /> Edit
+                      </button>
+                      <button
+                        onClick={() => handleDeleteMember(m.id, m.name)}
+                        className="px-3 py-1.5 bg-[#FEF2F2] border border-[#FECACA] hover:bg-[#FEE2E2] text-[#B91C1C] rounded-sm text-xs font-medium flex items-center gap-1 cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" /> Remove
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {activeView === 'approvals' && (
+        <div className="bg-white rounded-sm border border-[#DCDCD4] overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-[#DCDCD4] bg-[#F6F6F4]">
+            <h2 className="font-mono text-xs font-semibold uppercase tracking-wider text-[#111315]">
+              Pending Responder Approvals
+            </h2>
+          </div>
+          {pendingApprovals.length === 0 ? (
+            <div className="p-6">
+              <StateNotice variant="empty" code="APPROVALS · 0" title="No pending applications" />
+            </div>
+          ) : (
+            <div className="divide-y divide-[#EFEFE9]">
+              {pendingApprovals.map((m) => (
+                <div key={m.id} className="p-5 flex items-center justify-between gap-4">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#111315]">{m.name}</h3>
+                    <p className="font-mono text-xs text-[#555B66]">
+                      {m.email} &bull; {m.specialty}
+                    </p>
+                  </div>
+                  {!readOnlyAuditor && (
+                    <button
+                      onClick={() => approveMember(m.id)}
+                      className="px-4 py-2 bg-[#111315] hover:bg-[#272B30] text-[#F6F6F4] text-xs font-medium rounded-sm cursor-pointer"
+                    >
+                      Approve Account
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
       {activeView === 'activity' && (
-        <div className="bg-white rounded-2xl border border-zinc-200 overflow-hidden">
-          <div className="px-6 py-4 border-b border-zinc-200 bg-slate-50 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Activity className="w-4 h-4 text-emerald-600" />
-              <h2 className="font-semibold text-zinc-900">Append-Only Security Audit Log</h2>
-            </div>
+        <div className="bg-white rounded-sm border border-[#DCDCD4] overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-[#DCDCD4] bg-[#F6F6F4] flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-mono text-xs font-semibold uppercase tracking-wider text-[#111315]">
+              Append-Only Security Audit Log
+            </h2>
             {auditChainValid && (
               <span
-                className={`text-xs font-mono px-2.5 py-1 rounded-lg border ${
+                className={`font-mono text-[11px] px-2.5 py-0.5 rounded-xs border ${
                   auditChainValid.valid
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : 'bg-red-50 text-red-700 border-red-200'
+                    ? 'bg-white text-[#111315] border-[#111315]'
+                    : 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]'
                 }`}
               >
-                Hash Chain: {auditChainValid.valid ? `VERIFIED (${auditChainValid.checked} rows)` : 'BROKEN'}
+                HASH CHAIN: {auditChainValid.valid ? `VERIFIED (${auditChainValid.checked} ROWS)` : 'BROKEN'}
               </span>
             )}
           </div>
-          <div className="divide-y divide-zinc-100">
-            {auditLogs.map((log) => (
-              <div key={log.id} className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                <div>
-                  <span className="font-mono text-emerald-700 font-semibold mr-2">{log.action}</span>
-                  <span className="text-zinc-800">
-                    {log.actor_email ? <strong>{log.actor_email} ({log.actor_role}) </strong> : null}
-                    on {log.resource_type}#{log.resource_id || '-'} from {log.ip_address}
+          {auditLogs.length === 0 ? (
+            <div className="p-6">
+              <StateNotice variant="empty" code="AUDIT · 0" title="No audit entries recorded yet" />
+            </div>
+          ) : (
+            <div className="divide-y divide-[#EFEFE9]">
+              {auditLogs.map((log) => (
+                <div key={log.id} className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                  <div>
+                    <span className="font-mono text-[#111315] font-semibold mr-2">{log.action}</span>
+                    <span className="text-[#555B66]">
+                      {log.actor_email ? <strong className="text-[#111315]">{log.actor_email} ({log.actor_role}) </strong> : null}
+                      on <span className="font-mono">{log.resource_type}#{log.resource_id || '-'}</span> from{' '}
+                      <span className="font-mono">{log.ip_address}</span>
+                    </span>
+                  </div>
+                  <span className="font-mono text-[11px] text-[#747A86] shrink-0">
+                    {new Date(log.created_at).toLocaleString()}
                   </span>
                 </div>
-                <span className="font-mono text-zinc-400 shrink-0">{new Date(log.created_at).toLocaleString()}</span>
-              </div>
-            ))}
-            {auditLogs.length === 0 && activityLogs.length === 0 && (
-              <div className="px-6 py-12 text-center text-sm text-zinc-400">No audit records yet.</div>
-            )}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
-      {showAddModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowAddModal(false)}>
-          <div className="bg-white rounded-2xl p-6 max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-zinc-950">
-                {editingMember ? `Edit ${editingMember.name}` : 'Add Team Specialist'}
+      {showAddModal && !readOnlyAuditor && (
+        <div
+          className="fixed inset-0 bg-[#111315]/50 z-50 flex items-center justify-center p-4"
+          onClick={() => setShowAddModal(false)}
+        >
+          <div
+            className="bg-white border border-[#111315] rounded-sm p-6 max-w-md w-full max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4 border-b border-[#DCDCD4] pb-3">
+              <h3 className="text-base font-semibold text-[#111315]">
+                {editingMember ? `Edit ${editingMember.name}` : 'Provision Team Account'}
               </h3>
-              <button onClick={() => setShowAddModal(false)} className="text-zinc-400 hover:text-zinc-700 cursor-pointer">
-                <X className="w-5 h-5" />
+              <button onClick={() => setShowAddModal(false)} className="text-[#555B66] hover:text-[#111315] cursor-pointer">
+                <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleSaveMember} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Full Name</label>
+                <label className="block font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-1">
+                  Full Name
+                </label>
                 <input
                   required
                   type="text"
                   value={memberForm.name}
                   onChange={(e) => setMemberForm({ ...memberForm, name: e.target.value })}
-                  className="w-full border border-zinc-300 rounded-xl px-3 py-2 text-sm"
+                  className="w-full bg-[#F6F6F4] border border-[#DCDCD4] rounded-sm px-3 py-2 text-sm"
                 />
               </div>
               {!editingMember && (
                 <>
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-700 mb-1">Email</label>
+                    <label className="block font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-1">
+                      Role
+                    </label>
+                    <select
+                      value={memberForm.role}
+                      onChange={(e) => setMemberForm({ ...memberForm, role: e.target.value })}
+                      className="w-full bg-[#F6F6F4] border border-[#DCDCD4] rounded-sm px-3 py-2 text-sm font-mono"
+                    >
+                      <option value="responder">responder</option>
+                      <option value="auditor">auditor (read-only)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-1">
+                      Email
+                    </label>
                     <input
                       required
                       type="email"
                       value={memberForm.email}
                       onChange={(e) => setMemberForm({ ...memberForm, email: e.target.value })}
-                      className="w-full border border-zinc-300 rounded-xl px-3 py-2 text-sm"
+                      className="w-full bg-[#F6F6F4] border border-[#DCDCD4] rounded-sm px-3 py-2 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-700 mb-1">Password</label>
+                    <label className="block font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-1">
+                      Initial Password
+                    </label>
                     <input
                       type="password"
                       value={memberForm.password}
                       onChange={(e) => setMemberForm({ ...memberForm, password: e.target.value })}
                       placeholder="Leave blank for default password"
-                      className="w-full border border-zinc-300 rounded-xl px-3 py-2 text-sm"
+                      className="w-full bg-[#F6F6F4] border border-[#DCDCD4] rounded-sm px-3 py-2 text-sm"
                     />
                   </div>
                 </>
               )}
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Team Title</label>
+                <label className="block font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-1">
+                  Title
+                </label>
                 <input
                   type="text"
                   value={memberForm.title}
                   onChange={(e) => setMemberForm({ ...memberForm, title: e.target.value })}
-                  className="w-full border border-zinc-300 rounded-xl px-3 py-2 text-sm"
+                  className="w-full bg-[#F6F6F4] border border-[#DCDCD4] rounded-sm px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Primary Specialty</label>
+                <label className="block font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-1">
+                  Primary Focus
+                </label>
                 <select
                   value={memberForm.specialty}
                   onChange={(e) => setMemberForm({ ...memberForm, specialty: e.target.value })}
-                  className="w-full border border-zinc-300 rounded-xl px-3 py-2 text-sm bg-white"
+                  className="w-full bg-[#F6F6F4] border border-[#DCDCD4] rounded-sm px-3 py-2 text-sm"
                 >
                   {specialtyOptions.map((o) => (
                     <option key={o} value={o}>{o}</option>
@@ -571,23 +641,27 @@ export default function AdminDashboard({ readOnlyAuditor = false }) {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Short Bio</label>
+                <label className="block font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-1">
+                  Bio
+                </label>
                 <textarea
                   value={memberForm.bio}
                   onChange={(e) => setMemberForm({ ...memberForm, bio: e.target.value })}
-                  className="w-full border border-zinc-300 rounded-xl p-3 text-sm h-20"
+                  className="w-full bg-[#F6F6F4] border border-[#DCDCD4] rounded-sm p-3 text-sm h-20"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Profile Photo (optional)</label>
+                <label className="block font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-1">
+                  Profile Image (optional)
+                </label>
                 <input type="file" accept="image/*" onChange={(e) => setSelectedPhoto(e.target.files[0])} className="w-full text-xs" />
               </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setShowAddModal(false)} className="px-4 py-2 text-sm text-zinc-600 rounded-xl hover:bg-zinc-100 cursor-pointer">
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#EFEFE9]">
+                <button type="button" onClick={() => setShowAddModal(false)} className="px-4 py-2 text-xs text-[#555B66] cursor-pointer">
                   Cancel
                 </button>
-                <button type="submit" className="px-4 py-2 bg-zinc-950 text-white text-sm font-medium rounded-xl hover:bg-zinc-800 cursor-pointer">
-                  Save Member
+                <button type="submit" className="px-4 py-2 bg-[#111315] text-[#F6F6F4] text-xs font-medium rounded-sm cursor-pointer">
+                  Save Account
                 </button>
               </div>
             </form>

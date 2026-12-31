@@ -1,17 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import {
-  BookOpen,
-  CheckCircle2,
-  XCircle,
-  ShieldAlert,
-  Award,
-  ClipboardCheck,
-} from 'lucide-react';
+import { BookOpen, CheckCircle2, XCircle, ShieldAlert, ClipboardCheck } from 'lucide-react';
 import { API } from '../config';
+import { fetchThreatIntelWithFallback } from '../utils/threatFallback';
 import PublicHeader from '../components/PublicHeader';
 import PublicFooter from '../components/PublicFooter';
 import Navbar from '../components/Navbar';
+import StateNotice from '../components/StateNotice';
 
 function getSessionKey() {
   let key = localStorage.getItem('bw_awareness_session');
@@ -29,21 +24,29 @@ export default function AwarenessPage({ setPage, user, onLogout }) {
   const [feedback, setFeedback] = useState({});
   const [stats, setStats] = useState({ completed_count: 0, correct_count: 0, total_modules: 6, readiness_score: 0 });
   const [threats, setThreats] = useState([]);
+  const [threatFallback, setThreatFallback] = useState(false);
+  const [modulesUnavailable, setModulesUnavailable] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const sessionKey = getSessionKey();
 
   const loadData = async () => {
     try {
-      const [modRes, threatRes] = await Promise.all([
-        axios.get(`${API}/awareness/modules`, { params: { session_key: sessionKey } }),
-        axios.get(`${API}/threat-intel`),
+      const [modRes, threatData] = await Promise.all([
+        axios.get(`${API}/awareness/modules`, { params: { session_key: sessionKey } }).catch(() => null),
+        fetchThreatIntelWithFallback(API, 6),
       ]);
-      setModules(modRes.data.modules || []);
-      setChecklists(modRes.data.checklists || []);
-      setProgress(modRes.data.progress || {});
-      if (modRes.data.stats) setStats(modRes.data.stats);
-      setThreats(Array.isArray(threatRes.data) ? threatRes.data.slice(0, 6) : []);
+      if (modRes?.data) {
+        setModules(modRes.data.modules || []);
+        setChecklists(modRes.data.checklists || []);
+        setProgress(modRes.data.progress || {});
+        if (modRes.data.stats) setStats(modRes.data.stats);
+        setModulesUnavailable(false);
+      } else {
+        setModulesUnavailable(true);
+      }
+      setThreats(threatData.items);
+      setThreatFallback(threatData.isFallback);
     } catch (e) {
       console.error('Awareness load error', e);
     } finally {
@@ -75,51 +78,53 @@ export default function AwarenessPage({ setPage, user, onLogout }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-zinc-950 flex flex-col pb-20 md:pb-0">
+    <div className="min-h-screen bg-[#F6F6F4] text-[#111315] flex flex-col pb-20 md:pb-0">
       {user ? (
         <Navbar user={user} onLogout={onLogout} setPage={setPage} />
       ) : (
         <PublicHeader setPage={setPage} current="awareness" user={user} />
       )}
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 lg:py-12 space-y-10">
-        <div className="bg-white border border-zinc-200 rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 lg:py-12 space-y-10">
+        <div className="bg-white border border-[#DCDCD4] rounded-sm p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700 mb-2 flex items-center gap-1.5">
-              <BookOpen className="w-4 h-4" /> Cyber Awareness Hub
+            <p className="font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-2 flex items-center gap-1.5">
+              <BookOpen className="w-3.5 h-3.5" /> AWARENESS LAB
             </p>
-            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-950 mb-2">
-              Learn to spot common cyber threats
+            <h1 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[#111315] mb-2">
+              Phishing &amp; security hygiene drills
             </h1>
-            <p className="text-sm text-zinc-600 leading-relaxed">
-              Practice with everyday phishing, account takeover, and security hygiene scenarios, and review quick checklists for your team.
+            <p className="text-sm text-[#555B66] leading-relaxed">
+              Evaluate realistic phishing, OAuth consent, MFA fatigue, and leaked-credential scenarios, and review operational checklists.
             </p>
           </div>
 
-          <div className="bg-zinc-950 text-white rounded-2xl p-5 min-w-[230px] flex items-center gap-4">
-            <div className="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center shrink-0">
-              <Award className="w-5 h-5 text-emerald-400" />
-            </div>
-            <div>
-              <p className="text-xs text-zinc-400">Your Score</p>
-              <p className="text-2xl font-bold text-white">{stats.readiness_score}%</p>
-              <p className="text-[11px] text-emerald-400">
-                {stats.correct_count} of {stats.total_modules} completed
-              </p>
-            </div>
+          <div className="bg-[#111315] text-[#F6F6F4] rounded-sm p-5 min-w-[220px] border border-[#111315]">
+            <p className="font-mono text-[10px] uppercase tracking-wider text-[#9DA3AE] mb-1">READINESS SCORE</p>
+            <p className="font-mono text-3xl font-semibold">{stats.readiness_score}%</p>
+            <p className="font-mono text-[11px] text-[#C4C8D0] mt-1">
+              {stats.correct_count}/{stats.total_modules} SCENARIOS PASSED
+            </p>
           </div>
         </div>
 
         <section>
           <div className="mb-5">
-            <h2 className="text-lg font-semibold text-zinc-950">Interactive Security Scenarios</h2>
-            <p className="text-sm text-zinc-500">Choose an answer for each scenario to see why it is safe or risky.</p>
+            <h2 className="text-lg font-semibold text-[#111315]">Interactive Scenarios</h2>
+            <p className="text-xs text-[#555B66]">Select an answer to check your reasoning against the reference explanation.</p>
           </div>
 
           {loading ? (
-            <div className="bg-white border border-zinc-200 rounded-2xl p-10 text-center text-sm text-zinc-500">
-              Loading scenarios...
-            </div>
+            <StateNotice variant="loading" title="Loading awareness modules..." />
+          ) : modulesUnavailable || modules.length === 0 ? (
+            <StateNotice
+              variant="empty"
+              code="API · MODULES UNAVAILABLE"
+              title="Interactive modules could not be loaded"
+              description="The backend awareness service is unreachable right now. Cached CISA KEV advisories remain available below."
+              actionLabel="Retry"
+              onAction={loadData}
+            />
           ) : (
             <div className="grid md:grid-cols-2 gap-5">
               {modules.map((mod) => {
@@ -128,22 +133,22 @@ export default function AwarenessPage({ setPage, user, onLogout }) {
                 const selectedIdx = saved?.selected_option;
 
                 return (
-                  <div key={mod.id} className="bg-white border border-zinc-200 rounded-2xl p-5 sm:p-6 flex flex-col justify-between">
+                  <div key={mod.id} className="bg-white border border-[#DCDCD4] rounded-sm p-5 sm:p-6 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3">
-                        <span className="text-xs font-medium px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span className="font-mono text-[11px] font-medium px-2 py-0.5 bg-[#F6F6F4] text-[#111315] border border-[#DCDCD4] rounded-xs">
                           {mod.category}
                         </span>
-                        <span className="text-[11px] font-mono text-zinc-500">{mod.difficulty}</span>
+                        <span className="font-mono text-[11px] text-[#747A86]">{mod.difficulty}</span>
                       </div>
 
-                      <h3 className="text-base font-semibold text-zinc-950 mb-3">{mod.title}</h3>
+                      <h3 className="text-base font-semibold text-[#111315] mb-3">{mod.title}</h3>
 
-                      <div className="bg-slate-50 border border-zinc-200 rounded-xl p-3.5 text-xs font-mono text-zinc-700 whitespace-pre-line mb-4">
+                      <div className="bg-[#F6F6F4] border border-[#DCDCD4] rounded-sm p-3.5 text-xs font-mono text-[#111315] whitespace-pre-line mb-4">
                         {mod.scenario}
                       </div>
 
-                      <p className="text-sm font-medium text-zinc-900 mb-3">{mod.question}</p>
+                      <p className="text-sm font-medium text-[#111315] mb-3">{mod.question}</p>
 
                       <div className="space-y-2">
                         {mod.options.map((opt, idx) => {
@@ -155,17 +160,17 @@ export default function AwarenessPage({ setPage, user, onLogout }) {
                             <button
                               key={idx}
                               onClick={() => handleAnswer(mod.id, idx)}
-                              className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm transition-all cursor-pointer flex items-start gap-2.5 ${
+                              className={`w-full text-left px-3.5 py-2.5 rounded-sm border text-xs sm:text-sm transition-colors cursor-pointer flex items-start gap-2.5 ${
                                 isCorrectPick
-                                  ? 'bg-emerald-50 border-emerald-400 text-emerald-900 font-medium'
+                                  ? 'bg-[#F6F6F4] border-[#111315] text-[#111315] font-medium'
                                   : isWrongPick
-                                    ? 'bg-red-50 border-red-300 text-red-900'
+                                    ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
                                     : isPicked
-                                      ? 'bg-zinc-100 border-zinc-400 text-zinc-900'
-                                      : 'bg-white border-zinc-200 hover:border-zinc-400 text-zinc-700'
+                                      ? 'bg-[#EFEFE9] border-[#111315] text-[#111315]'
+                                      : 'bg-white border-[#DCDCD4] hover:border-[#111315] text-[#555B66]'
                               }`}
                             >
-                              <span className="font-mono text-xs text-zinc-400 mt-0.5">
+                              <span className="font-mono text-xs text-[#747A86] mt-0.5">
                                 {String.fromCharCode(65 + idx)}.
                               </span>
                               <span>{opt}</span>
@@ -177,25 +182,25 @@ export default function AwarenessPage({ setPage, user, onLogout }) {
 
                     {(fb || saved) && (
                       <div
-                        className={`mt-4 p-3.5 rounded-xl border text-xs leading-relaxed ${
+                        className={`mt-4 p-3.5 rounded-sm border text-xs leading-relaxed ${
                           (fb ? fb.is_correct : saved?.is_correct)
-                            ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                            : 'bg-amber-50 border-amber-200 text-amber-900'
+                            ? 'bg-[#F6F6F4] border-[#111315] text-[#111315]'
+                            : 'bg-[#FFFBEB] border-[#FDE68A] text-[#B45309]'
                         }`}
                       >
-                        <div className="font-semibold flex items-center gap-1.5 mb-1">
+                        <div className="font-mono text-[11px] font-semibold flex items-center gap-1.5 mb-1">
                           {(fb ? fb.is_correct : saved?.is_correct) ? (
                             <>
-                              <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Correct!
+                              <CheckCircle2 className="w-3.5 h-3.5" /> CORRECT
                             </>
                           ) : (
                             <>
-                              <XCircle className="w-4 h-4 text-amber-600" /> Not quite — try the safer option above
+                              <XCircle className="w-3.5 h-3.5" /> REVIEW SAFER OPTION ABOVE
                             </>
                           )}
                         </div>
-                        {fb?.explanation && <p className="mb-1">{fb.explanation}</p>}
-                        {fb?.takeaway && <p className="font-medium text-zinc-800">Takeaway: {fb.takeaway}</p>}
+                        {fb?.explanation && <p className="mb-1 text-[#555B66]">{fb.explanation}</p>}
+                        {fb?.takeaway && <p className="font-medium text-[#111315]">Takeaway: {fb.takeaway}</p>}
                       </div>
                     )}
                   </div>
@@ -205,42 +210,62 @@ export default function AwarenessPage({ setPage, user, onLogout }) {
           )}
         </section>
 
-        <section className="grid md:grid-cols-2 gap-5">
-          {checklists.map((list) => (
-            <div key={list.id} className="bg-white border border-zinc-200 rounded-2xl p-6">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-emerald-700 mb-2">
-                <ClipboardCheck className="w-4 h-4" /> {list.audience}
-              </div>
-              <h3 className="text-base font-semibold text-zinc-950 mb-4">{list.title}</h3>
-              <ul className="space-y-2.5">
-                {list.items.map((item, i) => (
-                  <li key={i} className="flex items-start gap-2.5 text-sm text-zinc-700">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </section>
-
-        <section className="bg-white border border-zinc-200 rounded-2xl p-6">
-          <div className="flex items-center gap-2 mb-1">
-            <ShieldAlert className="w-5 h-5 text-emerald-700" />
-            <h2 className="text-base font-semibold text-zinc-950">Public Vulnerability Advisories (CISA KEV)</h2>
-          </div>
-          <p className="text-xs text-zinc-500 mb-5">
-            Recently listed exploited vulnerabilities with plain-language summary notes.
-          </p>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {threats.map((t, i) => (
-              <div key={i} className="p-4 rounded-xl border border-zinc-200 bg-slate-50/70">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs font-mono font-semibold text-emerald-700">{t.cve}</span>
-                  <span className="text-[11px] text-zinc-500 font-mono">{t.date}</span>
+        {checklists.length > 0 && (
+          <section className="grid md:grid-cols-2 gap-5">
+            {checklists.map((list) => (
+              <div key={list.id} className="bg-white border border-[#DCDCD4] rounded-sm p-6">
+                <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-2">
+                  <ClipboardCheck className="w-3.5 h-3.5 text-[#111315]" /> {list.audience}
                 </div>
-                <p className="text-xs font-semibold text-zinc-900 mb-1">{t.name}</p>
-                <p className="text-xs text-zinc-600 leading-relaxed">{t.plain_advice}</p>
+                <h3 className="text-base font-semibold text-[#111315] mb-4">{list.title}</h3>
+                <ul className="space-y-2.5">
+                  {list.items.map((item, i) => (
+                    <li key={i} className="flex items-start gap-2.5 text-xs sm:text-sm text-[#555B66]">
+                      <span className="font-mono text-[11px] text-[#111315] mt-0.5">0{i + 1}</span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </section>
+        )}
+
+        <section className="bg-white border border-[#DCDCD4] rounded-sm p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 text-[#111315]" />
+              <h2 className="text-base font-semibold text-[#111315]">Public Vulnerability Advisories (CISA KEV)</h2>
+            </div>
+            <span
+              className={`font-mono text-[10px] font-medium px-2.5 py-0.5 rounded-xs border ${
+                threatFallback
+                  ? 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]'
+                  : 'bg-[#F6F6F4] text-[#111315] border-[#DCDCD4]'
+              }`}
+            >
+              {threatFallback ? 'OFFLINE / FALLBACK CACHE' : 'LIVE CISA FEED'}
+            </span>
+          </div>
+
+          {threatFallback && (
+            <StateNotice
+              variant="offline-kev"
+              code="OFFLINE / FALLBACK CACHE"
+              title="Serving cached CISA KEV reference entries"
+              description="Backend API or upstream CISA KEV feed is unreachable. Displaying locally cached advisories so offline demonstrations continue cleanly."
+            />
+          )}
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 border border-[#DCDCD4] divide-y sm:divide-y-0 sm:divide-x divide-[#DCDCD4]">
+            {threats.map((t, i) => (
+              <div key={i} className="p-4 bg-white">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="font-mono text-xs font-semibold text-[#111315]">{t.cve}</span>
+                  <span className="font-mono text-[11px] text-[#747A86]">{t.date}</span>
+                </div>
+                <p className="text-xs font-semibold text-[#111315] mb-1">{t.name}</p>
+                <p className="text-xs text-[#555B66] leading-relaxed">{t.plain_advice}</p>
               </div>
             ))}
           </div>

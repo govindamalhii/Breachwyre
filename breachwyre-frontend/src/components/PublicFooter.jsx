@@ -8,46 +8,40 @@ export default function PublicFooter({ setPage }) {
   };
 
   return (
-    <footer className="border-t border-zinc-200 bg-white">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
+    <footer className="border-t border-[#DCDCD4] bg-white">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-          <div className="col-span-2">
-            <div className="flex items-center gap-2 mb-3">
-              <BrandMark className="w-7 h-7" />
-              <span className="text-sm font-bold tracking-tight">
-                <span className="text-[#17212B]">BREACH</span>
-                <span className="text-[#00B4E6]">WYRE</span>
-              </span>
-            </div>
-            <p className="text-sm text-zinc-600 leading-relaxed max-w-sm">
-              A web and mobile-ready cybersecurity platform for penetration testing requests, incident coordination, and practical cyber awareness.
+          <div className="col-span-2 space-y-3">
+            <BrandMark className="w-6 h-6" tone="dark" showWordmark />
+            <p className="text-xs text-[#555B66] leading-relaxed max-w-sm">
+              Academic FYP security platform for scope-attested penetration test requests, incident triage, tamper-evident logging, and awareness drills.
             </p>
           </div>
 
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-900 mb-3">Explore</h4>
-            <ul className="space-y-2 text-sm text-zinc-600">
-              <li><button onClick={() => go('guide')} className="hover:text-zinc-950 cursor-pointer">Services</button></li>
-              <li><button onClick={() => go('awareness')} className="hover:text-zinc-950 cursor-pointer">Awareness Hub</button></li>
-              <li><button onClick={() => go('experts')} className="hover:text-zinc-950 cursor-pointer">Team</button></li>
-              <li><button onClick={() => go('contact')} className="hover:text-zinc-950 cursor-pointer">Contact</button></li>
+            <h4 className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#111315] mb-3">Index</h4>
+            <ul className="space-y-2 text-xs text-[#555B66]">
+              <li><button onClick={() => go('guide')} className="hover:text-[#111315] cursor-pointer">Workflows</button></li>
+              <li><button onClick={() => go('awareness')} className="hover:text-[#111315] cursor-pointer">Awareness Hub</button></li>
+              <li><button onClick={() => go('experts')} className="hover:text-[#111315] cursor-pointer">Team</button></li>
+              <li><button onClick={() => go('contact')} className="hover:text-[#111315] cursor-pointer">Contact</button></li>
             </ul>
           </div>
 
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-900 mb-3">Policies</h4>
-            <ul className="space-y-2 text-sm text-zinc-600">
-              <li><button onClick={() => go('legal')} className="hover:text-zinc-950 cursor-pointer">Privacy &amp; Terms</button></li>
-              <li><button onClick={() => go('contact')} className="hover:text-zinc-950 cursor-pointer">Support</button></li>
+            <h4 className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#111315] mb-3">Governance</h4>
+            <ul className="space-y-2 text-xs text-[#555B66]">
+              <li><button onClick={() => go('legal')} className="hover:text-[#111315] cursor-pointer">Scope, Privacy &amp; Terms</button></li>
+              <li><button onClick={() => go('contact')} className="hover:text-[#111315] cursor-pointer">Demo Inquiries</button></li>
             </ul>
           </div>
         </div>
 
-        <div className="border-t border-zinc-200 mt-8 pt-5 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-zinc-500">
-          <span>Breachwyre · Cybersecurity Services &amp; Awareness Platform</span>
+        <div className="border-t border-[#EFEFE9] mt-8 pt-5 flex flex-col sm:flex-row justify-between items-center gap-3 text-[11px] text-[#747A86]">
+          <span className="font-mono">BREACHWYRE · FYP SECURITY &amp; AWARENESS PROTOTYPE</span>
           <div className="flex gap-5">
-            <button onClick={() => go('legal')} className="hover:text-zinc-800 cursor-pointer">Privacy &amp; Terms</button>
-            <button onClick={() => go('contact')} className="hover:text-zinc-800 cursor-pointer">Contact</button>
+            <button onClick={() => go('legal')} className="hover:text-[#111315] cursor-pointer">Scope &amp; Terms</button>
+            <button onClick={() => go('contact')} className="hover:text-[#111315] cursor-pointer">Contact</button>
           </div>
         </div>
       </div>

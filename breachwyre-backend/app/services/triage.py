@@ -101,7 +101,7 @@ def match_team_specialist(db: Session, category: str) -> Optional[User]:
 
     candidates = (
         db.query(User)
-        .filter(User.role == "Specialist", User.is_approved == True)
+        .filter(User.role.in_(["responder", "Specialist"]), User.is_approved == True)
         .order_by(User.id.asc())
         .all()
     )

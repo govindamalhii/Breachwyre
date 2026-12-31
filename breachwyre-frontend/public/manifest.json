@@ -1,13 +1,19 @@
 {
-  "name": "Breachwyre — Cyber Defense & Awareness",
-  "short_name": "Breachwyre",
-  "description": "Guided penetration testing, incident triage, and cybersecurity awareness platform by the Breachwyre team.",
+  "name": "BreachWyre — Scoped Security & Awareness",
+  "short_name": "BreachWyre",
+  "description": "Scoped penetration testing coordination, incident triage, tamper-evident logging, and awareness drills.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#059669",
+  "background_color": "#F6F6F4",
+  "theme_color": "#111315",
   "orientation": "portrait-primary",
   "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
     {
       "src": "/favicon.png",
       "sizes": "192x192",
@@ -15,10 +21,16 @@
       "purpose": "any"
     },
     {
-      "src": "/brand-mark.png",
+      "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-1024-dark.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }

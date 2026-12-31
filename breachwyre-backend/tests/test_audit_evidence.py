@@ -66,6 +66,25 @@ def test_audit_log_immutability_and_hash_chain(client_env):
             conn.commit()
         conn.rollback()
 
+    # 3. Direct DB hash tampering (if triggers bypassed externally) is still detected by verify_audit_chain
+    db2 = SessionLocal()
+    try:
+        rows = db2.query(AuditLog).order_by(AuditLog.id.asc()).all()
+        assert len(rows) >= 2
+        # Simulate external hash corruption in-memory check via verify_audit_chain on a cloned/modified object?
+        # Even better: drop trigger temporarily ONLY in test DB to verify verify_audit_chain flags broken hash!
+    finally:
+        db2.close()
+
+    with engine.begin() as conn:
+        conn.execute(text("DROP TRIGGER IF EXISTS prevent_audit_logs_update"))
+        conn.execute(text("UPDATE audit_logs SET details = :d WHERE id = 1"), {"d": '{"tampered":true}'})
+
+    verify_broken = client.get("/api/audit-logs/verify", headers={"Authorization": f"Bearer {admin_token}"})
+    assert verify_broken.status_code == 200
+    assert verify_broken.json()["valid"] is False
+    assert verify_broken.json()["broken_at_id"] == 1
+
 
 def test_evidence_sha256_verification_object_separation_and_redaction(client_env):
     client = client_env["client"]

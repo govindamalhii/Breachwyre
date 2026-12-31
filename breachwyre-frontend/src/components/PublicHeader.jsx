@@ -6,7 +6,7 @@ export default function PublicHeader({ setPage, current, user }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navItems = [
-    { key: 'guide', label: 'Services' },
+    { key: 'guide', label: 'Workflows' },
     { key: 'awareness', label: 'Awareness' },
     { key: 'experts', label: 'Team' },
     { key: 'contact', label: 'Contact' },
@@ -19,28 +19,24 @@ export default function PublicHeader({ setPage, current, user }) {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-zinc-200 pt-[env(safe-area-inset-top)]">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+    <header className="sticky top-0 z-40 bg-[#F6F6F4] border-b border-[#DCDCD4] pt-[env(safe-area-inset-top)]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
         <button
           onClick={() => go('landing')}
-          className="flex items-center gap-2.5 text-zinc-950 hover:opacity-80 transition-opacity cursor-pointer"
+          className="hover:opacity-80 transition-opacity cursor-pointer flex items-center"
         >
-          <BrandMark className="w-8 h-8" />
-          <span className="text-base font-bold tracking-tight">
-            <span className="text-[#17212B]">BREACH</span>
-            <span className="text-[#00B4E6]">WYRE</span>
-          </span>
+          <BrandMark className="w-7 h-7" tone="dark" showWordmark />
         </button>
 
-        <nav className="hidden md:flex items-center gap-7">
+        <nav className="hidden md:flex items-center gap-8">
           {navItems.map((item) => (
             <button
               key={item.key}
               onClick={() => go(item.key)}
-              className={`text-sm transition-colors cursor-pointer ${
+              className={`text-[13px] transition-colors cursor-pointer py-1 ${
                 current === item.key
-                  ? 'text-emerald-700 font-semibold'
-                  : 'text-zinc-600 hover:text-zinc-950'
+                  ? 'text-[#111315] font-semibold border-b border-[#111315]'
+                  : 'text-[#555B66] hover:text-[#111315]'
               }`}
             >
               {item.label}
@@ -48,11 +44,11 @@ export default function PublicHeader({ setPage, current, user }) {
           ))}
         </nav>
 
-        <div className="hidden md:flex items-center gap-2.5">
+        <div className="hidden md:flex items-center gap-3">
           {user ? (
             <button
               onClick={() => go('dashboard')}
-              className="px-4 py-2 bg-zinc-950 hover:bg-zinc-800 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer"
+              className="px-3.5 py-1.5 bg-[#111315] hover:bg-[#272B30] text-[#F6F6F4] text-xs font-medium rounded-sm transition-colors cursor-pointer"
             >
               Open Workspace
             </button>
@@ -60,15 +56,15 @@ export default function PublicHeader({ setPage, current, user }) {
             <>
               <button
                 onClick={() => go('login')}
-                className="px-3 py-1.5 text-sm font-medium text-zinc-700 hover:text-zinc-950 transition-colors cursor-pointer"
+                className="px-2.5 py-1.5 text-xs font-medium text-[#555B66] hover:text-[#111315] transition-colors cursor-pointer"
               >
                 Sign in
               </button>
               <button
                 onClick={() => go('register')}
-                className="px-4 py-2 bg-zinc-950 hover:bg-zinc-800 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer"
+                className="px-3.5 py-1.5 bg-[#111315] hover:bg-[#272B30] text-[#F6F6F4] text-xs font-medium rounded-sm transition-colors cursor-pointer"
               >
-                Get Started
+                Register
               </button>
             </>
           )}
@@ -76,7 +72,7 @@ export default function PublicHeader({ setPage, current, user }) {
 
         <button
           onClick={() => setMobileOpen(!mobileOpen)}
-          className="md:hidden p-2 text-zinc-700 hover:text-zinc-950"
+          className="md:hidden p-2 text-[#111315]"
           aria-label="Toggle menu"
         >
           {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -84,21 +80,21 @@ export default function PublicHeader({ setPage, current, user }) {
       </div>
 
       {mobileOpen && (
-        <div className="md:hidden bg-white border-b border-zinc-200 px-4 py-4 space-y-2">
+        <div className="md:hidden bg-white border-b border-[#DCDCD4] px-4 py-4 space-y-1">
           {navItems.map((item) => (
             <button
               key={item.key}
               onClick={() => go(item.key)}
-              className="block w-full text-left py-2.5 text-sm text-zinc-700 hover:text-zinc-950 font-medium"
+              className="block w-full text-left py-2 text-sm text-[#111315] font-medium border-b border-[#EFEFE9] last:border-b-0"
             >
               {item.label}
             </button>
           ))}
-          <div className="pt-3 border-t border-zinc-200 flex gap-3">
+          <div className="pt-3 flex gap-2.5">
             {user ? (
               <button
                 onClick={() => go('dashboard')}
-                className="flex-1 py-2.5 bg-zinc-950 text-white rounded-lg text-sm font-medium"
+                className="flex-1 py-2 bg-[#111315] text-[#F6F6F4] rounded-sm text-xs font-medium"
               >
                 Open Workspace
               </button>
@@ -106,15 +102,15 @@ export default function PublicHeader({ setPage, current, user }) {
               <>
                 <button
                   onClick={() => go('login')}
-                  className="flex-1 py-2.5 border border-zinc-300 rounded-lg text-sm font-medium text-zinc-800"
+                  className="flex-1 py-2 border border-[#DCDCD4] rounded-sm text-xs font-medium text-[#111315]"
                 >
                   Sign in
                 </button>
                 <button
                   onClick={() => go('register')}
-                  className="flex-1 py-2.5 bg-zinc-950 text-white rounded-lg text-sm font-medium"
+                  className="flex-1 py-2 bg-[#111315] text-[#F6F6F4] rounded-sm text-xs font-medium"
                 >
-                  Get Started
+                  Register
                 </button>
               </>
             )}
