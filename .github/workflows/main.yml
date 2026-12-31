@@ -1,4 +1,4 @@
-name: Breachwyre CI/CD Pipeline
+name: Breachwyre CI Pipeline
 
 on:
   push:
@@ -10,29 +10,29 @@ jobs:
   build-frontend:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v3
-    - name: Setup Node.js
-      uses: actions/setup-node@v3
-      with:
-        node-version: '18'
-    - name: Install Dependencies
-      run: npm install
-      working-directory: ./breachwyre-frontend
-    - name: Build React App
-      run: npm run build
-      working-directory: ./breachwyre-frontend
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install dependencies
+        run: npm ci
+        working-directory: ./breachwyre-frontend
+      - name: Lint and build frontend
+        run: npm run lint && npm run build
+        working-directory: ./breachwyre-frontend
 
   test-backend:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v3
-    - name: Set up Python
-      uses: actions/setup-python@v4
-      with:
-        python-version: '3.11'
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install fastapi uvicorn sqlalchemy bcrypt pyjwt python-multipart requests
-      working-directory: ./breachwyre-backend
-    # Future step: run pytest here
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+        working-directory: ./breachwyre-backend
+      - name: Run integration tests
+        run: pytest -v
+        working-directory: ./breachwyre-backend

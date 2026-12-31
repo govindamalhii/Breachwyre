@@ -3,7 +3,6 @@ uvicorn
 sqlalchemy
 bcrypt
 pyjwt
-cryptography
 pydantic
 python-dotenv
 psycopg2-binary
