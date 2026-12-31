@@ -16,6 +16,7 @@ import ExpertsPage from './pages/ExpertsPage';
 import ContactPage from './pages/ContactPage';
 
 import Navbar from './components/Navbar';
+import GuideBotWidget from './components/GuideBotWidget';
 
 const VALID_ROLES = new Set(['requester', 'responder', 'admin', 'auditor', 'Client', 'Specialist', 'Admin']);
 
@@ -186,6 +187,7 @@ function App() {
         <Route path="/dashboard" element={renderDashboard()} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <GuideBotWidget currentUser={currentUser} currentPath={location.pathname} setPage={setPage} />
     </>
   );
 }

@@ -102,9 +102,21 @@ export default function EvidenceViewer({ evidenceList }) {
               </div>
             </div>
 
-            <p className="text-[11px] text-[#555B66] font-mono break-all" title={att.sha256_hash}>
-              SHA-256: {att.sha256_hash}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] text-[#555B66] font-mono break-all" title={att.sha256_hash}>
+                SHA-256: {att.sha256_hash}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(att.sha256_hash);
+                  toast.success('SHA-256 digest copied.');
+                }}
+                className="font-mono text-[10px] text-[#555B66] hover:text-[#111315] underline cursor-pointer shrink-0"
+              >
+                Copy hash
+              </button>
+            </div>
 
             {att.redaction_summary && (
               <p className="text-[11px] text-[#555B66]">{att.redaction_summary}</p>

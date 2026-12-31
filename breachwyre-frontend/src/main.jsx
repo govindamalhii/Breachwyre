@@ -11,8 +11,8 @@ window.addEventListener('error', (event) => {
   const root = document.getElementById('root');
   if (root && !root.hasChildNodes()) {
     const box = document.createElement('div');
-    box.style.cssText = 'padding:24px;font-family:sans-serif;color:#e2e8f0;background:#0f172a;min-height:100vh;';
-    box.textContent = 'Something went wrong while loading Breachwyre. Please refresh the page.';
+    box.style.cssText = 'padding:24px;font-family:sans-serif;color:#111315;background:#F6F6F4;min-height:100vh;';
+    box.textContent = 'Something went wrong while loading BreachWyre. Please refresh the page.';
     root.appendChild(box);
   }
 });

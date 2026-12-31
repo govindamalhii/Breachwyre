@@ -237,6 +237,46 @@ export default function VictimDashboard({ user, setPage }) {
         </div>
       </div>
 
+      {/* 3-Step Scope Onboarding Guide */}
+      <div className="grid sm:grid-cols-3 border border-[#DCDCD4] bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#DCDCD4]">
+        <button
+          onClick={() => setShowScopeModal(true)}
+          className="text-left p-4 hover:bg-[#F6F6F4] transition-colors cursor-pointer"
+        >
+          <p className="font-mono text-[10px] uppercase tracking-wider text-[#555B66] mb-1">
+            01 · {scopes.length > 0 ? 'SCOPE SUBMITTED ✓' : 'STEP 1 · ATTEST SCOPE'}
+          </p>
+          <p className="text-sm font-semibold text-[#111315]">Submit Target Ownership</p>
+        </button>
+        <div className="text-left p-4 bg-[#F6F6F4]/60">
+          <p className="font-mono text-[10px] uppercase tracking-wider text-[#555B66] mb-1">
+            02 · {approvedScopes.length > 0 ? 'ADMIN APPROVED ✓' : 'STEP 2 · APPROVAL'}
+          </p>
+          <p className="text-sm font-semibold text-[#111315]">
+            {approvedScopes.length > 0
+              ? `${approvedScopes.length} active approved scope(s)`
+              : 'Wait for Admin Scope Approval'}
+          </p>
+        </div>
+        <button
+          onClick={() => {
+            if (approvedScopes.length === 0) {
+              setShowScopeModal(true);
+            } else {
+              setShowModal(true);
+            }
+          }}
+          className="text-left p-4 hover:bg-[#F6F6F4] transition-colors cursor-pointer"
+        >
+          <p className="font-mono text-[10px] uppercase tracking-wider text-[#555B66] mb-1">
+            03 · {cases.length > 0 ? `${cases.length} CASE(S) ACTIVE` : 'STEP 3 · OPEN CASE'}
+          </p>
+          <p className="text-sm font-semibold text-[#111315]">
+            {approvedScopes.length > 0 ? 'Create Scoped Request' : 'Attest Scope to Unlock'}
+          </p>
+        </button>
+      </div>
+
       {/* Quick Actions Grid */}
       <div className="grid sm:grid-cols-3 border border-[#DCDCD4] bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#DCDCD4]">
         <button

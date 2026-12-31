@@ -6,6 +6,89 @@ export const GUIDE_LANGUAGES = [
   { code: 'es', label: 'Español', dir: 'ltr' },
 ];
 
+export const BOT_UI_COPY = {
+  en: {
+    fabLabel: 'Guide Bot',
+    title: 'BreachWyre Assistant',
+    subtitle: 'Web, Mobile & Security Guide',
+    tabChat: 'AI Guide',
+    tabSetup: 'App & API',
+    welcome:
+      'Ask how to attest target scope, verify evidence SHA-256 digests, connect PostgreSQL, or run the Android app.',
+    placeholder: 'Ask in English, Urdu, Hindi, Arabic, or Spanish...',
+    send: 'Send',
+  },
+  ur: {
+    fabLabel: 'گائیڈ بوٹ',
+    title: 'BreachWyre اسسٹنٹ',
+    subtitle: 'ویب، موبائل اور سیکیورٹی گائیڈ',
+    tabChat: 'AI گائیڈ',
+    tabSetup: 'ایپ اور API',
+    welcome:
+      'اسکوپ کی تصدیق، شواہد کی SHA-256 جانچ، PostgreSQL سیٹ اپ یا اینڈرائیڈ ایپ چلانے کے بارے میں پوچھیں۔',
+    placeholder: 'اردو یا کسی بھی زبان میں سوال لکھیں...',
+    send: 'بھیجیں',
+  },
+  hi: {
+    fabLabel: 'गाइड बॉट',
+    title: 'BreachWyre असिस्टेंट',
+    subtitle: 'वेब, मोबाइल और सुरक्षा गाइड',
+    tabChat: 'AI गाइड',
+    tabSetup: 'ऐप और API',
+    welcome:
+      'Scope Attestation, SHA-256 सबूत जांच, PostgreSQL सेटअप या Android ऐप चलाने के बारे में पूछें।',
+    placeholder: 'हिंदी या किसी अन्य भाषा में पूछें...',
+    send: 'भेजें',
+  },
+  ar: {
+    fabLabel: 'مساعد الدليل',
+    title: 'مساعد BreachWyre',
+    subtitle: 'دليل الويب والجوال والأمان',
+    tabChat: 'دليل AI',
+    tabSetup: 'التطبيق وAPI',
+    welcome:
+      'اسأل عن إقرار النطاق، التحقق من SHA-256 للأدلة، إعداد PostgreSQL، أو تشغيل تطبيق Android.',
+    placeholder: 'اكتب سؤالك بالعربية أو أي لغة مدعومة...',
+    send: 'إرسال',
+  },
+  es: {
+    fabLabel: 'Asistente',
+    title: 'Asistente BreachWyre',
+    subtitle: 'Guía Web, Móvil y Seguridad',
+    tabChat: 'Guía IA',
+    tabSetup: 'App y API',
+    welcome:
+      'Pregunta cómo atestar alcance, verificar hashes SHA-256, configurar PostgreSQL o ejecutar la app Android.',
+    placeholder: 'Escribe en español u otro idioma soportado...',
+    send: 'Enviar',
+  },
+};
+
+export function localGuideFallback(question, lang = 'en') {
+  const q = String(question || '').toLowerCase();
+  const safeLang = GUIDE_LANGUAGES.some((l) => l.code === lang) ? lang : 'en';
+  const copy = GUIDE_COPY[safeLang] || GUIDE_COPY.en;
+
+  if (q.includes('mobile') || q.includes('android') || q.includes('apk') || q.includes('ios') || q.includes('pwa') || q.includes('موبائل') || q.includes('मोबाइल') || q.includes('جوال') || q.includes('móvil')) {
+    return {
+      language: safeLang,
+      direction: GUIDE_LANGUAGES.find((l) => l.code === safeLang)?.dir || 'ltr',
+      mode: 'offline-local',
+      topic: 'mobile-pwa-capacitor',
+      reference: 'capacitor.config.json · android/',
+      answer: copy.mobileSteps.join('\n\n'),
+    };
+  }
+  return {
+    language: safeLang,
+    direction: GUIDE_LANGUAGES.find((l) => l.code === safeLang)?.dir || 'ltr',
+    mode: 'offline-local',
+    topic: 'workflows-overview',
+    reference: 'GuidePage · Local Fallback',
+    answer: `${copy.subtitle}\n\n${copy.mobileSteps[0]}\n${copy.mobileSteps[1]}`,
+  };
+}
+
 export const GUIDE_COPY = {
   en: {
     eyebrow: 'WEB & MOBILE GUIDE · MULTILINGUAL',

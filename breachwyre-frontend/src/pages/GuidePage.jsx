@@ -5,7 +5,7 @@ import PublicHeader from '../components/PublicHeader';
 import PublicFooter from '../components/PublicFooter';
 import Navbar from '../components/Navbar';
 import { API } from '../config';
-import { GUIDE_COPY, GUIDE_LANGUAGES } from '../i18n/guideTranslations';
+import { GUIDE_COPY, GUIDE_LANGUAGES, localGuideFallback } from '../i18n/guideTranslations';
 
 const WORKFLOW_ICONS = [SearchCheck, Wrench, Shield, BookOpen];
 
@@ -27,13 +27,7 @@ export default function GuidePage({ setPage, user, onLogout }) {
       const res = await axios.post(`${API}/guide/ask`, { question: q, language: lang });
       setAnswerObj(res.data);
     } catch {
-      setAnswerObj({
-        language: lang,
-        direction: langMeta.dir,
-        mode: 'offline-local',
-        reference: 'GuidePage · Local Fallback',
-        answer: `${copy.mobileSteps[0]} ${copy.mobileSteps[1]}`,
-      });
+      setAnswerObj(localGuideFallback(q, lang));
     } finally {
       setAsking(false);
     }

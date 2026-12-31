@@ -1,10 +1,18 @@
 import React, { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { resolveMediaUrl } from '../config';
 import { LogOut, Menu, X, LayoutDashboard, Users, BookOpen, Briefcase } from 'lucide-react';
 import BrandMark from './BrandMark';
 
 export default function Navbar({ user, onLogout, setPage }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const location = useLocation();
+  const path = location.pathname;
+
+  const isTab = (key) => {
+    if (key === 'dashboard') return path.startsWith('/dashboard');
+    return path.startsWith(`/${key}`);
+  };
 
   const roleKey = String(user?.role || 'requester').toLowerCase();
   const roleColors = {
@@ -34,30 +42,24 @@ export default function Navbar({ user, onLogout, setPage }) {
             </div>
 
             <div className="hidden md:flex items-center space-x-7 ml-8 flex-1">
-              <button
-                onClick={() => setPage('dashboard')}
-                className="text-xs font-medium text-[#111315] flex items-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <LayoutDashboard className="w-3.5 h-3.5" /> Workspace
-              </button>
-              <button
-                onClick={() => setPage('awareness')}
-                className="text-xs font-medium text-[#555B66] hover:text-[#111315] flex items-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <BookOpen className="w-3.5 h-3.5" /> Awareness
-              </button>
-              <button
-                onClick={() => setPage('experts')}
-                className="text-xs font-medium text-[#555B66] hover:text-[#111315] flex items-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <Users className="w-3.5 h-3.5" /> Team
-              </button>
-              <button
-                onClick={() => setPage('guide')}
-                className="text-xs font-medium text-[#555B66] hover:text-[#111315] flex items-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <Briefcase className="w-3.5 h-3.5" /> Workflows
-              </button>
+              {[
+                { key: 'dashboard', label: 'Workspace', Icon: LayoutDashboard },
+                { key: 'awareness', label: 'Awareness', Icon: BookOpen },
+                { key: 'experts', label: 'Team', Icon: Users },
+                { key: 'guide', label: 'Guide & AI', Icon: Briefcase },
+              ].map(({ key, label, Icon }) => (
+                <button
+                  key={key}
+                  onClick={() => setPage(key)}
+                  className={`text-xs flex items-center gap-1.5 transition-colors cursor-pointer py-1 ${
+                    isTab(key)
+                      ? 'font-semibold text-[#111315] border-b border-[#111315]'
+                      : 'font-medium text-[#555B66] hover:text-[#111315]'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" /> {label}
+                </button>
+              ))}
             </div>
 
             <div className="flex items-center space-x-2.5 sm:space-x-3">
@@ -119,22 +121,23 @@ export default function Navbar({ user, onLogout, setPage }) {
       </nav>
 
       <div className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#DCDCD4] px-2 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] flex items-center justify-around">
-        <button onClick={() => setPage('dashboard')} className="flex flex-col items-center gap-0.5 text-[10px] font-medium text-[#111315] py-1 px-3">
-          <LayoutDashboard className="w-4 h-4" />
-          <span>Workspace</span>
-        </button>
-        <button onClick={() => setPage('awareness')} className="flex flex-col items-center gap-0.5 text-[10px] font-medium text-[#555B66] py-1 px-3">
-          <BookOpen className="w-4 h-4" />
-          <span>Awareness</span>
-        </button>
-        <button onClick={() => setPage('experts')} className="flex flex-col items-center gap-0.5 text-[10px] font-medium text-[#555B66] py-1 px-3">
-          <Users className="w-4 h-4" />
-          <span>Team</span>
-        </button>
-        <button onClick={() => setPage('guide')} className="flex flex-col items-center gap-0.5 text-[10px] font-medium text-[#555B66] py-1 px-3">
-          <Briefcase className="w-4 h-4" />
-          <span>Workflows</span>
-        </button>
+        {[
+          { key: 'dashboard', label: 'Workspace', Icon: LayoutDashboard },
+          { key: 'awareness', label: 'Awareness', Icon: BookOpen },
+          { key: 'experts', label: 'Team', Icon: Users },
+          { key: 'guide', label: 'Guide', Icon: Briefcase },
+        ].map(({ key, label, Icon }) => (
+          <button
+            key={key}
+            onClick={() => setPage(key)}
+            className={`flex flex-col items-center gap-0.5 text-[10px] py-1 px-3 ${
+              isTab(key) ? 'font-semibold text-[#111315]' : 'font-medium text-[#555B66]'
+            }`}
+          >
+            <Icon className="w-4 h-4" />
+            <span>{label}</span>
+          </button>
+        ))}
       </div>
     </>
   );
