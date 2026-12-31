@@ -2,7 +2,8 @@
 
 ## 1. System Overview & Academic / Demo Scope
 BreachWyre is an academic Final Year Project (FYP) prototype for scoped cybersecurity assessment and incident triage coordination consisting of:
-- **Frontend:** React + Vite + Tailwind CSS (`breachwyre-frontend/`)
+- **Web Frontend:** React + Vite + Tailwind CSS (`breachwyre-frontend/`)
+- **Native Android App:** Flutter + Material UI (`breachwyre-mobile/`) featuring animated readiness gauges, Hero transitions, SHA-256 verification dialogs, War Room WebSocket sync, CISA KEV offline cache state, and a 5-language AI Guide Bot
 - **Backend API & War Room:** Python FastAPI + SQLAlchemy (`breachwyre-backend/`), supporting PostgreSQL (`psycopg2`) in production and SQLite in local/test runs
 - **Evidence Object Store:** Isolated server-side directory (`EVIDENCE_STORAGE_DIR`) separated from SQL metadata and unauthenticated static mounts
 - **Threat Intelligence:** Hardened US CISA Known Exploited Vulnerabilities (KEV) ingestion worker with DB persistence and an explicit **Offline / Fallback Cache** UI state

@@ -24,12 +24,20 @@ Breachwyre/
 │       ├── services/              # Scope guardrails, audit hash chain, redaction, object storage, triage, CISA KEV
 │       └── routers/               # auth, scopes, cases, team, awareness, chat (WebSocket + REST), public
 └── breachwyre-frontend/           # React + Vite + Tailwind CSS v4 (Web + PWA/Capacitor Ready)
-    ├── capacitor.config.json      # Capacitor config for Android/iOS builds
-    ├── public/manifest.json       # PWA installable web manifest
-    └── src/
-        ├── components/            # Navbar, ChatInterface (WS backfill), EvidenceViewer (SHA-256 verify)
-        ├── utils/                 # CISA KEV fallback cache helper
-        └── pages/                 # Landing, AwarenessPage, Requester/Responder/Admin-Auditor Dashboards
+│   ├── capacitor.config.json      # Capacitor config for Android/iOS builds
+│   ├── public/manifest.json       # PWA installable web manifest
+│   └── src/
+│       ├── components/            # Navbar, ChatInterface (WS backfill), EvidenceViewer (SHA-256 verify)
+│       ├── utils/                 # CISA KEV fallback cache helper
+│       └── pages/                 # Landing, AwarenessPage, Requester/Responder/Admin-Auditor Dashboards
+└── breachwyre-mobile/             # Native Flutter Android Mobile App
+    ├── lib/
+    │   ├── main.dart              # App bootstrap & session state switcher
+    │   ├── theme/                 # High-contrast cyber slate/cyan/indigo tokens
+    │   ├── services/              # REST + WebSocket client, CISA KEV & multilingual Guide fallback
+    │   ├── widgets/               # WireJoinMark, SecurityPostureGauge, AnimatedStagePipeline, SystemStateCard
+    │   └── screens/               # AuthScreen, HomeShell, CaseDetailScreen
+    └── test/                      # Widget & offline fallback unit tests
 ```
 
 ---
@@ -85,3 +93,12 @@ npm run lint
 npm run build
 ```
 The web app runs at `http://localhost:5173`.
+
+### 4. Run & Build the Native Flutter Android App
+```powershell
+cd breachwyre-mobile
+flutter pub get
+flutter analyze
+flutter test
+flutter build apk --debug
+```
