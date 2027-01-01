@@ -31,11 +31,11 @@ class ThreatFeedResult {
 }
 
 class ApiClient extends ChangeNotifier {
-  static const String defaultApiBase = 'http://10.0.2.2:3000/api';
+  static const String defaultApiBase = 'https://breachwyre-api.onrender.com/api';
   static const List<String> presetUrls = [
+    'https://breachwyre-api.onrender.com/api',
     'http://10.0.2.2:3000/api',
     'http://127.0.0.1:3000/api',
-    'https://breachwyre-api.onrender.com/api',
   ];
 
   static const _prefBaseUrl = 'bw_api_base_url';
@@ -181,21 +181,21 @@ class ApiClient extends ChangeNotifier {
   Future<dynamic> _get(String path, {Map<String, String>? query}) async {
     final res = await _http
         .get(_uri(path, query), headers: _headers())
-        .timeout(const Duration(seconds: 10));
+        .timeout(const Duration(seconds: 45));
     return _decodeResponse(res);
   }
 
   Future<dynamic> _post(String path, Map<String, dynamic> body) async {
     final res = await _http
         .post(_uri(path), headers: _headers(), body: jsonEncode(body))
-        .timeout(const Duration(seconds: 12));
+        .timeout(const Duration(seconds: 45));
     return _decodeResponse(res);
   }
 
   Future<dynamic> _patch(String path, Map<String, dynamic> body) async {
     final res = await _http
         .patch(_uri(path), headers: _headers(), body: jsonEncode(body))
-        .timeout(const Duration(seconds: 12));
+        .timeout(const Duration(seconds: 45));
     return _decodeResponse(res);
   }
 
@@ -431,7 +431,7 @@ class ApiClient extends ChangeNotifier {
       final res = await _http
           .get(_uri('/threat-intel', {'limit': limit.toString()}),
               headers: _headers())
-          .timeout(const Duration(seconds: 8));
+          .timeout(const Duration(seconds: 30));
       final list = _decodeResponse(res) as List;
       final statusHeader =
           res.headers['x-threat-feed-status']?.toLowerCase() ?? 'live';
