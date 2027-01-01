@@ -52,6 +52,7 @@ def create_scope_attestation(
         raise HTTPException(status_code=400, detail="Scope attestation expiration timestamp must be in the future.")
 
     clean_domains, clean_ips = validate_allowlists(req.allowed_domains, req.allowed_ips)
+    is_admin_creator = normalize_role(user.role) == "admin"
 
     scope = ScopeAttestation(
         owner_user_id=user.id,
@@ -61,7 +62,9 @@ def create_scope_attestation(
         ownership_proof_note=req.ownership_proof_note.strip(),
         attested_by_requester=True,
         expires_at=expires_naive,
-        operator_approved=False,
+        operator_approved=is_admin_creator,
+        approved_by_id=user.id if is_admin_creator else None,
+        approved_at=utc_now() if is_admin_creator else None,
         revoked=False,
     )
     db.add(scope)
@@ -69,12 +72,17 @@ def create_scope_attestation(
 
     record_audit_event(
         db,
-        action="scope.created",
+        action="scope.created_and_approved" if is_admin_creator else "scope.created",
         resource_type="scope_attestation",
         resource_id=scope.id,
         actor=user,
         request=request,
-        details={"domains": clean_domains, "ips": clean_ips, "expires_at": expires_naive.isoformat()},
+        details={
+            "domains": clean_domains,
+            "ips": clean_ips,
+            "expires_at": expires_naive.isoformat(),
+            "auto_approved": is_admin_creator,
+        },
     )
     db.commit()
     db.refresh(scope)

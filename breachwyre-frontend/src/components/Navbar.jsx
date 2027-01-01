@@ -15,6 +15,18 @@ export default function Navbar({ user, onLogout, setPage }) {
   };
 
   const roleKey = String(user?.role || 'requester').toLowerCase();
+  const isAdminOrAuditor = roleKey === 'admin' || roleKey === 'team lead' || roleKey === 'auditor';
+  const navItems = isAdminOrAuditor
+    ? [
+        { key: 'dashboard', label: 'Operations Control', Icon: LayoutDashboard },
+        { key: 'experts', label: 'Team Roster', Icon: Users },
+      ]
+    : [
+        { key: 'dashboard', label: 'Workspace', Icon: LayoutDashboard },
+        { key: 'awareness', label: 'Awareness', Icon: BookOpen },
+        { key: 'experts', label: 'Team', Icon: Users },
+        { key: 'guide', label: 'Guide & AI', Icon: Briefcase },
+      ];
   const roleColors = {
     requester: 'bg-[#F6F6F4] text-[#111315] border-[#DCDCD4]',
     client: 'bg-[#F6F6F4] text-[#111315] border-[#DCDCD4]',
@@ -42,12 +54,7 @@ export default function Navbar({ user, onLogout, setPage }) {
             </div>
 
             <div className="hidden md:flex items-center space-x-7 ml-8 flex-1">
-              {[
-                { key: 'dashboard', label: 'Workspace', Icon: LayoutDashboard },
-                { key: 'awareness', label: 'Awareness', Icon: BookOpen },
-                { key: 'experts', label: 'Team', Icon: Users },
-                { key: 'guide', label: 'Guide & AI', Icon: Briefcase },
-              ].map(({ key, label, Icon }) => (
+              {navItems.map(({ key, label, Icon }) => (
                 <button
                   key={key}
                   onClick={() => setPage(key)}
@@ -101,18 +108,15 @@ export default function Navbar({ user, onLogout, setPage }) {
 
         {isMobileMenuOpen && (
           <div className="md:hidden bg-white border-b border-[#DCDCD4] px-4 py-3 space-y-1">
-            <button onClick={() => { setPage('dashboard'); setIsMobileMenuOpen(false); }} className="w-full text-left px-3 py-2 rounded-sm text-xs font-medium text-[#111315] hover:bg-[#F6F6F4] flex items-center gap-2">
-              <LayoutDashboard className="w-3.5 h-3.5" /> Workspace
-            </button>
-            <button onClick={() => { setPage('awareness'); setIsMobileMenuOpen(false); }} className="w-full text-left px-3 py-2 rounded-sm text-xs font-medium text-[#555B66] hover:bg-[#F6F6F4] flex items-center gap-2">
-              <BookOpen className="w-3.5 h-3.5" /> Awareness Hub
-            </button>
-            <button onClick={() => { setPage('experts'); setIsMobileMenuOpen(false); }} className="w-full text-left px-3 py-2 rounded-sm text-xs font-medium text-[#555B66] hover:bg-[#F6F6F4] flex items-center gap-2">
-              <Users className="w-3.5 h-3.5" /> Team
-            </button>
-            <button onClick={() => { setPage('guide'); setIsMobileMenuOpen(false); }} className="w-full text-left px-3 py-2 rounded-sm text-xs font-medium text-[#555B66] hover:bg-[#F6F6F4] flex items-center gap-2">
-              <Briefcase className="w-3.5 h-3.5" /> Workflows
-            </button>
+            {navItems.map(({ key, label, Icon }) => (
+              <button
+                key={key}
+                onClick={() => { setPage(key); setIsMobileMenuOpen(false); }}
+                className="w-full text-left px-3 py-2 rounded-sm text-xs font-medium text-[#111315] hover:bg-[#F6F6F4] flex items-center gap-2"
+              >
+                <Icon className="w-3.5 h-3.5" /> {label}
+              </button>
+            ))}
             <button onClick={onLogout} className="w-full text-left px-3 py-2 rounded-sm text-xs font-medium text-[#B91C1C] hover:bg-[#FEF2F2] flex items-center gap-2">
               <LogOut className="w-3.5 h-3.5" /> Sign out
             </button>
@@ -121,12 +125,7 @@ export default function Navbar({ user, onLogout, setPage }) {
       </nav>
 
       <div className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#DCDCD4] px-2 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] flex items-center justify-around">
-        {[
-          { key: 'dashboard', label: 'Workspace', Icon: LayoutDashboard },
-          { key: 'awareness', label: 'Awareness', Icon: BookOpen },
-          { key: 'experts', label: 'Team', Icon: Users },
-          { key: 'guide', label: 'Guide', Icon: Briefcase },
-        ].map(({ key, label, Icon }) => (
+        {navItems.map(({ key, label, Icon }) => (
           <button
             key={key}
             onClick={() => setPage(key)}

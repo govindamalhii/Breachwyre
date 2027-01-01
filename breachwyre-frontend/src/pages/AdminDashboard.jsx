@@ -1,10 +1,18 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
-import { RefreshCw, Plus, Edit2, Trash2, X } from 'lucide-react';
+import { RefreshCw, Plus, Edit2, Trash2, X, ShieldCheck, AlertTriangle, Search, PlusCircle } from 'lucide-react';
 import { API, resolveMediaUrl } from '../config';
 import SeverityBadge from '../components/SeverityBadge';
 import StateNotice from '../components/StateNotice';
+
+const ADMIN_STAGES = ['Submitted', 'Triaged', 'In Progress', 'Verification', 'Resolved'];
+const ADMIN_SERVICE_TYPES = [
+  'Incident Triage',
+  'Web & App Pentest',
+  'Security Audit & Hardening',
+  'Team Awareness Workshop',
+];
 
 export default function AdminDashboard({ readOnlyAuditor = false }) {
   const [stats, setStats] = useState(null);
@@ -14,8 +22,18 @@ export default function AdminDashboard({ readOnlyAuditor = false }) {
   const [scopes, setScopes] = useState([]);
   const [teamMembers, setTeamMembers] = useState([]);
   const [activeView, setActiveView] = useState('cases');
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [accessError, setAccessError] = useState('');
+
+  const [showCaseModal, setShowCaseModal] = useState(false);
+  const [creatingCase, setCreatingCase] = useState(false);
+  const [caseForm, setCaseForm] = useState({
+    title: '',
+    target_scope: '',
+    service_type: 'Incident Triage',
+    description: '',
+  });
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingMember, setEditingMember] = useState(null);
@@ -65,6 +83,77 @@ export default function AdminDashboard({ readOnlyAuditor = false }) {
   }, [fetchAll]);
 
   const pendingApprovals = teamMembers.filter((m) => !m.is_approved);
+  const pendingScopes = scopes.filter((sc) => !sc.operator_approved && !sc.revoked && !sc.is_expired);
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredCases = normalizedQuery
+    ? cases.filter((c) =>
+        `${c.id} ${c.title} ${c.target_scope || ''} ${c.status} ${c.client?.name || ''}`
+          .toLowerCase()
+          .includes(normalizedQuery)
+      )
+    : cases;
+
+  const updateCaseStage = async (caseId, status) => {
+    if (!status || readOnlyAuditor) return;
+    try {
+      await axios.patch(`${API}/cases/${caseId}/stage`, { status });
+      toast.success(`Case #${caseId} moved to ${status}.`);
+      fetchAll();
+    } catch (e) {
+      toast.error(e.response?.data?.detail || 'Failed to update case stage.');
+    }
+  };
+
+  const revokeScope = async (scopeId) => {
+    if (readOnlyAuditor) return;
+    try {
+      await axios.post(`${API}/scopes/${scopeId}/revoke`);
+      toast.success(`Scope #${scopeId} revoked.`);
+      fetchAll();
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Failed to revoke scope.');
+    }
+  };
+
+  const handleAdminCreateCase = async (e) => {
+    e.preventDefault();
+    if (readOnlyAuditor) return;
+    const target = caseForm.target_scope.trim();
+    if (!target || caseForm.description.trim().length < 5) {
+      toast.error('Enter a valid target domain/IP and at least 5 characters description.');
+      return;
+    }
+    setCreatingCase(true);
+    try {
+      // Reuse existing approved matching scope or auto-create & auto-approve as Admin
+      const expiresAt = new Date(Date.now() + 30 * 86400 * 1000).toISOString();
+      const scopeRes = await axios.post(`${API}/scopes`, {
+        target_identifier: target,
+        allowed_domains: /^\d+\.\d+\.\d+\.\d+/.test(target) ? [] : [target],
+        allowed_ips: /^\d+\.\d+\.\d+\.\d+/.test(target) ? [target] : [],
+        ownership_proof_note: 'Direct administrator operational attestation',
+        attested_by_requester: true,
+        expires_at: expiresAt,
+      });
+      const scopeId = scopeRes.data.id;
+      await axios.post(`${API}/cases`, {
+        title: caseForm.title.trim() || `${caseForm.service_type}: ${target}`,
+        description: caseForm.description.trim(),
+        service_type: caseForm.service_type,
+        target_scope: target,
+        scope_attestation_id: scopeId,
+      });
+      toast.success('Admin scope auto-approved and case opened.');
+      setShowCaseModal(false);
+      setCaseForm({ title: '', target_scope: '', service_type: 'Incident Triage', description: '' });
+      fetchAll();
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Failed to create case.');
+    } finally {
+      setCreatingCase(false);
+    }
+  };
 
   const assignCase = async (caseId, specialistId) => {
     if (!specialistId || readOnlyAuditor) return;
@@ -208,14 +297,55 @@ export default function AdminDashboard({ readOnlyAuditor = false }) {
               : 'Approve scope attestations, manage responder accounts, route cases, and inspect audit trails.'}
           </p>
         </div>
-        <button
-          onClick={fetchAll}
-          disabled={loading}
-          className="flex items-center gap-1.5 px-3.5 py-2 bg-[#111315] text-[#F6F6F4] rounded-sm text-xs font-medium hover:bg-[#272B30] disabled:opacity-50 w-fit cursor-pointer"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
-        </button>
+        <div className="flex items-center gap-2">
+          {!readOnlyAuditor && (
+            <button
+              onClick={() => setShowCaseModal(true)}
+              className="flex items-center gap-1.5 px-3.5 py-2 bg-[#111315] text-[#F6F6F4] rounded-sm text-xs font-medium hover:bg-[#272B30] cursor-pointer"
+            >
+              <PlusCircle className="w-3.5 h-3.5" /> Open Case
+            </button>
+          )}
+          <button
+            onClick={fetchAll}
+            disabled={loading}
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-white border border-[#DCDCD4] text-[#111315] rounded-sm text-xs font-medium hover:border-[#111315] disabled:opacity-50 w-fit cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
+          </button>
+        </div>
       </div>
+
+      {!readOnlyAuditor && (pendingScopes.length > 0 || pendingApprovals.length > 0) && (
+        <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-sm p-4 space-y-2.5">
+          <div className="flex items-center gap-2 text-xs font-mono font-semibold text-[#B45309]">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>
+              ACTION NEEDED · {pendingScopes.length} PENDING SCOPE(S) · {pendingApprovals.length} PENDING RESPONDER(S)
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {pendingScopes.map((sc) => (
+              <button
+                key={`ps-${sc.id}`}
+                onClick={() => approveScope(sc.id)}
+                className="px-3 py-1.5 bg-[#111315] hover:bg-[#272B30] text-[#F6F6F4] rounded-xs text-[11px] font-mono inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" /> Approve Scope #{sc.id} ({sc.target_identifier})
+              </button>
+            ))}
+            {pendingApprovals.map((m) => (
+              <button
+                key={`pm-${m.id}`}
+                onClick={() => approveMember(m.id)}
+                className="px-3 py-1.5 bg-white border border-[#111315] text-[#111315] hover:bg-[#F6F6F4] rounded-xs text-[11px] font-mono inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                Approve Responder: {m.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {readOnlyAuditor && (
         <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-sm px-4 py-2.5 text-xs text-[#B45309] font-mono">
@@ -265,20 +395,29 @@ export default function AdminDashboard({ readOnlyAuditor = false }) {
 
       {activeView === 'cases' && (
         <div className="bg-white rounded-sm border border-[#DCDCD4] overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-[#DCDCD4] bg-[#F6F6F4] flex items-center justify-between">
+          <div className="px-5 py-3.5 border-b border-[#DCDCD4] bg-[#F6F6F4] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <h2 className="font-mono text-xs font-semibold uppercase tracking-wider text-[#111315]">
-              Requests &amp; Assignments
+              Requests &amp; Assignments ({filteredCases.length})
             </h2>
-            <span className="font-mono text-[11px] text-[#747A86]">{cases.length} TOTAL</span>
+            <div className="relative w-full sm:w-64">
+              <Search className="w-3.5 h-3.5 text-[#747A86] absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Filter cases, target, client..."
+                className="w-full pl-8 pr-2.5 py-1 bg-white border border-[#DCDCD4] rounded-sm text-xs outline-none focus:border-[#111315]"
+              />
+            </div>
           </div>
-          {cases.length === 0 ? (
+          {filteredCases.length === 0 ? (
             <div className="p-6">
-              <StateNotice variant="empty" code="CASES · 0" title="No cases submitted yet" />
+              <StateNotice variant="empty" code="CASES · 0" title="No matching cases" />
             </div>
           ) : (
             <div className="divide-y divide-[#EFEFE9]">
-              {cases.map((c) => (
-                <div key={c.id} className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              {filteredCases.map((c) => (
+                <div key={c.id} className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div>
                     <div className="flex flex-wrap items-center gap-2 mb-1">
                       <span className="font-mono text-xs font-semibold text-[#111315]">#{c.id}</span>
@@ -292,12 +431,21 @@ export default function AdminDashboard({ readOnlyAuditor = false }) {
                     </div>
                     <p className="text-sm font-semibold text-[#111315]">{c.title}</p>
                     <p className="font-mono text-[11px] text-[#555B66] mt-1">
-                      Requester: {c.client?.name || 'Requester'} &bull; {new Date(c.createdAt).toLocaleString()}
+                      Target: {c.target_scope || '-'} &bull; Requester: {c.client?.name || 'Requester'} &bull; {new Date(c.createdAt).toLocaleString()}
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <label className="font-mono text-[11px] text-[#747A86]">ASSIGNED:</label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      disabled={readOnlyAuditor}
+                      value={c.status}
+                      onChange={(e) => updateCaseStage(c.id, e.target.value)}
+                      className="font-mono text-xs px-2.5 py-1.5 border border-[#DCDCD4] rounded-sm bg-[#F6F6F4] text-[#111315] disabled:opacity-60"
+                    >
+                      {ADMIN_STAGES.map((st) => (
+                        <option key={st} value={st}>{st}</option>
+                      ))}
+                    </select>
                     <select
                       disabled={readOnlyAuditor}
                       value={c.specialist?.id || ''}
@@ -361,13 +509,23 @@ export default function AdminDashboard({ readOnlyAuditor = false }) {
                       EXP: {new Date(sc.expires_at).toLocaleString()} · PROOF: {sc.ownership_proof_note}
                     </p>
                   </div>
-                  {!readOnlyAuditor && !sc.operator_approved && !sc.revoked && (
-                    <button
-                      onClick={() => approveScope(sc.id)}
-                      className="px-4 py-2 bg-[#111315] hover:bg-[#272B30] text-[#F6F6F4] text-xs font-medium rounded-sm cursor-pointer shrink-0"
-                    >
-                      Approve Scope
-                    </button>
+                  {!readOnlyAuditor && !sc.revoked && (
+                    <div className="flex items-center gap-2 shrink-0">
+                      {!sc.operator_approved && (
+                        <button
+                          onClick={() => approveScope(sc.id)}
+                          className="px-4 py-2 bg-[#111315] hover:bg-[#272B30] text-[#F6F6F4] text-xs font-medium rounded-sm cursor-pointer"
+                        >
+                          Approve Scope
+                        </button>
+                      )}
+                      <button
+                        onClick={() => revokeScope(sc.id)}
+                        className="px-3.5 py-2 bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA] text-xs font-medium rounded-sm cursor-pointer"
+                      >
+                        Revoke
+                      </button>
+                    </div>
                   )}
                 </div>
               ))}
@@ -541,6 +699,91 @@ export default function AdminDashboard({ readOnlyAuditor = false }) {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {showCaseModal && !readOnlyAuditor && (
+        <div
+          className="fixed inset-0 bg-[#111315]/50 z-50 flex items-center justify-center p-4"
+          onClick={() => setShowCaseModal(false)}
+        >
+          <div
+            className="bg-white border border-[#111315] rounded-sm p-6 max-w-md w-full max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4 border-b border-[#DCDCD4] pb-3">
+              <h3 className="text-base font-semibold text-[#111315]">Open Scoped Case (Admin)</h3>
+              <button onClick={() => setShowCaseModal(false)} className="text-[#555B66] hover:text-[#111315] cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleAdminCreateCase} className="space-y-3.5">
+              <div>
+                <label className="block font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-1">
+                  Target Domain or Public IP
+                </label>
+                <input
+                  required
+                  type="text"
+                  value={caseForm.target_scope}
+                  onChange={(e) => setCaseForm({ ...caseForm, target_scope: e.target.value })}
+                  placeholder="staging.example.org"
+                  className="w-full bg-[#F6F6F4] border border-[#DCDCD4] rounded-sm px-3 py-2 text-sm font-mono"
+                />
+              </div>
+              <div>
+                <label className="block font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-1">
+                  Case Title
+                </label>
+                <input
+                  type="text"
+                  value={caseForm.title}
+                  onChange={(e) => setCaseForm({ ...caseForm, title: e.target.value })}
+                  placeholder="Incident investigation / assessment"
+                  className="w-full bg-[#F6F6F4] border border-[#DCDCD4] rounded-sm px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-1">
+                  Workflow Type
+                </label>
+                <select
+                  value={caseForm.service_type}
+                  onChange={(e) => setCaseForm({ ...caseForm, service_type: e.target.value })}
+                  className="w-full bg-[#F6F6F4] border border-[#DCDCD4] rounded-sm px-3 py-2 text-sm"
+                >
+                  {ADMIN_SERVICE_TYPES.map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block font-mono text-[11px] uppercase tracking-wider text-[#555B66] mb-1">
+                  Incident / Objective Summary
+                </label>
+                <textarea
+                  required
+                  minLength={5}
+                  value={caseForm.description}
+                  onChange={(e) => setCaseForm({ ...caseForm, description: e.target.value })}
+                  placeholder="Describe the incident or security scope..."
+                  className="w-full bg-[#F6F6F4] border border-[#DCDCD4] rounded-sm p-3 text-sm h-24"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#EFEFE9]">
+                <button type="button" onClick={() => setShowCaseModal(false)} className="px-4 py-2 text-xs text-[#555B66] cursor-pointer">
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creatingCase}
+                  className="px-4 py-2 bg-[#111315] text-[#F6F6F4] text-xs font-medium rounded-sm cursor-pointer disabled:opacity-60"
+                >
+                  {creatingCase ? 'Opening...' : 'Approve Scope & Open Case'}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 

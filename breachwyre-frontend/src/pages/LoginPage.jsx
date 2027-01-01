@@ -14,7 +14,11 @@ export default function LoginPage({ setAuthToken, setCurrentUser, setPage }) {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await axios.post(`${API}/auth/login`, { email, password });
+      const res = await axios.post(
+        `${API}/auth/login`,
+        { email: email.trim().toLowerCase(), password },
+        { timeout: 45000 }
+      );
       const { token, user } = res.data;
 
       axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
@@ -25,7 +29,11 @@ export default function LoginPage({ setAuthToken, setCurrentUser, setPage }) {
       toast.success(`Signed in as ${user.name}.`);
       setPage('dashboard');
     } catch (err) {
-      toast.error(err.response?.data?.detail || 'Invalid email or password.');
+      if (!err.response) {
+        toast.error('Backend server unreachable or waking up. Please try again in a few seconds.');
+      } else {
+        toast.error(err.response?.data?.detail || err.response?.data?.error?.message || 'Invalid email or password.');
+      }
     } finally {
       setLoading(false);
     }

@@ -170,6 +170,48 @@ void main() {
     );
   });
 
+  testWidgets('admin signs into 3-tab Control/Team/Audit console without AI Guide',
+      (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({
+      'bw_jwt_token': 'admin_jwt_token',
+      'bw_user_json': jsonEncode({
+        'id': 1,
+        'name': 'Govinda Admin',
+        'email': 'admin@breachwyre.com',
+        'role': 'admin',
+      }),
+    });
+
+    final api = ApiClient(
+      httpClient: MockClient((req) async {
+        if (req.url.path.endsWith('/auth/me')) {
+          return http.Response(
+            jsonEncode({
+              'id': 1,
+              'name': 'Govinda Admin',
+              'email': 'admin@breachwyre.com',
+              'role': 'admin',
+            }),
+            200,
+          );
+        }
+        return http.Response('[]', 200);
+      }),
+    );
+    await api.init();
+
+    await tester.pumpWidget(BreachWyreApp(apiClient: api));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.text('Operations Control Center'), findsOneWidget);
+    expect(find.text('Control'), findsOneWidget);
+    expect(find.text('Team'), findsOneWidget);
+    expect(find.text('Audit'), findsOneWidget);
+    expect(find.text('AI Guide'), findsNothing);
+    expect(find.text('Intel & Lab'), findsNothing);
+  });
+
   testWidgets('renders animated pipeline and gauge widgets cleanly',
       (WidgetTester tester) async {
     await tester.pumpWidget(

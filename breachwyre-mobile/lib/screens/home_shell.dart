@@ -22,6 +22,7 @@ class _HomeShellState extends State<HomeShell> {
   String? _workspaceError;
   List<Map<String, dynamic>> _scopes = [];
   List<Map<String, dynamic>> _cases = [];
+  List<Map<String, dynamic>> _teamRoster = [];
   List<Map<String, dynamic>> _pendingTeam = [];
 
   // Threat Intel & Awareness state
@@ -58,8 +59,10 @@ class _HomeShellState extends State<HomeShell> {
     super.initState();
     _urlCtrl = TextEditingController(text: widget.api.baseUrl);
     _refreshWorkspace();
-    _refreshIntelAndAwareness();
-    _loadGuideMeta();
+    if (!widget.api.isAdmin && !widget.api.isAuditor) {
+      _refreshIntelAndAwareness();
+      _loadGuideMeta();
+    }
   }
 
   @override
@@ -79,13 +82,17 @@ class _HomeShellState extends State<HomeShell> {
       final results = await Future.wait([
         widget.api.getScopes(),
         widget.api.getCasesForRole(),
-        if (widget.api.isAdmin) widget.api.getAdminTeam() else Future.value(<Map<String, dynamic>>[]),
+        if (widget.api.isAdmin || widget.api.isAuditor)
+          widget.api.getAdminTeam()
+        else
+          Future.value(<Map<String, dynamic>>[]),
       ]);
       if (!mounted) return;
       setState(() {
         _scopes = results[0];
         _cases = results[1];
-        _pendingTeam = results[2]
+        _teamRoster = results[2];
+        _pendingTeam = _teamRoster
             .where((u) => u['is_approved'] == false || u['approved'] == false)
             .toList();
         _loadingWorkspace = false;
@@ -228,9 +235,14 @@ class _HomeShellState extends State<HomeShell> {
     final targetCtrl = TextEditingController();
     final domainsCtrl = TextEditingController();
     final ipsCtrl = TextEditingController();
-    final proofCtrl = TextEditingController();
-    var attested = false;
+    final proofCtrl = TextEditingController(
+      text: widget.api.isAdmin
+          ? 'Administrator authorized security assessment scope'
+          : '',
+    );
+    var attested = widget.api.isAdmin;
     var saving = false;
+    String? modalError;
 
     showModalBottomSheet<void>(
       context: context,
@@ -299,16 +311,35 @@ class _HomeShellState extends State<HomeShell> {
                   ),
                   onChanged: (v) => setModalState(() => attested = v ?? false),
                 ),
+                if (modalError != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    modalError!,
+                    style:
+                        const TextStyle(color: BwColors.crimson, fontSize: 12),
+                  ),
+                ],
                 const SizedBox(height: 10),
                 FilledButton(
                   onPressed: (!attested || saving)
                       ? null
                       : () async {
-                          if (targetCtrl.text.trim().isEmpty ||
-                              proofCtrl.text.trim().isEmpty) {
+                          final rawTarget = targetCtrl.text.trim();
+                          final proofText = proofCtrl.text.trim();
+                          if (rawTarget.length < 3) {
+                            setModalState(() => modalError =
+                                'Enter a valid target domain or IP.');
                             return;
                           }
-                          setModalState(() => saving = true);
+                          if (proofText.length < 8) {
+                            setModalState(() => modalError =
+                                'Authorization note must be at least 8 characters.');
+                            return;
+                          }
+                          setModalState(() {
+                            saving = true;
+                            modalError = null;
+                          });
                           try {
                             final domains = domainsCtrl.text
                                 .split(',')
@@ -320,24 +351,28 @@ class _HomeShellState extends State<HomeShell> {
                                 .map((e) => e.trim())
                                 .where((e) => e.isNotEmpty)
                                 .toList();
+                            final isIp = RegExp(r'^\d{1,3}(\.\d{1,3}){3}(/\d+)?$')
+                                .hasMatch(rawTarget);
+                            final finalDomains = domains.isEmpty && !isIp
+                                ? [rawTarget]
+                                : domains;
+                            final finalIps =
+                                ips.isEmpty && isIp ? [rawTarget] : ips;
                             await widget.api.createScope(
-                              targetIdentifier: targetCtrl.text,
-                              allowedDomains: domains.isEmpty
-                                  ? [targetCtrl.text.trim()]
-                                  : domains,
-                              allowedIps: ips,
-                              ownershipProofNote: proofCtrl.text,
+                              targetIdentifier: rawTarget,
+                              allowedDomains: finalDomains,
+                              allowedIps: finalIps,
+                              ownershipProofNote: proofText,
                               expiresAt:
                                   DateTime.now().add(const Duration(days: 14)),
                             );
                             if (ctx.mounted) Navigator.pop(ctx);
                             await _refreshWorkspace();
                           } on ApiException catch (e) {
-                            setModalState(() => saving = false);
-                            if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(e.message)));
-                            }
+                            setModalState(() {
+                              saving = false;
+                              modalError = e.message;
+                            });
                           }
                         },
                   child: const Text('Submit Scope Attestation'),
@@ -358,23 +393,84 @@ class _HomeShellState extends State<HomeShell> {
             s['is_expired'] != true)
         .toList();
 
-    if (approvedScopes.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-              'You need an admin-approved, active Scope Attestation before opening a case.'),
+    final pendingScopes = _scopes
+        .where((s) =>
+            s['operator_approved'] != true &&
+            s['revoked'] != true &&
+            s['is_expired'] != true)
+        .toList();
+
+    // Non-admin requester without an approved scope gets a clear interactive guide instead of a dead-end toast.
+    if (!widget.api.isAdmin && approvedScopes.isEmpty) {
+      showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: BwColors.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        builder: (ctx) => Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                pendingScopes.isNotEmpty
+                    ? 'Scope Awaiting Admin Approval'
+                    : 'Target Ownership Required First',
+                style:
+                    const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                pendingScopes.isNotEmpty
+                    ? 'You have ${pendingScopes.length} pending scope attestation(s) (#${pendingScopes.first['id']} • ${pendingScopes.first['target_identifier']}). Once an administrator approves it, you can open cases targeting that scope.'
+                    : 'Before opening a security case, submit a Scope Attestation naming the authorized domain or public IP you own.',
+                style: const TextStyle(
+                    fontSize: 13, color: BwColors.inkMuted, height: 1.4),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        _openNewScopeSheet();
+                      },
+                      child: const Text('Submit New Scope'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () async {
+                        Navigator.pop(ctx);
+                        await _refreshWorkspace();
+                      },
+                      child: const Text('Refresh Status'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       );
       return;
     }
 
-    int selectedScopeId = (approvedScopes.first['id'] as num).toInt();
+    int selectedScopeId = approvedScopes.isNotEmpty
+        ? (approvedScopes.first['id'] as num).toInt()
+        : 0; // 0 = Admin 1-step direct target creation
+    final directTargetCtrl = TextEditingController();
     final titleCtrl = TextEditingController();
     final descCtrl = TextEditingController();
     final evidenceNameCtrl = TextEditingController();
     final evidenceBodyCtrl = TextEditingController();
     var serviceType = 'Incident Triage';
     var saving = false;
+    String? modalError;
 
     showModalBottomSheet<void>(
       context: context,
@@ -392,28 +488,64 @@ class _HomeShellState extends State<HomeShell> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text('Open Scoped Case',
-                    style:
-                        TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                Text(
+                    widget.api.isAdmin
+                        ? 'Open Scoped Case (Admin)'
+                        : 'Open Scoped Case',
+                    style: const TextStyle(
+                        fontSize: 17, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<int>(
-                  initialValue: selectedScopeId,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                      labelText: 'Approved Scope Attestation'),
-                  items: approvedScopes
-                      .map((s) => DropdownMenuItem<int>(
+                if (widget.api.isAdmin) ...[
+                  DropdownButtonFormField<int>(
+                    initialValue: selectedScopeId,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Target Scope'),
+                    items: [
+                      const DropdownMenuItem<int>(
+                        value: 0,
+                        child: Text('+ New Direct Target (Auto-Approved)'),
+                      ),
+                      ...approvedScopes.map((s) => DropdownMenuItem<int>(
                             value: (s['id'] as num).toInt(),
                             child: Text(
                               '#${s['id']} • ${s['target_identifier']}',
                               overflow: TextOverflow.ellipsis,
                             ),
-                          ))
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setModalState(() => selectedScopeId = v);
-                  },
-                ),
+                          )),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setModalState(() => selectedScopeId = v);
+                    },
+                  ),
+                  if (selectedScopeId == 0) ...[
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: directTargetCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Target Domain or Public IP',
+                        hintText: 'staging.example.org',
+                      ),
+                    ),
+                  ],
+                ] else
+                  DropdownButtonFormField<int>(
+                    initialValue: selectedScopeId,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                        labelText: 'Approved Scope Attestation'),
+                    items: approvedScopes
+                        .map((s) => DropdownMenuItem<int>(
+                              value: (s['id'] as num).toInt(),
+                              child: Text(
+                                '#${s['id']} • ${s['target_identifier']}',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ))
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setModalState(() => selectedScopeId = v);
+                    },
+                  ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
                   initialValue: serviceType,
@@ -441,7 +573,7 @@ class _HomeShellState extends State<HomeShell> {
                   controller: descCtrl,
                   maxLines: 3,
                   decoration: const InputDecoration(
-                      labelText: 'Incident Summary & Objectives'),
+                      labelText: 'Incident Summary & Objectives (min 5 chars)'),
                 ),
                 const SizedBox(height: 10),
                 TextField(
@@ -458,42 +590,86 @@ class _HomeShellState extends State<HomeShell> {
                     labelText: 'Optional Log Snippet (server hashes SHA-256)',
                   ),
                 ),
+                if (modalError != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    modalError!,
+                    style:
+                        const TextStyle(color: BwColors.crimson, fontSize: 12),
+                  ),
+                ],
                 const SizedBox(height: 14),
                 FilledButton(
                   onPressed: saving
                       ? null
                       : () async {
-                          if (descCtrl.text.trim().isEmpty) {
+                          if (descCtrl.text.trim().length < 5) {
+                            setModalState(() => modalError =
+                                'Please enter at least 5 characters in the summary.');
                             return;
                           }
-                          setModalState(() => saving = true);
-                          final scopeObj = approvedScopes.firstWhere(
-                            (s) => (s['id'] as num).toInt() == selectedScopeId,
-                          );
+                          if (selectedScopeId == 0 &&
+                              directTargetCtrl.text.trim().length < 3) {
+                            setModalState(() => modalError =
+                                'Enter a valid target domain or IP address.');
+                            return;
+                          }
+                          setModalState(() {
+                            saving = true;
+                            modalError = null;
+                          });
                           try {
+                            int scopeIdToUse = selectedScopeId;
+                            String targetScopeStr;
+                            if (scopeIdToUse == 0) {
+                              final rawTarget = directTargetCtrl.text.trim();
+                              final isIp = RegExp(r'^\d{1,3}(\.\d{1,3}){3}(/\d+)?$')
+                                  .hasMatch(rawTarget);
+                              final createdScope = await widget.api.createScope(
+                                targetIdentifier: rawTarget,
+                                allowedDomains: isIp ? const [] : [rawTarget],
+                                allowedIps: isIp ? [rawTarget] : const [],
+                                ownershipProofNote:
+                                    'Direct administrator operational attestation',
+                                expiresAt:
+                                    DateTime.now().add(const Duration(days: 30)),
+                              );
+                              scopeIdToUse = (createdScope['id'] as num).toInt();
+                              targetScopeStr = rawTarget;
+                            } else {
+                              final scopeObj = approvedScopes.firstWhere(
+                                (s) => (s['id'] as num).toInt() == scopeIdToUse,
+                              );
+                              targetScopeStr =
+                                  scopeObj['target_identifier'].toString();
+                            }
+
                             await widget.api.createCase(
-                              title: titleCtrl.text.isEmpty
-                                  ? 'Scoped Triage Case'
-                                  : titleCtrl.text,
+                              title: titleCtrl.text.trim().isEmpty
+                                  ? '$serviceType: $targetScopeStr'
+                                  : titleCtrl.text.trim(),
                               description: descCtrl.text,
                               serviceType: serviceType,
-                              targetScope:
-                                  scopeObj['target_identifier'].toString(),
-                              scopeAttestationId: selectedScopeId,
+                              targetScope: targetScopeStr,
+                              scopeAttestationId: scopeIdToUse,
                               fileName: evidenceNameCtrl.text,
                               evidenceContent: evidenceBodyCtrl.text,
                             );
                             if (ctx.mounted) Navigator.pop(ctx);
                             await _refreshWorkspace();
                           } on ApiException catch (e) {
-                            setModalState(() => saving = false);
-                            if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(e.message)));
-                            }
+                            setModalState(() {
+                              saving = false;
+                              modalError = e.message;
+                            });
+                          } catch (e) {
+                            setModalState(() {
+                              saving = false;
+                              modalError = e.toString();
+                            });
                           }
                         },
-                  child: const Text('Launch Case'),
+                  child: Text(saving ? 'Creating...' : 'Launch Case'),
                 ),
               ],
             ),
@@ -507,6 +683,8 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     final user = widget.api.user ?? {};
     final name = (user['name'] ?? 'Operator').toString();
+    final isGovRole = widget.api.isAdmin || widget.api.isAuditor;
+    final activeTab = isGovRole ? _tab.clamp(0, 2) : _tab;
 
     return Scaffold(
       appBar: AppBar(
@@ -521,7 +699,9 @@ class _HomeShellState extends State<HomeShell> {
                     style: const TextStyle(
                         fontSize: 15, fontWeight: FontWeight.w800)),
                 Text(
-                  widget.api.role.toUpperCase(),
+                  isGovRole
+                      ? '${widget.api.role.toUpperCase()} CONSOLE'
+                      : widget.api.role.toUpperCase(),
                   style: BwTheme.mono.copyWith(
                     fontSize: 10,
                     color: BwColors.cyan,
@@ -536,9 +716,14 @@ class _HomeShellState extends State<HomeShell> {
           IconButton(
             tooltip: 'Refresh',
             onPressed: () {
-              if (_tab == 0) _refreshWorkspace();
-              if (_tab == 1) _refreshIntelAndAwareness();
-              if (_tab == 3) _checkSystemAndAudit();
+              if (isGovRole) {
+                if (activeTab <= 1) _refreshWorkspace();
+                if (activeTab == 2) _checkSystemAndAudit();
+              } else {
+                if (activeTab == 0) _refreshWorkspace();
+                if (activeTab == 1) _refreshIntelAndAwareness();
+                if (activeTab == 3) _checkSystemAndAudit();
+              }
             },
             icon: const Icon(Icons.sync_rounded),
           ),
@@ -548,47 +733,162 @@ class _HomeShellState extends State<HomeShell> {
         duration: const Duration(milliseconds: 240),
         switchInCurve: Curves.easeOutCubic,
         child: KeyedSubtree(
-          key: ValueKey(_tab),
-          child: switch (_tab) {
-            0 => _buildWorkspaceTab(),
-            1 => _buildThreatAndLabTab(),
-            2 => _buildGuideTab(),
-            _ => _buildSystemTab(),
-          },
+          key: ValueKey('${isGovRole ? 'gov' : 'std'}-$activeTab'),
+          child: isGovRole
+              ? switch (activeTab) {
+                  0 => _buildWorkspaceTab(),
+                  1 => _buildTeamTab(),
+                  _ => _buildSystemTab(),
+                }
+              : switch (activeTab) {
+                  0 => _buildWorkspaceTab(),
+                  1 => _buildThreatAndLabTab(),
+                  2 => _buildGuideTab(),
+                  _ => _buildSystemTab(),
+                },
         ),
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
+        selectedIndex: activeTab,
         backgroundColor: BwColors.surface,
         indicatorColor: BwColors.cyan.withValues(alpha: 0.18),
         onDestinationSelected: (idx) {
           setState(() => _tab = idx);
-          if (idx == 3 && _healthText == null) {
+          if ((isGovRole && idx == 2 && _healthText == null) ||
+              (!isGovRole && idx == 3 && _healthText == null)) {
             _checkSystemAndAudit();
           }
         },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.radar_outlined),
-            selectedIcon: Icon(Icons.radar_rounded, color: BwColors.cyan),
-            label: 'Workspace',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.security_outlined),
-            selectedIcon: Icon(Icons.security_rounded, color: BwColors.cyan),
-            label: 'Intel & Lab',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.auto_awesome_outlined),
-            selectedIcon:
-                Icon(Icons.auto_awesome_rounded, color: BwColors.cyan),
-            label: 'AI Guide',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.tune_outlined),
-            selectedIcon: Icon(Icons.tune_rounded, color: BwColors.cyan),
-            label: 'Audit',
-          ),
+        destinations: isGovRole
+            ? const [
+                NavigationDestination(
+                  icon: Icon(Icons.admin_panel_settings_outlined),
+                  selectedIcon: Icon(Icons.admin_panel_settings_rounded,
+                      color: BwColors.cyan),
+                  label: 'Control',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.groups_outlined),
+                  selectedIcon:
+                      Icon(Icons.groups_rounded, color: BwColors.cyan),
+                  label: 'Team',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.verified_user_outlined),
+                  selectedIcon:
+                      Icon(Icons.verified_user_rounded, color: BwColors.cyan),
+                  label: 'Audit',
+                ),
+              ]
+            : const [
+                NavigationDestination(
+                  icon: Icon(Icons.radar_outlined),
+                  selectedIcon:
+                      Icon(Icons.radar_rounded, color: BwColors.cyan),
+                  label: 'Workspace',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.security_outlined),
+                  selectedIcon:
+                      Icon(Icons.security_rounded, color: BwColors.cyan),
+                  label: 'Intel & Lab',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.auto_awesome_outlined),
+                  selectedIcon:
+                      Icon(Icons.auto_awesome_rounded, color: BwColors.cyan),
+                  label: 'AI Guide',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.tune_outlined),
+                  selectedIcon: Icon(Icons.tune_rounded, color: BwColors.cyan),
+                  label: 'Account',
+                ),
+              ],
+      ),
+    );
+  }
+
+  Widget _buildTeamTab() {
+    return RefreshIndicator(
+      onRefresh: _refreshWorkspace,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (_loadingWorkspace) const LinearProgressIndicator(minHeight: 2),
+          const Text('Security Team & Responder Approvals',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 10),
+          if (_teamRoster.isEmpty)
+            const SystemStateCard(
+              icon: Icons.groups_outlined,
+              accent: BwColors.indigo,
+              title: 'No Responders Registered Yet',
+              subtitle:
+                  'Approved and pending responder applications appear here for administrator review.',
+            )
+          else
+            ..._teamRoster.asMap().entries.map((entry) {
+              final m = entry.value;
+              final id = (m['id'] as num).toInt();
+              final approved = m['is_approved'] == true;
+              return FadeSlideIn(
+                index: entry.key,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: GlowSurfaceCard(
+                    highlighted: !approved,
+                    accent: approved ? BwColors.emerald : BwColors.amber,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                (m['name'] ?? '').toString(),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w800, fontSize: 14),
+                              ),
+                            ),
+                            StatusPill(
+                              label: approved ? 'APPROVED' : 'PENDING',
+                              color:
+                                  approved ? BwColors.emerald : BwColors.amber,
+                              monospace: true,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${m['specialty'] ?? 'Responder'} • ${m['email'] ?? ''}',
+                          style: const TextStyle(
+                              color: BwColors.inkMuted, fontSize: 12),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Active: ${m['active_count'] ?? 0} • Resolved: ${m['resolved_count'] ?? 0}',
+                          style: BwTheme.mono.copyWith(
+                              fontSize: 11, color: BwColors.cyan),
+                        ),
+                        if (widget.api.isAdmin && !approved) ...[
+                          const SizedBox(height: 10),
+                          FilledButton(
+                            onPressed: () async {
+                              await widget.api.approveTeamMember(id);
+                              await _refreshWorkspace();
+                            },
+                            child: const Text('Approve Responder',
+                                style: TextStyle(fontSize: 12)),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
         ],
       ),
     );
@@ -597,8 +897,19 @@ class _HomeShellState extends State<HomeShell> {
   Widget _buildWorkspaceTab() {
     final activeCases = _cases.where((c) => c['status'] != 'Resolved').length;
     final approvedScopes = _scopes
-        .where((s) => s['operator_approved'] == true && s['revoked'] != true)
+        .where((s) =>
+            s['operator_approved'] == true &&
+            s['revoked'] != true &&
+            s['is_expired'] != true)
         .length;
+    final pendingScopesCount = _scopes
+        .where((s) =>
+            s['operator_approved'] != true &&
+            s['revoked'] != true &&
+            s['is_expired'] != true)
+        .length;
+    final pendingActionsCount = pendingScopesCount + _pendingTeam.length;
+    final isGovRole = widget.api.isAdmin || widget.api.isAuditor;
     final readiness =
         ((_awarenessData?['stats']?['readiness_score'] as num?)?.toInt()) ?? 0;
 
@@ -624,42 +935,91 @@ class _HomeShellState extends State<HomeShell> {
             child: GlowSurfaceCard(
               highlighted: true,
               accent: BwColors.cyan,
-              child: Row(
-                children: [
-                  SecurityPostureGauge(
-                    value: readiness,
-                    label: 'Readiness',
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
+              child: isGovRole
+                  ? Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Live Operations Pulse',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w800, fontSize: 15),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Operations Control Center',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.w800, fontSize: 16),
+                            ),
+                            StatusPill(
+                              label: pendingActionsCount > 0
+                                  ? '$pendingActionsCount ACTION NEEDED'
+                                  : 'ALL CLEAR',
+                              color: pendingActionsCount > 0
+                                  ? BwColors.amber
+                                  : BwColors.emerald,
+                              monospace: true,
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 12),
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
                           children: [
                             StatusPill(
-                              label: '$activeCases Active Cases',
+                              label: '${_cases.length} Total Cases',
                               color: BwColors.cyan,
+                            ),
+                            StatusPill(
+                              label: '$activeCases Active',
+                              color: BwColors.indigo,
                             ),
                             StatusPill(
                               label: '$approvedScopes Approved Scopes',
                               color: BwColors.emerald,
                             ),
+                            if (pendingScopesCount > 0)
+                              StatusPill(
+                                label: '$pendingScopesCount Pending Scopes',
+                                color: BwColors.amber,
+                              ),
                           ],
                         ),
                       ],
+                    )
+                  : Row(
+                      children: [
+                        SecurityPostureGauge(
+                          value: readiness,
+                          label: 'Readiness',
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Security Workspace',
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w800, fontSize: 15),
+                              ),
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  StatusPill(
+                                    label: '$activeCases Active Cases',
+                                    color: BwColors.cyan,
+                                  ),
+                                  StatusPill(
+                                    label: '$approvedScopes Approved Scopes',
+                                    color: BwColors.emerald,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
             ),
           ),
           const SizedBox(height: 18),

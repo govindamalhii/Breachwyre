@@ -142,3 +142,20 @@ def test_scope_attestation_required_and_enforced(client_env):
         json={"status": "In Progress"},
     )
     assert start_after_revoke.status_code == 403
+
+    # 7. Admin creating a scope receives automatic operator approval for 1-step admin case creation
+    admin_scope = client.post(
+        "/api/scopes",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        json={
+            "target_identifier": "admin-target.example.org",
+            "allowed_domains": ["admin-target.example.org"],
+            "allowed_ips": [],
+            "ownership_proof_note": "Operator direct assessment scope",
+            "attested_by_requester": True,
+            "expires_at": future_iso(7),
+        },
+    )
+    assert admin_scope.status_code == 200
+    assert admin_scope.json()["operator_approved"] is True
+    assert admin_scope.json()["approved_by_id"] is not None

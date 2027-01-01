@@ -8,7 +8,7 @@ export function isNativeMobileApp() {
 export function getDefaultApiUrl() {
   const envUrl = import.meta.env.VITE_API_URL;
   if (envUrl && String(envUrl).trim()) {
-    return String(envUrl).trim().replace(/\/$/, '');
+    return normalizeApiUrl(String(envUrl).trim());
   }
   if (typeof window !== 'undefined') {
     if (isNativeMobileApp()) {

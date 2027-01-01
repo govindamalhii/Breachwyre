@@ -187,7 +187,9 @@ function App() {
         <Route path="/dashboard" element={renderDashboard()} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      <GuideBotWidget currentUser={currentUser} currentPath={location.pathname} setPage={setPage} />
+      {(!currentUser || !['admin', 'auditor'].includes(normalizeRole(currentUser.role))) && (
+        <GuideBotWidget currentUser={currentUser} currentPath={location.pathname} setPage={setPage} />
+      )}
     </>
   );
 }
