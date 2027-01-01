@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -35,6 +37,69 @@ void main() {
     await tester.tap(find.text('Register'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Create Account'), findsOneWidget);
+  });
+
+  testWidgets('email registration saves session and enters HomeShell',
+      (WidgetTester tester) async {
+    final api = ApiClient(
+      httpClient: MockClient((req) async {
+        if (req.url.path.endsWith('/auth/register')) {
+          return http.Response(
+            jsonEncode({
+              'message': 'Account created!',
+              'token': 'jwt_test_token',
+              'user': {
+                'id': 99,
+                'name': 'Jane Tester',
+                'email': 'jane@example.com',
+                'role': 'requester',
+              },
+            }),
+            200,
+          );
+        }
+        if (req.url.path.endsWith('/scopes') ||
+            req.url.path.endsWith('/cases/my') ||
+            req.url.path.endsWith('/threat-intel')) {
+          return http.Response('[]', 200);
+        }
+        if (req.url.path.endsWith('/awareness/modules')) {
+          return http.Response(
+            jsonEncode({
+              'modules': [],
+              'stats': {'readiness_score': 0},
+            }),
+            200,
+          );
+        }
+        if (req.url.path.endsWith('/guide/meta')) {
+          return http.Response(
+            jsonEncode({'supported_languages': [], 'suggestions': []}),
+            200,
+          );
+        }
+        return http.Response('{}', 200);
+      }),
+    );
+    await api.init();
+
+    await tester.pumpWidget(BreachWyreApp(apiClient: api));
+    await tester.pump(const Duration(milliseconds: 450));
+
+    await tester.tap(find.text('Register'));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'Jane Tester');
+    await tester.enterText(fields.at(1), 'jane@example.com');
+    await tester.enterText(fields.at(2), 'StrongPass#123');
+    await tester.ensureVisible(find.text('Create Account'));
+    await tester.tap(find.text('Create Account'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+
+    expect(api.isAuthenticated, isTrue);
+    expect(find.text('Jane Tester'), findsOneWidget);
   });
 
   testWidgets('renders animated pipeline and gauge widgets cleanly',

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../services/api_client.dart';
 import '../theme/app_theme.dart';
@@ -37,15 +38,31 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _submit() async {
-    final email = _emailCtrl.text.trim();
+    final name = _nameCtrl.text.trim();
+    final email = _emailCtrl.text.trim().toLowerCase();
     final pass = _passwordCtrl.text;
     if (email.isEmpty || pass.isEmpty) {
       setState(() => _error = 'Email and password are required.');
       return;
     }
-    if (_isRegister && _nameCtrl.text.trim().isEmpty) {
-      setState(() => _error = 'Full name is required for registration.');
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      setState(() => _error = 'Please enter a valid email address.');
       return;
+    }
+    if (_isRegister) {
+      if (name.length < 2) {
+        setState(() => _error = 'Full name must be at least 2 characters.');
+        return;
+      }
+      if (pass.length < 8) {
+        setState(() => _error = 'Password must be at least 8 characters.');
+        return;
+      }
+      if (_selectedRole == 'responder' && _specialtyCtrl.text.trim().isEmpty) {
+        setState(() =>
+            _error = 'Please enter your primary security specialty.');
+        return;
+      }
     }
 
     setState(() {
@@ -56,7 +73,7 @@ class _AuthScreenState extends State<AuthScreen> {
     try {
       if (_isRegister) {
         final res = await widget.api.register(
-          name: _nameCtrl.text.trim(),
+          name: name,
           email: email,
           password: pass,
           role: _selectedRole,
@@ -83,6 +100,11 @@ class _AuthScreenState extends State<AuthScreen> {
       }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
+    } on TimeoutException {
+      if (mounted) {
+        setState(() => _error =
+            'Server timed out waking up (${widget.api.baseUrl}). Please tap again.');
+      }
     } catch (e) {
       if (mounted) {
         setState(() => _error =
@@ -422,6 +444,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               onSubmitted: (_) => _submit(),
                               decoration: InputDecoration(
                                 labelText: 'Password',
+                                helperText: _isRegister ? 'Minimum 8 characters' : null,
                                 prefixIcon: const Icon(Icons.lock_outline, size: 19),
                                 suffixIcon: IconButton(
                                   icon: Icon(
@@ -438,6 +461,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               const SizedBox(height: 12),
                               DropdownButtonFormField<String>(
                                 initialValue: _selectedRole,
+                                isExpanded: true,
                                 decoration: const InputDecoration(
                                   labelText: 'Account Role',
                                   prefixIcon: Icon(Icons.badge_outlined, size: 19),

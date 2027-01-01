@@ -384,6 +384,7 @@ class _HomeShellState extends State<HomeShell> {
                 const SizedBox(height: 12),
                 DropdownButtonFormField<int>(
                   initialValue: selectedScopeId,
+                  isExpanded: true,
                   decoration: const InputDecoration(
                       labelText: 'Approved Scope Attestation'),
                   items: approvedScopes
@@ -402,6 +403,7 @@ class _HomeShellState extends State<HomeShell> {
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
                   initialValue: serviceType,
+                  isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Workflow Type'),
                   items: const [
                     'Incident Triage',

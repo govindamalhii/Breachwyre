@@ -169,3 +169,35 @@ def test_evidence_sha256_verification_object_separation_and_redaction(client_env
     assert v_missing.status_code == 200
     assert v_missing.json()["integrity_valid"] is False
     assert v_missing.json()["status"] == "MISSING_OBJECT"
+
+
+def test_legacy_v1_audit_and_findings_schema_migrates_cleanly(tmp_path):
+    from sqlalchemy import create_engine, inspect, text
+    from app.models.database import init_database
+
+    db_file = tmp_path / "legacy_v1.db"
+    eng = create_engine(f"sqlite:///{db_file.as_posix()}", connect_args={"check_same_thread": False})
+    with eng.begin() as conn:
+        conn.execute(
+            text(
+                "CREATE TABLE audit_logs (id INTEGER PRIMARY KEY, incident_id INTEGER, timestamp DATETIME, action VARCHAR)"
+            )
+        )
+        conn.execute(
+            text("INSERT INTO audit_logs (id, incident_id, action) VALUES (1, 1, 'Legacy entry')")
+        )
+        conn.execute(
+            text(
+                "CREATE TABLE findings (id INTEGER PRIMARY KEY, incident_id INTEGER, author_id INTEGER, title VARCHAR NOT NULL)"
+            )
+        )
+
+    init_database(eng)
+    insp = inspect(eng)
+    assert "legacy_incident_audit_logs" in insp.get_table_names()
+    assert "legacy_incident_findings" in insp.get_table_names()
+    audit_cols = {c["name"] for c in insp.get_columns("audit_logs")}
+    finding_cols = {c["name"] for c in insp.get_columns("findings")}
+    assert {"actor_id", "entry_hash", "prev_hash", "created_at"}.issubset(audit_cols)
+    assert "request_id" in finding_cols
+    eng.dispose()

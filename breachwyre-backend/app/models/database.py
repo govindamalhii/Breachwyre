@@ -341,6 +341,57 @@ def _install_audit_triggers(target_engine=None) -> None:
             )
 
 
+def _migrate_incompatible_v1_tables(target_engine=None) -> None:
+    """Preserve and move aside legacy v1 tables whose schemas predate v2/FYP models."""
+    eng = target_engine or engine
+    inspector = inspect(eng)
+    dialect = eng.dialect.name
+
+    with eng.begin() as conn:
+        if inspector.has_table("audit_logs"):
+            audit_cols = {c["name"] for c in inspector.get_columns("audit_logs")}
+            if "entry_hash" not in audit_cols or "actor_id" not in audit_cols:
+                audit_indexes = [idx["name"] for idx in inspector.get_indexes("audit_logs") if idx.get("name")]
+                if dialect == "postgresql":
+                    conn.execute(text("DROP TRIGGER IF EXISTS trg_audit_logs_immutable ON audit_logs"))
+                else:
+                    conn.execute(text("DROP TRIGGER IF EXISTS prevent_audit_logs_update"))
+                    conn.execute(text("DROP TRIGGER IF EXISTS prevent_audit_logs_delete"))
+                if not inspector.has_table("legacy_incident_audit_logs"):
+                    conn.execute(text("ALTER TABLE audit_logs RENAME TO legacy_incident_audit_logs"))
+                else:
+                    conn.execute(text("DROP TABLE audit_logs"))
+                for idx_name in audit_indexes:
+                    if dialect == "postgresql":
+                        conn.execute(text(f'ALTER INDEX IF EXISTS "{idx_name}" RENAME TO "legacy_{idx_name}"'))
+                    else:
+                        conn.execute(text(f'DROP INDEX IF EXISTS "{idx_name}"'))
+
+        for legacy_tbl in ("legacy_incident_audit_logs", "legacy_incident_findings"):
+            if inspector.has_table(legacy_tbl):
+                for idx in inspector.get_indexes(legacy_tbl):
+                    idx_name = idx.get("name")
+                    if idx_name and not idx_name.startswith("legacy_"):
+                        if dialect == "postgresql":
+                            conn.execute(text(f'ALTER INDEX IF EXISTS "{idx_name}" RENAME TO "legacy_{idx_name}"'))
+                        else:
+                            conn.execute(text(f'DROP INDEX IF EXISTS "{idx_name}"'))
+
+        if inspector.has_table("findings"):
+            finding_cols = {c["name"] for c in inspector.get_columns("findings")}
+            if "request_id" not in finding_cols:
+                finding_indexes = [idx["name"] for idx in inspector.get_indexes("findings") if idx.get("name")]
+                if not inspector.has_table("legacy_incident_findings"):
+                    conn.execute(text("ALTER TABLE findings RENAME TO legacy_incident_findings"))
+                else:
+                    conn.execute(text("DROP TABLE findings"))
+                for idx_name in finding_indexes:
+                    if dialect == "postgresql":
+                        conn.execute(text(f'ALTER INDEX IF EXISTS "{idx_name}" RENAME TO "legacy_{idx_name}"'))
+                    else:
+                        conn.execute(text(f'DROP INDEX IF EXISTS "{idx_name}"'))
+
+
 def _add_missing_columns(conn, inspector, table_name: str, additions: list[tuple[str, str]]) -> set[str]:
     if not inspector.has_table(table_name):
         return set()
@@ -434,6 +485,38 @@ def _upgrade_legacy_tables(target_engine=None) -> None:
             except Exception:
                 conn.rollback()
 
+        # Ensure PostgreSQL attachments.content_data allows NULL/empty string when using object storage
+        if eng.dialect.name == "postgresql" and inspector.has_table("attachments"):
+            try:
+                conn.execute(text("ALTER TABLE attachments ALTER COLUMN content_data DROP NOT NULL"))
+                conn.commit()
+            except Exception:
+                conn.rollback()
+
+        if eng.dialect.name == "postgresql":
+            for tbl in (
+                "users",
+                "scope_attestations",
+                "service_requests",
+                "findings",
+                "attachments",
+                "case_messages",
+                "activity_logs",
+                "audit_logs",
+            ):
+                if inspector.has_table(tbl):
+                    try:
+                        conn.execute(
+                            text(
+                                f"SELECT setval(pg_get_serial_sequence('{tbl}', 'id'), "
+                                f"COALESCE((SELECT MAX(id) FROM {tbl}), 1), "
+                                f"(SELECT COUNT(*) > 0 FROM {tbl}))"
+                            )
+                        )
+                        conn.commit()
+                    except Exception:
+                        conn.rollback()
+
         # Backfill sequential IDs per case_id for any legacy messages with seq=0
         try:
             rows = conn.execute(
@@ -458,6 +541,7 @@ def init_database(target_engine=None) -> None:
     from app.core.security import hash_password
 
     eng = target_engine or engine
+    _migrate_incompatible_v1_tables(eng)
     Base.metadata.create_all(bind=eng)
     _upgrade_legacy_tables(eng)
     _install_audit_triggers(eng)

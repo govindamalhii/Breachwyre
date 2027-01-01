@@ -291,6 +291,7 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
                   initialValue: severity,
+                  isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Severity'),
                   items: const ['Critical', 'High', 'Medium', 'Low', 'Info']
                       .map((s) => DropdownMenuItem(value: s, child: Text(s)))
