@@ -68,24 +68,30 @@ KB_ENTRIES: List[Dict] = [
         "reference": "app/core/security.py · app/routers/auth.py",
         "answers": {
             "en": (
-                "BreachWyre enforces 4 roles: requester (creates scopes and own cases), responder (handles assigned cases after admin approval), "
-                "auditor (read-only access to cases, scopes, and audit logs), and admin (approves responders/scopes and assigns cases). "
+                "BreachWyre enforces 4 roles: requester (self-registers for instant workspace access to create scopes, open cases, upload logs, "
+                "mark findings Fixed, and chat), responder (self-registers with a primary security specialty and waits for admin approval before "
+                "triaging assigned cases and logging findings), auditor (read-only access across cases, scopes, and audit logs), and admin. "
                 "Cross-user access or auditor mutations are rejected with HTTP 403."
             ),
             "ur": (
-                "BreachWyre میں چار کردار ہیں: requester (اپنے اسکوپ اور کیس بناتا ہے)، responder (ایڈمن کی منظوری کے بعد تفویض کردہ کیس سنبھالتا ہے)، "
-                "auditor (صرف پڑھنے کی رسائی، کوئی تبدیلی نہیں کر سکتا)، اور admin (منظوری اور تفویض کرتا ہے۔)۔ غیر مجاز رسائی پر HTTP 403 آتا ہے۔"
+                "BreachWyre میں چار کردار ہیں: requester (فوری رجسٹریشن کے بعد اپنے اسکوپ اور کیس بناتا ہے، شواہد اپلوڈ کرتا ہے اور چیٹ کرتا ہے)، "
+                "responder (سیکیورٹی اسپیشلٹی منتخب کر کے اپلائی کرتا ہے اور ایڈمن کی منظوری کے بعد تفویض کردہ کیس سنبھالتا ہے)، "
+                "auditor (صرف پڑھنے کی رسائی، کوئی تبدیلی نہیں کر سکتا)، اور admin۔ غیر مجاز رسائی پر HTTP 403 آتا ہے۔"
             ),
             "hi": (
-                "BreachWyre में 4 भूमिकाएँ हैं: requester (अपना स्कोप और केस बनाता है), responder (एडमिन की मंज़ूरी के बाद सौंपे गए केस देखता है), "
+                "BreachWyre में 4 भूमिकाएँ हैं: requester (तुरंत पंजीकरण कर अपना स्कोप, केस, लॉग अपलोड और चैट कर सकता है), "
+                "responder (प्राथमिक सुरक्षा विशेषज्ञता चुनकर आवेदन करता है और एडमिन की मंज़ूरी के बाद सौंपे गए केस संभालता है), "
                 "auditor (केवल पढ़ने की अनुमति), और admin। अनधिकृत या IDOR प्रयासों को HTTP 403 से रोका जाता है।"
             ),
             "ar": (
-                "يطبق BreachWyre أربعة أدوار: requester (إنشاء النطاقات والحالات الخاصة به)، وresponder (معالجة الحالات المسندة بعد موافقة المسؤول)، وauditor (قراءة فقط)، وadmin. يتم رفض أي وصول غير مصرح به برمز HTTP 403."
+                "يطبق BreachWyre أربعة أدوار: requester (يحصل على وصول فوري لإنشاء النطاقات والحالات الخاصة به والدردشة)، "
+                "وresponder (يختار تخصصه الأمني وينتظر موافقة المسؤول قبل معالجة الحالات المسندة)، "
+                "وauditor (قراءة فقط)، وadmin. يتم رفض أي وصول غير مصرح به برمز HTTP 403."
             ),
             "es": (
-                "BreachWyre aplica 4 roles: requester (crea sus alcances y casos), responder (atiende casos asignados tras aprobación del admin), "
-                "auditor (solo lectura en casos y registros de auditoría) y admin. Los intentos no autorizados reciben HTTP 403."
+                "BreachWyre aplica 4 roles: requester (se registra con acceso inmediato para crear alcances, casos y usar el chat), "
+                "responder (selecciona su especialidad y espera aprobación del admin antes de atender casos), "
+                "auditor (solo lectura) y admin. Los intentos no autorizados reciben HTTP 403."
             ),
         },
     },
@@ -121,34 +127,37 @@ KB_ENTRIES: List[Dict] = [
         },
     },
     {
-        "id": "mobile-pwa-capacitor",
+        "id": "mobile-flutter-pwa",
         "keywords": [
-            "mobile", "android", "ios", "apk", "app", "pwa", "install", "phone", "capacitor",
-            "offline", "bottom", "screen",
-            "موبائل", "فون", "ایپ", "انسٹال", "मोबाइल", "ऐप", "इंस्टॉल", "موبايل", "تطبيق", "هاتف", "móvil", "aplicación",
+            "mobile", "android", "ios", "apk", "app", "pwa", "install", "phone", "flutter",
+            "offline", "bottom", "screen", "server",
+            "موبائل", "فون", "ایپ", "انسٹال", "فلٹر", "मोबाइल", "ऐप", "इंस्टॉल", "موبايل", "تطبيق", "هاتف", "móvil", "aplicación",
         ],
-        "reference": "breachwyre-frontend/public/manifest.json · breachwyre-frontend/capacitor.config.json",
+        "reference": "breachwyre-mobile/ · breachwyre-frontend/public/manifest.json",
         "answers": {
             "en": (
-                "You can use BreachWyre on mobile in two ways: (1) Open the HTTPS web app in Chrome (Android) or Safari (iOS) and tap "
-                "'Add to Home Screen / Install App' to run it as a standalone PWA with the bottom navigation bar; or (2) Build an Android APK via "
-                "Capacitor (`npm run build`, `npx cap sync android`, `npx cap open android`)."
+                "You can run BreachWyre on mobile in two ways: (1) Native Flutter Android App (`breachwyre-mobile`): install the release APK "
+                "for animated triage dashboards, Requester/Responder signup, live War Room chat, SHA-256 verification, CISA KEV offline cache, "
+                "and this 5-language AI Guide; or (2) Web / PWA: open the HTTPS site in Chrome (Android) or Safari (iOS) and tap 'Add to Home Screen'."
             ),
             "ur": (
-                "آپ موبائل پر BreachWyre دو طریقوں سے استعمال کر سکتے ہیں: (1) اینڈرائیڈ کروم یا آئی فون سفاری میں ویب سائٹ کھول کر "
-                "'Add to Home Screen / Install App' دبائیں اور PWA ایپ کے طور پر چلائیں؛ یا (2) Capacitor کے ذریعے Android APK بنائیں "
-                "(`npm run build`, `npx cap sync android`, `npx cap open android`)۔"
+                "آپ موبائل پر BreachWyre دو طریقوں سے چلا سکتے ہیں: (1) نیٹو Flutter اینڈرائیڈ ایپ (`breachwyre-mobile`): ریلیز APK انسٹال کریں "
+                "جس میں Requester/Responder سائن اپ، لائیو وار روم چیٹ، SHA-256 ویریفکیشن، CISA KEV آف لائن کیش، اور 5 زبانوں والا AI گائیڈ شامل ہے؛ "
+                "یا (2) ویب / PWA: کروم یا سفاری میں ویب سائٹ کھول کر 'Add to Home Screen' دبائیں۔"
             ),
             "hi": (
-                "मोबाइल पर BreachWyre दो तरह से चलता है: (1) Android Chrome या iOS Safari में साइट खोलें और 'Add to Home Screen / Install App' "
-                "चुनें; या (2) Capacitor से Android APK बनाएँ (`npm run build`, `npx cap sync android`, `npx cap open android`)।"
+                "मोबाइल पर BreachWyre दो तरह से चलता है: (1) नेटिव Flutter Android ऐप (`breachwyre-mobile`): रिलीज़ APK इंस्टॉल करें जिसमें "
+                "Requester/Responder साइनअप, लाइव वॉर रूम चैट, SHA-256 सत्यापन, CISA KEV ऑफ़लाइन कैश और बहुभाषी AI गाइड शामिल है; "
+                "या (2) Web / PWA: Android Chrome या iOS Safari में साइट खोलकर 'Add to Home Screen' चुनें।"
             ),
             "ar": (
-                "يمكن استخدام BreachWyre على الجوال بطريقتين: (1) فتح الموقع في متصفح الجوال والضغط على 'إضافة إلى الشاشة الرئيسية / تثبيت التطبيق' كـ PWA؛ أو (2) بناء حزمة Android عبر Capacitor (`npm run build`, `npx cap sync android`)."
+                "يمكنك تشغيل BreachWyre على الجوال بطريقتين: (1) تطبيق Android الأصلي بـ Flutter (`breachwyre-mobile`): ثبّت ملف APK للاستفادة من التسجيل كـ Requester أو Responder، ودردشة غرفة العمليات الفورية، وفحص SHA-256، والمساعد متعدد اللغات؛ "
+                "أو (2) تطبيق الويب التقدمي (PWA): افتح الموقع في المتصفح واختر 'إضافة إلى الشاشة الرئيسية'."
             ),
             "es": (
-                "Puedes usar BreachWyre en móvil de dos formas: (1) abrir la web HTTPS en Chrome o Safari y pulsar 'Añadir a pantalla de inicio / Instalar app' "
-                "como PWA; o (2) compilar un APK Android con Capacitor (`npm run build`, `npx cap sync android`, `npx cap open android`)."
+                "Puedes usar BreachWyre en móvil de dos formas: (1) App nativa Android en Flutter (`breachwyre-mobile`): instala el APK "
+                "con chat War Room en tiempo real, verificación SHA-256, caché offline CISA KEV y guía en 5 idiomas; "
+                "o (2) Web / PWA: abre la URL HTTPS en Chrome o Safari y pulsa 'Añadir a pantalla de inicio'."
             ),
         },
     },
@@ -248,34 +257,34 @@ KB_ENTRIES: List[Dict] = [
 
 DEFAULT_SUGGESTIONS: Dict[str, List[str]] = {
     "en": [
+        "How do Requester and Responder registration differ?",
         "How do I submit and approve a Scope Attestation?",
-        "How do I install BreachWyre on Android or iOS mobile?",
+        "How do I run the Flutter Android app and War Room chat?",
         "What does SHA-256 verification actually prove?",
-        "How do I change the database from SQLite to PostgreSQL?",
     ],
     "ur": [
+        "Requester اور Responder رجسٹریشن میں کیا فرق ہے؟",
         "اسکوپ کی تصدیق (Scope Attestation) کیسے جمع اور منظور کرائیں؟",
-        "موبائل (Android / iOS) پر BreachWyre کیسے انسٹال کریں؟",
+        "Flutter اینڈرائیڈ ایپ اور وار روم چیٹ کیسے چلائیں؟",
         "SHA-256 تصدیق واقعی کیا ثابت کرتی ہے؟",
-        "ڈیٹابیس کو SQLite سے PostgreSQL پر کیسے تبدیل کریں؟",
     ],
     "hi": [
+        "Requester और Responder पंजीकरण में क्या अंतर है?",
         "Scope Attestation कैसे सबमिट और स्वीकृत करें?",
-        "मोबाइल (Android / iOS) पर BreachWyre कैसे इंस्टॉल करें?",
+        "Flutter Android ऐप और वॉर रूम चैट कैसे चलाएँ?",
         "SHA-256 सत्यापन वास्तव में क्या साबित करता है?",
-        "डेटाबेस को SQLite से PostgreSQL में कैसे बदलें?",
     ],
     "ar": [
+        "ما الفرق بين تسجيل Requester وResponder؟",
         "كيف أقدم إقرار النطاق (Scope Attestation) وأحصل على الموافقة؟",
-        "كيف أثبت BreachWyre كتطبيق جوال على Android أو iOS؟",
+        "كيف أستخدم تطبيق Android (Flutter) ودردشة غرفة العمليات؟",
         "ماذا يثبت التحقق عبر SHA-256 فعلياً؟",
-        "كيف أغير قاعدة البيانات من SQLite إلى PostgreSQL؟",
     ],
     "es": [
+        "¿En qué se diferencian el registro de Requester y Responder?",
         "¿Cómo envío y apruebo una Atestación de Alcance?",
-        "¿Cómo instalo BreachWyre en móvil Android o iOS?",
+        "¿Cómo uso la app Android en Flutter y el chat War Room?",
         "¿Qué demuestra realmente la verificación SHA-256?",
-        "¿Cómo cambio la base de datos de SQLite a PostgreSQL?",
     ],
 }
 

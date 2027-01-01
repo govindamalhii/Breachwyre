@@ -42,6 +42,8 @@ class _HomeShellState extends State<HomeShell> {
   List<String> _guideSuggestions = const [];
   final List<Map<String, dynamic>> _guideChat = [];
   final _guideCtrl = TextEditingController();
+  final _guideScrollCtrl = ScrollController();
+  late final TextEditingController _urlCtrl;
   bool _askingGuide = false;
 
   // System & Audit state
@@ -54,6 +56,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void initState() {
     super.initState();
+    _urlCtrl = TextEditingController(text: widget.api.baseUrl);
     _refreshWorkspace();
     _refreshIntelAndAwareness();
     _loadGuideMeta();
@@ -62,6 +65,8 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void dispose() {
     _guideCtrl.dispose();
+    _guideScrollCtrl.dispose();
+    _urlCtrl.dispose();
     super.dispose();
   }
 
@@ -174,6 +179,15 @@ class _HomeShellState extends State<HomeShell> {
         'mode': (reply['mode'] ?? 'guide').toString(),
         'topic': (reply['topic'] ?? '').toString(),
       });
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_guideScrollCtrl.hasClients) {
+        _guideScrollCtrl.animateTo(
+          _guideScrollCtrl.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOut,
+        );
+      }
     });
   }
 
@@ -407,8 +421,9 @@ class _HomeShellState extends State<HomeShell> {
                   decoration: const InputDecoration(labelText: 'Workflow Type'),
                   items: const [
                     'Incident Triage',
-                    'Scoped Penetration Test',
-                    'Log Integrity Review',
+                    'Web & App Pentest',
+                    'Security Audit & Hardening',
+                    'Team Awareness Workshop',
                   ]
                       .map((t) => DropdownMenuItem(value: t, child: Text(t)))
                       .toList(),
@@ -1154,6 +1169,7 @@ class _HomeShellState extends State<HomeShell> {
                   ),
                 )
               : ListView.builder(
+                  controller: _guideScrollCtrl,
                   padding: const EdgeInsets.all(16),
                   itemCount: _guideChat.length,
                   itemBuilder: (ctx, i) {
@@ -1248,7 +1264,6 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   Widget _buildSystemTab() {
-    final urlCtrl = TextEditingController(text: widget.api.baseUrl);
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -1262,7 +1277,7 @@ class _HomeShellState extends State<HomeShell> {
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
               TextField(
-                controller: urlCtrl,
+                controller: _urlCtrl,
                 style: BwTheme.mono.copyWith(fontSize: 12),
                 decoration: const InputDecoration(labelText: 'API Base URL'),
               ),
@@ -1272,7 +1287,7 @@ class _HomeShellState extends State<HomeShell> {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () async {
-                        await widget.api.setBaseUrl(urlCtrl.text);
+                        await widget.api.setBaseUrl(_urlCtrl.text);
                         await _checkSystemAndAudit();
                       },
                       child: _checkingHealth
@@ -1362,7 +1377,7 @@ class _HomeShellState extends State<HomeShell> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Actor: ${log['actor_email'] ?? log['actor_id'] ?? '-'} • Resource: ${log['resource'] ?? '-'}',
+                      'Actor: ${log['actor_email'] ?? log['actor_id'] ?? '-'} • Resource: ${log['resource_type'] ?? '-'}${log['resource_id'] != null ? ' #${log['resource_id']}' : ''}',
                       style: const TextStyle(
                           fontSize: 11, color: BwColors.inkMuted),
                     ),

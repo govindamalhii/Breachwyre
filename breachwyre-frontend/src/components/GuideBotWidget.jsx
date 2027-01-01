@@ -287,7 +287,7 @@ export default function GuideBotWidget({ currentUser, currentPath, setPage }) {
               <div className="bg-[#F6F6F4] border border-[#DCDCD4] rounded-sm p-3 space-y-1">
                 <p className="font-mono text-[10px] uppercase text-[#747A86]">RUNTIME ENVIRONMENT</p>
                 <p className="font-semibold text-[#111315]">
-                  {isNativeMobileApp() ? 'Android / Capacitor App' : 'Web / PWA Client'}
+                  {isNativeMobileApp() ? 'Mobile App Wrapper' : 'Web / PWA Client'}
                 </p>
                 <p className="font-mono text-[11px] text-[#555B66] break-all">ACTIVE API: {API}</p>
               </div>

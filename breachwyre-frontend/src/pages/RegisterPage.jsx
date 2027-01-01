@@ -21,6 +21,10 @@ export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) 
       toast.error('Please accept the Scope, Privacy & Terms.');
       return;
     }
+    if (name.trim().length < 2) {
+      toast.error('Full name must be at least 2 characters.');
+      return;
+    }
     if (password.length < 8) {
       toast.error('Password must be at least 8 characters.');
       return;
@@ -30,7 +34,7 @@ export default function RegisterPage({ setPage, setAuthToken, setCurrentUser }) 
     try {
       const payload = {
         name: name.trim(),
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
         password,
         role,
         specialty: role === 'responder' ? specialty : undefined,

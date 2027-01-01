@@ -23,8 +23,7 @@ Breachwyre/
 │       ├── schemas/               # Pydantic validation schemas
 │       ├── services/              # Scope guardrails, audit hash chain, redaction, object storage, triage, CISA KEV
 │       └── routers/               # auth, scopes, cases, team, awareness, chat (WebSocket + REST), public
-└── breachwyre-frontend/           # React + Vite + Tailwind CSS v4 (Web + PWA/Capacitor Ready)
-│   ├── capacitor.config.json      # Capacitor config for Android/iOS builds
+└── breachwyre-frontend/           # React + Vite + Tailwind CSS v4 (Web + PWA)
 │   ├── public/manifest.json       # PWA installable web manifest
 │   └── src/
 │       ├── components/            # Navbar, ChatInterface (WS backfill), EvidenceViewer (SHA-256 verify)

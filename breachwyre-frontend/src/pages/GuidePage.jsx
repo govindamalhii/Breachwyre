@@ -166,7 +166,7 @@ export default function GuidePage({ setPage, user, onLogout }) {
           })}
         </section>
 
-        {/* Web & Mobile PWA / Capacitor Guide */}
+        {/* Web, Mobile PWA & Flutter Guide */}
         <section className="bg-white border border-[#DCDCD4] rounded-sm p-6 space-y-4">
           <div className="flex items-center gap-2">
             <Smartphone className="w-4 h-4 text-[#111315]" />

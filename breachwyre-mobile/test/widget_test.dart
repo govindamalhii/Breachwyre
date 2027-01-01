@@ -19,7 +19,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('renders AuthScreen with wire-join mark and academic scope note',
+  testWidgets('renders clean AuthScreen and toggles requester/responder',
       (WidgetTester tester) async {
     final api = ApiClient(
       httpClient: MockClient((req) async => http.Response('{}', 200)),
@@ -27,19 +27,29 @@ void main() {
     await api.init();
 
     await tester.pumpWidget(BreachWyreApp(apiClient: api));
-    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.byType(WireJoinMark), findsWidgets);
     expect(find.text('BREACHWYRE'), findsOneWidget);
-    expect(find.text('ACADEMIC / DEMO SCOPE'), findsOneWidget);
-    expect(find.text('Sign In to Workspace'), findsOneWidget);
-
-    await tester.tap(find.text('Register'));
-    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Create Account'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Create Account'));
+    await tester.tap(find.text('Create Account'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Requester'), findsOneWidget);
+    expect(find.text('Responder'), findsOneWidget);
+    expect(find.text('Create Requester Account'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Responder'));
+    await tester.tap(find.text('Responder'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Primary Security Focus'), findsOneWidget);
+    expect(find.text('Submit Responder Application'), findsOneWidget);
   });
 
-  testWidgets('email registration saves session and enters HomeShell',
+  testWidgets('requester email registration saves session and enters HomeShell',
       (WidgetTester tester) async {
     final api = ApiClient(
       httpClient: MockClient((req) async {
@@ -86,20 +96,78 @@ void main() {
     await tester.pumpWidget(BreachWyreApp(apiClient: api));
     await tester.pump(const Duration(milliseconds: 450));
 
-    await tester.tap(find.text('Register'));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Create Account'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'Jane Tester');
     await tester.enterText(fields.at(1), 'jane@example.com');
     await tester.enterText(fields.at(2), 'StrongPass#123');
-    await tester.ensureVisible(find.text('Create Account'));
-    await tester.tap(find.text('Create Account'));
+    await tester.ensureVisible(find.text('Create Requester Account'));
+    await tester.tap(find.text('Create Requester Account'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
 
     expect(api.isAuthenticated, isTrue);
     expect(find.text('Jane Tester'), findsOneWidget);
+  });
+
+  testWidgets('responder registration awaits admin approval cleanly',
+      (WidgetTester tester) async {
+    String? sentSpecialty;
+    final api = ApiClient(
+      httpClient: MockClient((req) async {
+        if (req.url.path.endsWith('/auth/register')) {
+          final body = jsonDecode(req.body) as Map<String, dynamic>;
+          sentSpecialty = body['specialty']?.toString();
+          return http.Response(
+            jsonEncode({
+              'message': 'Responder application submitted for administrator approval.',
+              'token': null,
+              'user': {
+                'id': 100,
+                'name': 'Alex Responder',
+                'email': 'alex@example.com',
+                'role': 'responder',
+                'specialty': sentSpecialty,
+              },
+            }),
+            200,
+          );
+        }
+        return http.Response('{}', 200);
+      }),
+    );
+    await api.init();
+
+    await tester.pumpWidget(BreachWyreApp(apiClient: api));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    await tester.ensureVisible(find.text('Create Account'));
+    await tester.tap(find.text('Create Account'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.ensureVisible(find.text('Responder'));
+    await tester.tap(find.text('Responder'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'Alex Responder');
+    await tester.enterText(fields.at(1), 'alex@example.com');
+    await tester.enterText(fields.at(2), 'StrongPass#123');
+    await tester.ensureVisible(find.text('Submit Responder Application'));
+    await tester.tap(find.text('Submit Responder Application'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(api.isAuthenticated, isFalse);
+    expect(sentSpecialty, 'Web & API Penetration Testing');
+    expect(
+      find.text('Responder application submitted for administrator approval.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('renders animated pipeline and gauge widgets cleanly',

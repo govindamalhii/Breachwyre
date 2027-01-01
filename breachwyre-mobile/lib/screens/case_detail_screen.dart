@@ -26,16 +26,19 @@ class CaseDetailScreen extends StatefulWidget {
 class _CaseDetailScreenState extends State<CaseDetailScreen> {
   Map<String, dynamic>? _caseData;
   List<Map<String, dynamic>> _messages = [];
+  List<Map<String, dynamic>> _responders = [];
   bool _loading = true;
   String? _error;
   bool _forbidden = false;
 
   WebSocket? _ws;
   StreamSubscription<dynamic>? _wsSub;
+  Timer? _wsKeepalive;
   bool _wsConnected = false;
   int _lastSeq = 0;
 
   final _msgCtrl = TextEditingController();
+  final _scrollCtrl = ScrollController();
   bool _sendingMsg = false;
 
   @override
@@ -47,9 +50,11 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
 
   @override
   void dispose() {
+    _wsKeepalive?.cancel();
     _wsSub?.cancel();
     _ws?.close();
     _msgCtrl.dispose();
+    _scrollCtrl.dispose();
     super.dispose();
   }
 
@@ -61,17 +66,35 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
     });
 
     try {
-      final c = await widget.api.getCase(widget.caseId);
-      final msgs = await widget.api.getMessages(widget.caseId);
+      final cFuture = widget.api.getCase(widget.caseId);
+      final msgsFuture = widget.api.getMessages(widget.caseId);
+      final teamFuture = widget.api.isAdmin
+          ? widget.api.getAdminTeam()
+          : Future.value(<Map<String, dynamic>>[]);
+
+      final results = await Future.wait<dynamic>([
+        cFuture,
+        msgsFuture,
+        teamFuture,
+      ]);
+
+      final c = results[0] as Map<String, dynamic>;
+      final msgs = results[1] as List<Map<String, dynamic>>;
+      final team = results[2] as List<Map<String, dynamic>>;
+
       var maxSeq = 0;
       for (final m in msgs) {
         final s = (m['seq'] as num?)?.toInt() ?? 0;
         if (s > maxSeq) maxSeq = s;
       }
+
       if (!mounted) return;
       setState(() {
         _caseData = c;
         _messages = msgs;
+        _responders = team
+            .where((u) => u['is_approved'] == true)
+            .toList(growable: false);
         _lastSeq = maxSeq;
         _loading = false;
       });
@@ -93,6 +116,7 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
   }
 
   Future<void> _connectWs() async {
+    _wsKeepalive?.cancel();
     await _wsSub?.cancel();
     await _ws?.close();
     try {
@@ -104,6 +128,15 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
       }
       _ws = socket;
       setState(() => _wsConnected = true);
+
+      _wsKeepalive = Timer.periodic(const Duration(seconds: 25), (_) {
+        try {
+          if (_wsConnected) {
+            _ws?.add(jsonEncode({'type': 'ping'}));
+          }
+        } catch (_) {}
+      });
+
       _wsSub = socket.listen(
         (raw) {
           if (raw is! String || !mounted) return;
@@ -127,9 +160,11 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
           } catch (_) {}
         },
         onDone: () {
+          _wsKeepalive?.cancel();
           if (mounted) setState(() => _wsConnected = false);
         },
         onError: (_) {
+          _wsKeepalive?.cancel();
           if (mounted) setState(() => _wsConnected = false);
         },
       );
@@ -152,19 +187,111 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
         _msgCtrl.clear();
         if (mounted) {
           setState(() {
-            _messages.add(msg);
+            final exists = _messages.any((m) => m['id'] == msg['id']);
+            if (!exists) _messages.add(msg);
             final seq = (msg['seq'] as num?)?.toInt() ?? _lastSeq;
             if (seq > _lastSeq) _lastSeq = seq;
           });
         }
+      }
+      if (_scrollCtrl.hasClients) {
+        unawaited(_scrollCtrl.animateTo(
+          _scrollCtrl.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        ));
       }
     } on ApiException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(e.message)));
       }
+    } catch (e) {
+      // Fallback to REST if socket dropped mid-send
+      try {
+        final msg = await widget.api.sendMessage(widget.caseId, text);
+        _msgCtrl.clear();
+        if (mounted) {
+          setState(() {
+            _wsConnected = false;
+            final exists = _messages.any((m) => m['id'] == msg['id']);
+            if (!exists) _messages.add(msg);
+          });
+        }
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not send message: $e')),
+          );
+        }
+      }
     } finally {
       if (mounted) setState(() => _sendingMsg = false);
+    }
+  }
+
+  Future<void> _previewEvidence(int attachmentId) async {
+    try {
+      final att = await widget.api.getAttachment(attachmentId);
+      if (!mounted) return;
+      showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: BwColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: BwColors.border),
+          ),
+          title: Text(
+            (att['file_name'] ?? 'Artifact Preview').toString(),
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          ),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  StatusPill(
+                    label:
+                        'Redactions applied: ${att['redaction_count'] ?? 0}',
+                    color: BwColors.cyan,
+                    monospace: true,
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: BwColors.bg,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: BwColors.border),
+                    ),
+                    child: SelectableText(
+                      (att['content_data'] ?? '').toString().isEmpty
+                          ? '[Binary or empty preview]'
+                          : att['content_data'].toString(),
+                      style: BwTheme.mono.copyWith(fontSize: 11, height: 1.4),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Close'),
+            ),
+          ],
+        ),
+      );
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
     }
   }
 
@@ -193,7 +320,8 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
               Expanded(
                 child: Text(
                   result['status']?.toString() ?? 'UNKNOWN',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w800),
                 ),
               ),
             ],
@@ -242,6 +370,84 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
             .showSnackBar(SnackBar(content: Text(e.message)));
       }
     }
+  }
+
+  void _openAttachEvidenceSheet() {
+    final nameCtrl = TextEditingController(text: 'incident_trace.log');
+    final bodyCtrl = TextEditingController();
+    var uploading = false;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: BwColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Padding(
+          padding: EdgeInsets.fromLTRB(
+              20, 20, 20, 20 + MediaQuery.of(ctx).viewInsets.bottom),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text('Attach Log Evidence',
+                    style:
+                        TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 6),
+                const Text(
+                  'Server automatically redacts common secrets/PII before hashing SHA-256 into isolated object storage.',
+                  style: TextStyle(fontSize: 12, color: BwColors.inkMuted),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(labelText: 'Filename'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: bodyCtrl,
+                  maxLines: 5,
+                  decoration: const InputDecoration(
+                    labelText: 'Log / Evidence Content',
+                    hintText: 'Paste HTTP, auth, or firewall log lines...',
+                  ),
+                ),
+                const SizedBox(height: 14),
+                FilledButton(
+                  onPressed: uploading
+                      ? null
+                      : () async {
+                          if (bodyCtrl.text.trim().isEmpty) {
+                            return;
+                          }
+                          setModalState(() => uploading = true);
+                          try {
+                            await widget.api.uploadTextEvidence(
+                              caseId: widget.caseId,
+                              fileName: nameCtrl.text,
+                              content: bodyCtrl.text,
+                            );
+                            if (ctx.mounted) Navigator.pop(ctx);
+                            await _loadAll();
+                          } on ApiException catch (e) {
+                            setModalState(() => uploading = false);
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(e.message)));
+                            }
+                          }
+                        },
+                  child: const Text('Hash & Store Evidence'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _updateStage(String newStage) async {
@@ -325,7 +531,7 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
                       ? null
                       : () async {
                           if (titleCtrl.text.trim().isEmpty ||
-                              descCtrl.text.trim().isEmpty) {
+                              descCtrl.text.trim().length < 5) {
                             return;
                           }
                           setModalState(() => saving = true);
@@ -336,8 +542,8 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
                               severity: severity,
                               affectedAsset: assetCtrl.text,
                               description: descCtrl.text,
-                              recommendation: recCtrl.text.isEmpty
-                                  ? 'Patch and re-verify.'
+                              recommendation: recCtrl.text.trim().length < 5
+                                  ? 'Apply vendor fix and re-verify.'
                                   : recCtrl.text,
                             );
                             if (ctx.mounted) Navigator.pop(ctx);
@@ -373,6 +579,7 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
             .toList() ??
         const [];
     final canManageStages = widget.api.isAdmin || widget.api.isResponder;
+    final canWriteCase = !widget.api.isAuditor;
 
     return Scaffold(
       appBar: AppBar(
@@ -417,10 +624,10 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
           : RefreshIndicator(
               onRefresh: _loadAll,
               child: ListView(
+                controller: _scrollCtrl,
                 padding: const EdgeInsets.all(16),
                 children: [
-                  if (_loading)
-                    const LinearProgressIndicator(minHeight: 2),
+                  if (_loading) const LinearProgressIndicator(minHeight: 2),
                   if (_error != null && !_forbidden) ...[
                     SystemStateCard(
                       icon: Icons.warning_amber_rounded,
@@ -442,7 +649,8 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              (c?['service_type'] ?? 'Incident Triage').toString(),
+                              (c?['service_type'] ?? 'Incident Triage')
+                                  .toString(),
                               style: const TextStyle(
                                 color: BwColors.cyan,
                                 fontWeight: FontWeight.w700,
@@ -468,6 +676,17 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
                             color: BwColors.inkMuted,
                           ),
                         ),
+                        if (c?['specialist'] is Map) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            'Responder: ${c!['specialist']['name']}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: BwColors.emerald,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 16),
                         AnimatedStagePipeline(currentStage: status),
                         if (canManageStages) ...[
@@ -479,11 +698,45 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
                               final active =
                                   s.toLowerCase() == status.toLowerCase();
                               return ChoiceChip(
-                                label: Text(s, style: const TextStyle(fontSize: 11)),
+                                label: Text(s,
+                                    style: const TextStyle(fontSize: 11)),
                                 selected: active,
-                                onSelected: active ? null : (_) => _updateStage(s),
+                                onSelected:
+                                    active ? null : (_) => _updateStage(s),
                               );
                             }).toList(),
+                          ),
+                        ],
+                        if (widget.api.isAdmin && _responders.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          DropdownButtonFormField<int>(
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Assign Responder',
+                              isDense: true,
+                            ),
+                            items: _responders
+                                .map((r) => DropdownMenuItem<int>(
+                                      value: (r['id'] as num).toInt(),
+                                      child: Text(
+                                        '${r['name']} (${r['specialty'] ?? 'Responder'})',
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ))
+                                .toList(),
+                            onChanged: (respId) async {
+                              if (respId == null) return;
+                              final messenger = ScaffoldMessenger.of(context);
+                              try {
+                                await widget.api.assignCase(widget.caseId, respId);
+                                await _loadAll();
+                              } on ApiException catch (e) {
+                                if (mounted) {
+                                  messenger.showSnackBar(
+                                      SnackBar(content: Text(e.message)));
+                                }
+                              }
+                            },
                           ),
                         ],
                       ],
@@ -517,6 +770,7 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
                     )
                   else
                     ...findings.map((f) {
+                      final fId = (f['id'] as num?)?.toInt() ?? 0;
                       final sev = (f['severity'] ?? 'Info').toString();
                       final fStatus = (f['status'] ?? 'Open').toString();
                       return Padding(
@@ -551,6 +805,34 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
                                 style: const TextStyle(
                                     color: BwColors.inkMuted, fontSize: 12),
                               ),
+                              if (fId > 0 && canWriteCase) ...[
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 8,
+                                  children: [
+                                    if (fStatus != 'Fixed' && fStatus != 'Verified')
+                                      OutlinedButton(
+                                        onPressed: () async {
+                                          await widget.api
+                                              .updateFindingStatus(fId, 'Fixed');
+                                          await _loadAll();
+                                        },
+                                        child: const Text('Mark Fixed',
+                                            style: TextStyle(fontSize: 11)),
+                                      ),
+                                    if (canManageStages && fStatus != 'Verified')
+                                      FilledButton(
+                                        onPressed: () async {
+                                          await widget.api.updateFindingStatus(
+                                              fId, 'Verified');
+                                          await _loadAll();
+                                        },
+                                        child: const Text('Verify Fix',
+                                            style: TextStyle(fontSize: 11)),
+                                      ),
+                                  ],
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -559,9 +841,20 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
 
                   const SizedBox(height: 18),
                   // Evidence SHA-256 section
-                  const Text('Evidence Vault (Post-Upload SHA-256)',
-                      style:
-                          TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Evidence Vault (Post-Upload SHA-256)',
+                          style: TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.w800)),
+                      if (canWriteCase)
+                        TextButton.icon(
+                          onPressed: _openAttachEvidenceSheet,
+                          icon: const Icon(Icons.upload_file_outlined, size: 17),
+                          label: const Text('Attach Log'),
+                        ),
+                    ],
+                  ),
                   const SizedBox(height: 8),
                   if (attachments.isEmpty)
                     const SystemStateCard(
@@ -569,7 +862,7 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
                       accent: BwColors.cyan,
                       title: 'No Evidence Artifacts Attached',
                       subtitle:
-                          'Text or log evidence submitted with a case receives a server-side SHA-256 digest and PII/secret redaction count.',
+                          'Attach a text or log snippet to generate a server-side SHA-256 digest and PII/secret redaction report.',
                     )
                   else
                     ...attachments.map((att) {
@@ -587,17 +880,11 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      (att['file_name'] ?? 'artifact').toString(),
+                                      (att['file_name'] ?? 'artifact')
+                                          .toString(),
                                       style: const TextStyle(
                                           fontWeight: FontWeight.w700),
                                     ),
-                                  ),
-                                  OutlinedButton(
-                                    onPressed: attId == 0
-                                        ? null
-                                        : () => _verifyEvidence(attId),
-                                    child: const Text('Verify SHA-256',
-                                        style: TextStyle(fontSize: 11)),
                                   ),
                                 ],
                               ),
@@ -610,6 +897,26 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
                                   fontSize: 11,
                                   color: BwColors.emerald,
                                 ),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                children: [
+                                  OutlinedButton(
+                                    onPressed: attId == 0
+                                        ? null
+                                        : () => _previewEvidence(attId),
+                                    child: const Text('Preview Redacted',
+                                        style: TextStyle(fontSize: 11)),
+                                  ),
+                                  FilledButton(
+                                    onPressed: attId == 0
+                                        ? null
+                                        : () => _verifyEvidence(attId),
+                                    child: const Text('Verify SHA-256',
+                                        style: TextStyle(fontSize: 11)),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -625,10 +932,15 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
                       const Text('War Room Communications',
                           style: TextStyle(
                               fontSize: 15, fontWeight: FontWeight.w800)),
-                      StatusPill(
-                        label: _wsConnected ? 'WS LIVE' : 'REST SYNC',
-                        color: _wsConnected ? BwColors.emerald : BwColors.amber,
-                        monospace: true,
+                      InkWell(
+                        onTap: _connectWs,
+                        borderRadius: BorderRadius.circular(999),
+                        child: StatusPill(
+                          label: _wsConnected ? 'WS LIVE' : 'REST SYNC ↻',
+                          color:
+                              _wsConnected ? BwColors.emerald : BwColors.amber,
+                          monospace: true,
+                        ),
                       ),
                     ],
                   ),
@@ -646,7 +958,7 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
                             ),
                           )
                         else
-                          ..._messages.take(30).map((m) {
+                          ..._messages.map((m) {
                             final sender = m['sender'] is Map
                                 ? (m['sender']['name'] ?? 'User').toString()
                                 : 'Member';
@@ -702,26 +1014,40 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
                             );
                           }),
                         const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _msgCtrl,
-                                textInputAction: TextInputAction.send,
-                                onSubmitted: (_) => _sendMessage(),
-                                decoration: const InputDecoration(
-                                  hintText: 'Message War Room...',
-                                  isDense: true,
+                        if (canWriteCase)
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: _msgCtrl,
+                                  textInputAction: TextInputAction.send,
+                                  onSubmitted: (_) => _sendMessage(),
+                                  decoration: const InputDecoration(
+                                    hintText: 'Message War Room...',
+                                    isDense: true,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            IconButton.filled(
-                              onPressed: _sendingMsg ? null : _sendMessage,
-                              icon: const Icon(Icons.send_rounded, size: 18),
-                            ),
-                          ],
-                        ),
+                              const SizedBox(width: 8),
+                              IconButton.filled(
+                                onPressed: _sendingMsg ? null : _sendMessage,
+                                icon: _sendingMsg
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                            strokeWidth: 2),
+                                      )
+                                    : const Icon(Icons.send_rounded, size: 18),
+                              ),
+                            ],
+                          )
+                        else
+                          const Text(
+                            'Read-only auditor mode: chat transmission disabled.',
+                            style: TextStyle(
+                                fontSize: 11, color: BwColors.inkMuted),
+                          ),
                       ],
                     ),
                   ),

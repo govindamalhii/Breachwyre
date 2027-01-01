@@ -74,8 +74,8 @@ export function localGuideFallback(question, lang = 'en') {
       language: safeLang,
       direction: GUIDE_LANGUAGES.find((l) => l.code === safeLang)?.dir || 'ltr',
       mode: 'offline-local',
-      topic: 'mobile-pwa-capacitor',
-      reference: 'capacitor.config.json · android/',
+      topic: 'mobile-flutter-pwa',
+      reference: 'breachwyre-mobile/ · public/manifest.json',
       answer: copy.mobileSteps.join('\n\n'),
     };
   }
@@ -103,17 +103,17 @@ export const GUIDE_COPY = {
     referenceLabel: 'REFERENCE',
     modeOffline: 'LOCAL FALLBACK',
     mobileEyebrow: 'WEB & MOBILE ACCESS',
-    mobileTitle: 'Run BreachWyre on Desktop, PWA, or Android (Capacitor)',
+    mobileTitle: 'Run BreachWyre on Web, PWA, or Native Android (Flutter)',
     mobileSteps: [
       'Web App: Open the hosted HTTPS URL in any desktop or mobile browser and sign in as Requester, Responder, Auditor, or Admin.',
-      'Mobile PWA (No App Store Needed): Open the site in Android Chrome or iOS Safari and tap "Add to Home Screen / Install App" to enable the bottom navigation bar.',
-      'Android APK (Capacitor): Run `npm run build`, `npx cap add android`, `npx cap sync android`, and `npx cap open android` inside `breachwyre-frontend`.',
+      'Native Android App (Flutter): Install the APK built from `breachwyre-mobile/` for animated triage dashboards, Requester/Responder signup, War Room live chat, and SHA-256 verification.',
+      'Mobile PWA: Open the site in Android Chrome or iOS Safari and tap "Add to Home Screen / Install App".',
     ],
     suggestions: [
+      'How do Requester and Responder registration differ?',
       'How do I submit and approve a Scope Attestation?',
-      'How do I install BreachWyre on Android or iOS mobile?',
+      'How do I run the Flutter Android app and War Room chat?',
       'What does SHA-256 verification actually prove?',
-      'How do I change the database from SQLite to PostgreSQL?',
     ],
     workflows: [
       {
@@ -160,17 +160,17 @@ export const GUIDE_COPY = {
     referenceLabel: 'حوالہ',
     modeOffline: 'مقامی بیک اپ',
     mobileEyebrow: 'ویب اور موبائل رسائی',
-    mobileTitle: 'ڈیسک ٹاپ، موبائل PWA یا اینڈرائیڈ (Capacitor) پر استعمال کریں',
+    mobileTitle: 'ویب، PWA یا نیٹو اینڈرائیڈ (Flutter) پر استعمال کریں',
     mobileSteps: [
       'ویب ایپ: کسی بھی براؤزر میں ویب سائٹ کھولیں اور Requester، Responder، Auditor یا Admin کے طور پر سائن ان کریں۔',
-      'موبائل PWA (بغیر Play Store): اینڈرائیڈ کروم یا آئی فون سفاری میں کھول کر "Add to Home Screen / Install App" دبائیں۔',
-      'اینڈرائیڈ APK (Capacitor): `breachwyre-frontend` میں `npm run build`، `npx cap add android` اور `npx cap sync android` چلائیں۔',
+      'نیٹو اینڈرائیڈ ایپ (Flutter): `breachwyre-mobile/` کا APK انسٹال کریں جس میں Requester/Responder سائن اپ، وار روم چیٹ اور SHA-256 ویریفکیشن شامل ہے۔',
+      'موبائل PWA: اینڈرائیڈ کروم یا آئی فون سفاری میں کھول کر "Add to Home Screen / Install App" دبائیں۔',
     ],
     suggestions: [
+      'Requester اور Responder رجسٹریشن میں کیا فرق ہے؟',
       'اسکوپ کی تصدیق (Scope Attestation) کیسے جمع اور منظور کرائیں؟',
-      'موبائل (Android / iOS) پر BreachWyre کیسے انسٹال کریں؟',
+      'Flutter اینڈرائیڈ ایپ اور وار روم چیٹ کیسے چلائیں؟',
       'SHA-256 تصدیق واقعی کیا ثابت کرتی ہے؟',
-      'ڈیٹابیس کو SQLite سے PostgreSQL پر کیسے تبدیل کریں؟',
     ],
     workflows: [
       {
@@ -217,17 +217,17 @@ export const GUIDE_COPY = {
     referenceLabel: 'संदर्भ',
     modeOffline: 'लोकल फ़ॉलबैक',
     mobileEyebrow: 'वेब और मोबाइल एक्सेस',
-    mobileTitle: 'डेस्कटॉप, मोबाइल PWA या Android (Capacitor) पर चलाएँ',
+    mobileTitle: 'वेब, मोबाइल PWA या नेटिव Android (Flutter) पर चलाएँ',
     mobileSteps: [
       'वेब ऐप: किसी भी ब्राउज़र में ऐप खोलें और Requester, Responder, Auditor या Admin के रूप में साइन इन करें।',
+      'नेटिव Android ऐप (Flutter): `breachwyre-mobile/` से बना APK इंस्टॉल करें जिसमें Requester/Responder साइनअप, वॉर रूम चैट और SHA-256 सत्यापन है।',
       'मोबाइल PWA: Android Chrome या iOS Safari में खोलें और "Add to Home Screen / Install App" चुनें।',
-      'Android APK (Capacitor): `breachwyre-frontend` में `npm run build`, `npx cap add android` और `npx cap sync android` चलाएँ।',
     ],
     suggestions: [
+      'Requester और Responder पंजीकरण में क्या अंतर है?',
       'Scope Attestation कैसे सबमिट और स्वीकृत करें?',
-      'मोबाइल (Android / iOS) पर BreachWyre कैसे इंस्टॉल करें?',
+      'Flutter Android ऐप और वॉर रूम चैट कैसे चलाएँ?',
       'SHA-256 सत्यापन वास्तव में क्या साबित करता है?',
-      'डेटाबेस को SQLite से PostgreSQL में कैसे बदलें?',
     ],
     workflows: [
       {
@@ -274,17 +274,17 @@ export const GUIDE_COPY = {
     referenceLabel: 'المرجع',
     modeOffline: 'وضع احتياطي محلي',
     mobileEyebrow: 'تشغيل الويب والجوال',
-    mobileTitle: 'استخدم BreachWyre على الويب أو PWA أو Android (Capacitor)',
+    mobileTitle: 'استخدم BreachWyre على الويب أو PWA أو تطبيق Android الأصلي (Flutter)',
     mobileSteps: [
       'تطبيق الويب: افتح المنصة في المتصفح وسجل الدخول بدور Requester أو Responder أو Auditor أو Admin.',
+      'تطبيق Android (Flutter): ثبّت حزمة APK من `breachwyre-mobile/` للدخول إلى التسجيل الفوري وغرفة العمليات وفحص SHA-256.',
       'تطبيق الجوال (PWA): افتح الرابط في Chrome أو Safari واضغط "إضافة إلى الشاشة الرئيسية / تثبيت التطبيق".',
-      'حزمة Android (Capacitor): نفذ `npm run build` ثم `npx cap add android` و`npx cap sync android` داخل `breachwyre-frontend`.',
     ],
     suggestions: [
+      'ما الفرق بين تسجيل Requester وResponder؟',
       'كيف أقدم إقرار النطاق (Scope Attestation) وأحصل على الموافقة؟',
-      'كيف أثبت BreachWyre كتطبيق جوال على Android أو iOS؟',
+      'كيف أستخدم تطبيق Android (Flutter) ودردشة غرفة العمليات؟',
       'ماذا يثبت التحقق عبر SHA-256 فعلياً؟',
-      'كيف أغير قاعدة البيانات من SQLite إلى PostgreSQL؟',
     ],
     workflows: [
       {
@@ -331,17 +331,17 @@ export const GUIDE_COPY = {
     referenceLabel: 'REFERENCIA',
     modeOffline: 'RESPALDO LOCAL',
     mobileEyebrow: 'ACCESO WEB Y MÓVIL',
-    mobileTitle: 'Ejecuta BreachWyre en Desktop, PWA o Android (Capacitor)',
+    mobileTitle: 'Ejecuta BreachWyre en Web, PWA o Android Nativo (Flutter)',
     mobileSteps: [
       'Aplicación Web: abre la URL HTTPS y accede como Requester, Responder, Auditor o Admin.',
+      'App Android (Flutter): instala el APK generado desde `breachwyre-mobile/` con chat War Room en tiempo real, registro por roles y verificación SHA-256.',
       'App Móvil PWA: abre el sitio en Chrome (Android) o Safari (iOS) y pulsa "Añadir a pantalla de inicio / Instalar app".',
-      'APK Android (Capacitor): ejecuta `npm run build`, `npx cap add android` y `npx cap sync android` dentro de `breachwyre-frontend`.',
     ],
     suggestions: [
+      '¿En qué se diferencian el registro de Requester y Responder?',
       '¿Cómo envío y apruebo una Atestación de Alcance?',
-      '¿Cómo instalo BreachWyre en móvil Android o iOS?',
+      '¿Cómo uso la app Android en Flutter y el chat War Room?',
       '¿Qué demuestra realmente la verificación SHA-256?',
-      '¿Cómo cambio la base de datos de SQLite a PostgreSQL?',
     ],
     workflows: [
       {

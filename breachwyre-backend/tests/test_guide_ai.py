@@ -12,7 +12,7 @@ def test_guide_meta_and_multilingual_answers(client_env):
     assert meta_data["active_language"] == "ur"
     assert len(meta_data["suggestions"]) >= 3
 
-    # English query about mobile PWA / Capacitor setup
+    # English query about Flutter mobile app / PWA setup
     en_resp = client.post(
         "/api/guide/ask",
         json={"question": "How do I install BreachWyre as a mobile app on Android or iOS?", "language": "en"},
@@ -21,8 +21,8 @@ def test_guide_meta_and_multilingual_answers(client_env):
     en_body = en_resp.json()
     assert en_body["language"] == "en"
     assert en_body["direction"] == "ltr"
-    assert en_body["topic"] == "mobile-pwa-capacitor"
-    assert "capacitor" in en_body["answer"].lower() or "pwa" in en_body["answer"].lower()
+    assert en_body["topic"] == "mobile-flutter-pwa"
+    assert "flutter" in en_body["answer"].lower() or "pwa" in en_body["answer"].lower()
 
     # Urdu script auto-detection (without passing explicit language)
     ur_resp = client.post(

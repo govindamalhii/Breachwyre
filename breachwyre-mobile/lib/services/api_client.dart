@@ -378,6 +378,34 @@ class ApiClient extends ChangeNotifier {
     return Map<String, dynamic>.from(data as Map);
   }
 
+  Future<Map<String, dynamic>> uploadTextEvidence({
+    required int caseId,
+    required String fileName,
+    required String content,
+  }) async {
+    final req = http.MultipartRequest('POST', _uri('/cases/$caseId/attachments'));
+    if (_token != null && _token!.isNotEmpty) {
+      req.headers['Authorization'] = 'Bearer $_token';
+    }
+    final cleanName = fileName.trim().isEmpty ? 'evidence.log' : fileName.trim();
+    req.files.add(
+      http.MultipartFile.fromBytes(
+        'file',
+        utf8.encode(content),
+        filename: cleanName,
+      ),
+    );
+    final streamed = await _http.send(req).timeout(const Duration(seconds: 45));
+    final res = await http.Response.fromStream(streamed);
+    final data = _decodeResponse(res);
+    return Map<String, dynamic>.from(data as Map);
+  }
+
+  Future<List<Map<String, dynamic>>> getTeamResponders() async {
+    final data = await _get('/team');
+    return (data as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
   // --- War Room Chat & WebSocket ---
 
   Future<List<Map<String, dynamic>>> getMessages(int caseId,
@@ -516,30 +544,35 @@ class ApiClient extends ChangeNotifier {
     switch (lang) {
       case 'ur':
         return [
+          'Requester اور Responder رجسٹریشن میں کیا فرق ہے؟',
           'اسکوپ کی تصدیق کیسے جمع کرائیں؟',
           'SHA-256 ثبوت کی جانچ کیسے کام کرتی ہے؟',
           'وار روم چیٹ کیسے استعمال کریں؟',
         ];
       case 'hi':
         return [
+          'Requester और Responder पंजीकरण में क्या अंतर है?',
           'स्कोप अटेस्टेशन कैसे सबमिट करें?',
           'SHA-256 एविडेंस वेरिफिकेशन क्या साबित करता है?',
           'वॉर रूम चैट कैसे काम करता है?',
         ];
       case 'ar':
         return [
+          'ما الفرق بين تسجيل Requester وResponder؟',
           'كيف أرسل إقرار النطاق؟',
           'ماذا يثبت التحقق من SHA-256 للأدلة؟',
           'كيف أستخدم غرفة العمليات؟',
         ];
       case 'es':
         return [
+          '¿En qué se diferencian Requester y Responder?',
           '¿Cómo envío una certificación de alcance?',
           '¿Qué demuestra la verificación SHA-256?',
           '¿Cómo funciona el chat de sala de crisis?',
         ];
       default:
         return [
+          'How do Requester and Responder registration differ?',
           'How do I submit a scope attestation?',
           'What does SHA-256 verification prove?',
           'How does the War Room WebSocket work?',
@@ -552,7 +585,15 @@ class ApiClient extends ChangeNotifier {
     final isRtl = lang == 'ur' || lang == 'ar';
     String answer;
 
-    if (lower.contains('sha') || lower.contains('hash') || lower.contains('evidence')) {
+    if (lower.contains('requester') || lower.contains('responder') || lower.contains('role') || lower.contains('register')) {
+      answer = lang == 'ur'
+          ? 'Requester اکاؤنٹ فوری فعال ہو جاتا ہے (نام، ای میل اور 8+ حروف کا پاس ورڈ)۔ Responder کے لیے سیکیورٹی اسپیشلٹی منتخب کر کے ایڈمن کی منظوری ضروری ہوتی ہے۔'
+          : lang == 'hi'
+              ? 'Requester खाता तुरंत सक्रिय हो जाता है (नाम, ईमेल और 8+ अक्षर का पासवर्ड)। Responder को अपनी सुरक्षा विशेषज्ञता चुननी होती है और लॉगिन से पहले एडमिन की स्वीकृति आवश्यक होती है।'
+              : lang == 'ar'
+                  ? 'يُفعّل حساب Requester فورياً، بينما يختار حساب Responder تخصصه الأمني وينتظر موافقة المسؤول قبل تسجيل الدخول.'
+                  : 'Requester accounts activate immediately so you can submit scope attestations, open cases, and chat. Responder accounts select a primary security specialty and wait for admin approval before signing in.';
+    } else if (lower.contains('sha') || lower.contains('hash') || lower.contains('evidence')) {
       answer = lang == 'ur'
           ? 'سرور اپ لوڈ کے بعد ہر ثبوت کا SHA-256 ہیش محفوظ کرتا ہے اور تصدیق کے وقت دوبارہ جانچتا ہے۔ یہ صرف اپ لوڈ کے بعد تبدیلی نہ ہونے کی تصدیق کرتا ہے۔'
           : lang == 'ar'
@@ -564,8 +605,8 @@ class ApiClient extends ChangeNotifier {
           : 'Every incident triage or assessment requires a requester ownership attestation with explicit domains/IPs, an expiration timestamp, and admin approval.';
     } else {
       answer = lang == 'ur'
-          ? 'آف لائن لوکل گائیڈ: اسکوپ جمع کرائیں، ایڈمن منظوری لیں، کیس کھولیں اور SHA-256 ثبوت اور وار روم چیٹ استعمال کریں۔'
-          : 'Offline fallback guide active (backend unreachable): 1) Register scope attestation, 2) Wait for admin approval, 3) Open a scoped case, 4) Verify evidence SHA-256 hashes and coordinate via War Room.';
+          ? 'آف لائن لوکل گائیڈ: Requester کے طور پر سائن اپ کریں، اسکوپ جمع کرائیں، ایڈمن منظوری کے بعد کیس کھولیں اور SHA-256 ثبوت و وار روم چیٹ استعمال کریں۔'
+          : 'Offline fallback guide active: 1) Sign up as Requester (instant) or Responder (admin-approved), 2) Approve a Scope Attestation, 3) Open a case to attach redacted logs, 4) Verify SHA-256 digests and coordinate in War Room.';
     }
 
     return {
